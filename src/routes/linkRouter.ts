@@ -1,7 +1,6 @@
-import express, { Express, Request, Response, Router } from "express";
-import { StandaloneLinkPayload } from "../../types";
-import { saveStandaloneLink } from "../services/linkService";
+import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
+import { saveStandaloneLink } from "../services/linkService";
 const router: Router = express.Router();
 
 router.get("/", (req: Request, res: Response) => {});
@@ -23,3 +22,5 @@ router.post(
 );
 
 router.post("/:linkId", (req: Request, res: Response) => {});
+
+export default router;

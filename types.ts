@@ -3,8 +3,8 @@ export interface Link {
   url: string;
   openCount?: number;
   sharedCount?: number;
-  savedOn: Date;
-  lastOpenedOn?: Date;
+  savedOn: number;
+  lastOpenedOn?: number;
   tag: string;
 }
 
@@ -35,44 +35,48 @@ export interface Topic {
   topicId: string;
   title: string;
   subTopic: string;
-  createdOn: Date;
-  lastOpenedOn: Date;
+  createdOn: number;
+  lastOpenedOn: number;
 }
 
 export interface Session {
-  sessionId: string;
-  sessionTitle: string;
-  createdOn: Date;
-  lastOpenedOn: Date;
+  sessionId?: string;
+  title: string;
+  tag?: string;
+  tabGroupLinks?: any;
+  linkBundleLinks?: any;
+  createdOn: number;
+  lastOpenedOn: number;
+  openCount: number;
 }
 
 export interface Project {
   projectId: string;
   title: string;
   taskType: string;
-  createdOn: Date;
-  lastOpenedOn: Date;
+  createdOn: number;
+  lastOpenedOn: number;
 }
 
 export interface Task {
   taskId: string;
   title: string;
-  createdOn: Date;
-  lastOpenedOn: Date;
-  scheduledOn: Date;
+  createdOn: number;
+  lastOpenedOn: number;
+  scheduledOn: number;
 }
 
 
 
-  expiryDate: string;
+  expirynumber: string;
 }
 
 export interface User {
   firstName: string;
   lastName: string;
   emailId: string;
-  createdOn: Date;
-  lastLoggedInOn: Date;
+  createdOn: number;
+  lastLoggedInOn: number;
 
 }
 

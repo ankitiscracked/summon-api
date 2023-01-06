@@ -3,7 +3,7 @@ import { linkSchema, projectSchema, sessionSchema } from "./schema";
 
 let client: Client;
 
-exports.initTypesenseClient = () => {
+export const getTypesenseClient = () => {
   if (!client) {
     client = new Typesense.Client({
       nodes: [
@@ -17,27 +17,36 @@ exports.initTypesenseClient = () => {
       connectionTimeoutSeconds: 2,
     });
   }
+
+  return client;
 };
 
-export const typesenseClient = client;
-
 export const createLinksCollection = async (client: Client) => {
-  const collection = await client.collections("links").retrieve();
-  if (!collection) {
-    const result = await client.collections().create(linkSchema);
+  try {
+    await client.collections("links").retrieve();
+  } catch (err) {
+    console.log("Creating the Links collection in Typesense");
+    await client.collections().create(linkSchema);
+    console.log("Links collection created in Typesense");
   }
 };
 
 export const createSessionsCollection = async (client: Client) => {
-  const collection = await client.collections("sessions").retrieve();
-  if (!collection) {
-    const result = await client.collections().create(sessionSchema);
+  try {
+    await client.collections("sessions").retrieve();
+  } catch (err) {
+    console.log("Creating the Sessions collection in Typesense");
+    await client.collections().create(sessionSchema);
+    console.log("Sessions collection created in Typesense");
   }
 };
 
 export const createProjectsCollection = async (client: Client) => {
-  const collection = await client.collections("projects").retrieve();
-  if (!collection) {
-    const result = await client.collections().create(projectSchema);
+  try {
+    await client.collections("projects").retrieve();
+  } catch (err) {
+    console.log("Creating the Projects collection in Typesense");
+    await client.collections().create(projectSchema);
+    console.log("Projects collection created in Typesense");
   }
 };

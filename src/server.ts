@@ -1,59 +1,35 @@
 import express, { Express, Request, Response } from "express";
 const cors = require("cors");
-const { getTypesenseClient, createLinksCollection } = require("./typesense");
+import {
+  getTypesenseClient,
+  createLinksCollection,
+  createSessionsCollection,
+  createProjectsCollection,
+} from "./search/typesense";
+import linkRouter from "./routes/linkRouter";
+import sessionRouter from "./routes/sessionRouter";
+import projectRouter from "./routes/projectRouter";
+import { authMiddleware } from "./middlewares/authMiddleware";
 
 const app: Express = express();
 const port = 3001;
 
 const typesenseClient = getTypesenseClient();
 createLinksCollection(typesenseClient);
+createSessionsCollection(typesenseClient);
+createProjectsCollection(typesenseClient);
 
 // register middlewares
 app.use(express.json());
 app.use(cors());
+// app.use(authMiddleware);
 
-app.get("/", (req: Request, res: Response) => {
-  console.log("received request");
-  res.json({ data: "Hello, world!" });
-});
+app.use("/links", linkRouter);
+app.use("/sessions", sessionRouter);
+app.use("/projects", projectRouter);
 
 app.post("/", (req: Request, res: Response) => {
-  const body = req.body.hello;
-  res.send(JSON.stringify(body));
-});
-
-app.get("/links", (req: Request, res: Response) => {
-  let linksRes = [];
-  const linksRef = db.collection("links");
-  linksRef
-    .get()
-    .then((snapshot) => {
-      snapshot.forEach((doc) => {
-        linksRes.push(doc.data());
-      });
-
-      res.json(linksRes);
-    })
-    .catch((error) => {
-      console.log(error);
-    });
-});
-
-app.post("/links", (req: Request, res: Response) => {
-  const linkData = req.body;
-  db.collection("links")
-    .add(linkData)
-    .then((res) => {
-      console.log(`Added a new link with doc id: ${res.id}`);
-      typesenseClient
-        .collections("links")
-        .documents()
-        .create(linkData)
-        .then((result) => {
-          console.log("added a document to the links colelction:\n", result);
-        });
-    });
-  res.status(200).send("Link has been added.");
+  res.status(200).json({ data: "hello, world" });
 });
 
 app.post("/command_search", (req: Request, res: Response) => {

@@ -2,12 +2,11 @@
   "name": "ailinks_backend",
   "version": "1.0.0",
   "description": "",
-  "main": "server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "npx tsc",
     "start": "node dist/server.js",
-    "dev": "concurrently \"npx tsc --watch\" \"nodemon -q dist/server.js\""
+    "dev": "concurrently \"echo 'ankit' | sudo -S /usr/bin/./typesense-server --config=/etc/typesense/typesense-server.ini > /dev/null\" \"npx tsc --watch\" \"nodemon -q dist/src/server.js\""
   },
   "author": "",
   "license": "ISC",

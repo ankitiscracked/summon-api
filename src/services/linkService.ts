@@ -1,13 +1,20 @@
-import { saveLink } from "../database/database"
-import { StandaloneLinkPayload } from "../../types"
+import { saveLink } from "../database/database";
+import { StandaloneLinkPayload, Link } from "../../types";
+import { linksEmitter } from "../events/events";
 
+const getLink = (linkPayload: StandaloneLinkPayload) => {
+  const link: Link = { title: "", url: "", savedOn: Date.now(), tag: "" };
+  return link;
+};
 
-const getLink(linkPayload: StandaloneLinkPayload) {
-    return linkPayload
-}
+export const saveStandaloneLink = async (
+  linkPayload: StandaloneLinkPayload
+) => {
+  const link = getLink(linkPayload);
+  const result = await saveLink(link);
 
-export const saveStandaloneLink = async (linkPayload: StandaloneLinkPayload) => {
-    const link = getLink(linkPayload)
-    const result = await saveLink(link);
-    return result; 
-}
+  if (!result.error) {
+    linksEmitter.emit("linkSaved", link);
+  }
+  return result;
+};

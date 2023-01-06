@@ -1,7 +1,8 @@
 import express, { Request, Response } from "express";
-import { typesenseClient } from "./search/typesense";
+import { getTypesenseClient } from "./search/typesense";
 
 const router = express.Router();
+const typesenseClient = getTypesenseClient();
 
 router.post("/search", (req: Request, res: Response) => {
   const query = req.body.query;

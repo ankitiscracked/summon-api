@@ -22,7 +22,22 @@ export const saveLinks = (links: Link[]) => {};
 export const deleteLink = (linkId: string) => {};
 
 export const getSession = (sessionId: string) => {};
-export const saveSession = (session: Session) => {};
+
+export const saveSession = async (session: Session) => {
+  let result: any = {};
+  try {
+    const docRef = await db.collection("sessions").add(session);
+    const docSnap = await docRef.get();
+    result.success = true;
+    result.data = docSnap.data();
+    console.log("saved session: ", JSON.stringify(docSnap.data()));
+  } catch (err) {
+    logger.info("Error occurred while saving session\n", err);
+    result.errorMessage =
+      "Session could not be saved due to an internal server error. Please contact customer support.";
+  }
+  return result;
+};
 
 export const updateSession = (sessionId: string, session: Session) => {};
 
@@ -43,7 +58,18 @@ export const deleteLinksInSession = (
 
 export const getProject = (projectId: string) => {};
 
-export const saveProject = (project: Project) => {};
+export const saveProject = async (project: Project) => {
+  let result: any = {};
+  try {
+    await db.collection("projects").add(project);
+    result.success = true;
+  } catch (err) {
+    logger.info("Error occurred while saving project");
+    result.errorMessage =
+      "Project could not be saved due to an internal server error. Please contact customer support.";
+  }
+  return result;
+};
 
 export const getLinksInProject = (projectId: string) => {};
 

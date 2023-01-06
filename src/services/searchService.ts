@@ -1,6 +1,6 @@
 import { SearchParams } from "typesense/lib/Typesense/Documents";
 import { MultiSearchResponse } from "typesense/lib/Typesense/MultiSearch";
-import { typesenseClient } from "../search/typesense";
+import { getTypesenseClient } from "../search/typesense";
 import {
   Link,
   Session,
@@ -9,10 +9,13 @@ import {
   SearchResult,
 } from "../../types";
 
-class Result {
-  links: Link[] = [];
-  sessions: Session[] = [];
-  projects: Project[] = [];
+const typesenseClient = getTypesenseClient();
+
+class Result implements SearchResult {
+  links: Link[];
+  sessions: Session[];
+  projects: Project[];
+  errorMessage?: string;
 }
 
 const prepareTypesenseSearchParams = (
@@ -23,7 +26,7 @@ const prepareTypesenseSearchParams = (
 
 export const getFuzzySearchResults = async (
   searchString: string
-): Promise<SearchResult> => {
+): Promise<Result> => {
   // todo: search through all the collections
 
   let searchRequests = {
