@@ -1,16 +1,21 @@
-import { Link, Project, Session } from "../../types";
+import { FetchParams, Link, Project, QueryResult, Session } from "../../types";
 import { db } from "./firebase";
 import { logger } from "../logger";
+import { count } from "console";
+import { Query } from "firebase-admin/firestore";
+import { link } from "fs";
 
 export const getLink = (linkId: string) => {};
 
-export const saveLink = async (link: Link) => {
-  let result: any = {};
+export const saveLink = async (link: Link): Promise<QueryResult> => {
+  let result = <QueryResult>{};
   try {
-    await db.collection("links").add(link);
+    const docRef = await db.collection("links").add(link);
+    const docSnap = await docRef.get();
     result.success = true;
+    result.data = docSnap.data();
   } catch (err) {
-    logger.info("Error occurred while saving link to firebase");
+    logger.error("Error occurred while saving link to firebase");
     result.errorMessage =
       "Link could not be saved due to an internal server error. Please contact customer support.";
   }
@@ -30,7 +35,6 @@ export const saveSession = async (session: Session) => {
     const docSnap = await docRef.get();
     result.success = true;
     result.data = docSnap.data();
-    console.log("saved session: ", JSON.stringify(docSnap.data()));
   } catch (err) {
     logger.info("Error occurred while saving session\n", err);
     result.errorMessage =
@@ -83,3 +87,37 @@ export const deleteLinksInProject = (
   projectId: string,
   linkIds: string[]
 ) => {};
+
+export const getObjects = async (
+  fetchParams: FetchParams
+): Promise<QueryResult> => {
+  let result = <QueryResult>{};
+  try {
+    let linksRef = db.collection(fetchParams.collection);
+    let query: Query = linksRef.limit(fetchParams.count);
+    if (fetchParams.sortBy && fetchParams.sortOrder) {
+      query = query.orderBy(fetchParams.sortBy, fetchParams.sortOrder);
+    }
+
+    let objects: any;
+    const snapshot = await query.get();
+    if (snapshot) {
+      objects = snapshot.docs.map((doc) => doc.data());
+    }
+
+    result.data = objects;
+    result.success = true;
+  } catch (err) {
+    logger.error(
+      `Error occurred while fetching ${fetchParams.collection} with the following parameters.\n`,
+      JSON.stringify(fetchParams)
+    );
+    result.errorMessage = `${fetchParams.collection
+      .charAt(0)
+      .toUpperCase()} ${fetchParams.collection.slice(
+      1
+    )} could not be fetched due to an internal server error. Please contact customer support.`;
+  }
+
+  return result;
+};

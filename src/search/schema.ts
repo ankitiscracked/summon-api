@@ -5,9 +5,9 @@ export const linkSchema = {
   fields: [
     { name: "id", type: "string" as FieldType },
     { name: "title", type: "string" as FieldType },
-    { name: "topic", type: "string" as FieldType },
-    { name: "subTopic", type: "string" as FieldType },
-    { name: "tag", type: "string" as FieldType },
+    { name: "url", type: "string" as FieldType },
+    { name: "topic", type: "string" as FieldType, optional: true },
+    { name: "tag", type: "string" as FieldType, optional: true },
     { name: "openCount", type: "int32" as FieldType },
     { name: "createdOn", type: "int32" as FieldType },
     { name: "lastOpenedOn", type: "int32" as FieldType },
@@ -20,7 +20,7 @@ export const sessionSchema = {
   fields: [
     { name: "id", type: "string" as FieldType },
     { name: "title", type: "string" as FieldType },
-    { name: "tag", type: "string" as FieldType },
+    { name: "tag", type: "string" as FieldType, optional: true },
     { name: "openCount", type: "int32" as FieldType },
     { name: "createdOn", type: "int32" as FieldType },
     { name: "lastOpenedOn", type: "int32" as FieldType },

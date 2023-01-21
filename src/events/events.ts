@@ -7,7 +7,12 @@ export const sessionsEmitter = new EventEmitter();
 export const projectsEmitter = new EventEmitter();
 
 linksEmitter.on("linkSaved", async (link: Link) => {
-  await getTypesenseClient().collections("links").documents().create(link);
+  try {
+    await getTypesenseClient().collections("links").documents().create(link);
+    console.log("Link indexed successfully");
+  } catch (err) {
+    console.log("Error occured while indexing link\n", err);
+  }
 });
 
 sessionsEmitter.on("sessionSaved", async (session: Session) => {

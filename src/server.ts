@@ -9,6 +9,7 @@ import {
 import linkRouter from "./routes/linkRouter";
 import sessionRouter from "./routes/sessionRouter";
 import projectRouter from "./routes/projectRouter";
+import recentObjectsRouter from "./routes/recentObjectRouter";
 import { authMiddleware } from "./middlewares/authMiddleware";
 
 const app: Express = express();
@@ -27,6 +28,7 @@ app.use(cors());
 app.use("/links", linkRouter);
 app.use("/sessions", sessionRouter);
 app.use("/projects", projectRouter);
+app.use("/recent", recentObjectsRouter);
 
 app.post("/", (req: Request, res: Response) => {
   res.status(200).json({ data: "hello, world" });

@@ -1,16 +1,15 @@
 export interface Link {
   title: string;
   url: string;
-  openCount?: number;
+  openCount: number;
   sharedCount?: number;
-  savedOn: number;
-  lastOpenedOn?: number;
-  tag: string;
+  createdOn: number;
+  lastOpenedOn: number;
+  tag?: string;
 }
 
 export interface TopicLink extends Link {
-  topic: string;
-  subTopic: string;
+  topic?: string;
 }
 
 export interface TabGroupSessionLink extends Link {
@@ -35,6 +34,13 @@ export interface Topic {
   topicId: string;
   title: string;
   subTopic: string;
+  createdOn: number;
+  lastOpenedOn: number;
+}
+
+export interface Tag {
+  tagId: string;
+  title: string;
   createdOn: number;
   lastOpenedOn: number;
 }
@@ -95,17 +101,19 @@ export interface SearchResult {
   projects?: Project[];
 }
 
+export interface QueryResult {
+  data: any;
+  success: boolean;
+  errorMessage: string;
+}
+
 export interface StandaloneLinkPayload {
   title: string;
   url: string;
   topic?: string;
-  subTopic?: string;
-  sessionId?: string;
-  sessionTitle?: string;
-  projectId?: string;
-  projectTitle?: string;
-  taskType?: string;
   tag?: string;
+  openCount: number;
+  lastOpenedOn: number;
 }
 
 export interface SessionPaylaod {
@@ -123,4 +131,11 @@ export interface ProjectPayload {
   tag?: string;
   tabGroupLinks?: TabGroupSessionLink[];
   linkBundleLinks?: LinkBundleSessionLink[];
+}
+
+export interface FetchParams {
+  count: number;
+  sortBy: string;
+  sortOrder: "asc" | "desc";
+  collection: string;
 }

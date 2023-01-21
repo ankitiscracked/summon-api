@@ -1,5 +1,5 @@
-import { Session, SessionPaylaod } from "../../types";
-import { saveSession } from "../database/database";
+import { QueryResult, Session, SessionPaylaod } from "../../types";
+import { getObjects, saveSession } from "../database/database";
 import { sessionsEmitter } from "../events/events";
 
 const getSession = (sessionPayload: SessionPaylaod) => {
@@ -19,12 +19,23 @@ const getSession = (sessionPayload: SessionPaylaod) => {
   return session;
 };
 
-export const createSession = async (sessionPayload: SessionPaylaod) => {
+export const getRecentSessions = async (count: number) => {
+  const result = await getObjects({
+    count: 10,
+    sortBy: "lastOpenedOn",
+    sortOrder: "asc",
+    collection: "sessions",
+  });
+  return result;
+};
+
+export const createSession = async (
+  sessionPayload: SessionPaylaod
+): Promise<QueryResult> => {
   const session = getSession(sessionPayload);
-  const result = await saveSession(session);
+  const result: QueryResult = await saveSession(session);
 
   if (!result.errorMessage) {
-    console.log("emitting session event...");
     sessionsEmitter.emit("sessionSaved", result.data);
   }
 

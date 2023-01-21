@@ -8,6 +8,7 @@ import {
   SearchPayload,
   SearchResult,
 } from "../../types";
+import { type } from "os";
 
 const typesenseClient = getTypesenseClient();
 
@@ -84,4 +85,70 @@ export const getSearchResults = (
   searchPayload: SearchPayload
 ): SearchResult => {
   return {};
+};
+
+export const getLinksForTopics = async (topics: string[]) => {
+  let result;
+  const searchParams = {
+    q: "*",
+    query_by: "topic",
+    filter_by: `[${topics.join(",")}]`,
+    group_by: "topic",
+    group_limit: 10,
+  };
+  const response = await typesenseClient
+    .collections("links")
+    .documents()
+    .search(searchParams);
+  const groupedHits = response.grouped_hits;
+  if (groupedHits) {
+    result = groupedHits.map((groupedHit) => ({
+      title: groupedHit.group_key[0],
+      links: groupedHit.hits.map((hit) => hit.document),
+    }));
+  }
+  return result;
+};
+
+export const getDocumentsForTags = async (tags: string[]) => {
+  let searchRequests = {
+    searches: ["links, sessions"].map((collection) => ({
+      collection: collection,
+      q: "*",
+      query_by: "tag",
+      filter_by: `[${tags.join(",")}]`,
+      group_by: "tag",
+      group_limit: 5,
+    })),
+  };
+
+  const response = await typesenseClient.multiSearch.perform(searchRequests);
+  const linkGroupedHits = response.results[0].grouped_hits;
+  const linkTagMap =
+    linkGroupedHits?.reduce((acc, obj) => {
+      return {
+        ...acc,
+        [obj.group_key[0]]: obj.hits.map((hit) => hit.document),
+      };
+    }, {}) ?? {};
+
+  const sessionGroupedHits = response.results[0].grouped_hits;
+  const sessionTagsMap =
+    sessionGroupedHits?.reduce((acc, obj) => {
+      return {
+        ...acc,
+        [obj.group_key[0]]: obj.hits.map((hit) => hit.document),
+      };
+    }, {}) ?? {};
+
+  const result = tags.map(
+    (tag) =>
+      ({
+        title: tag,
+        links: linkTagMap[tag] ?? [],
+        sessions: sessionTagsMap[tag],
+      } ?? [])
+  );
+
+  return result;
 };
