@@ -10,14 +10,12 @@ const router: Router = express.Router();
 router.get(
   "/objects",
   asyncHandler(async (req: Request, res: Response) => {
-    console.log("running in recent objects...");
     Promise.all([
       await getRecentLinks(10),
       await getRecentSessions(10),
       await getRecentTopics(10),
       await getRecentTags(10),
     ]).then((result) => {
-      console.log("result: \n", result);
       const recentObjects = {
         recentLinks: result[0],
         recentSessions: result[1],

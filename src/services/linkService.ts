@@ -1,4 +1,4 @@
-import { getObjects, saveLink } from "../database/database";
+import { getObjects, saveLink, saveLinkBundle } from "../database/database";
 import { StandaloneLinkPayload, Link, TopicLink } from "../../types";
 import { linksEmitter } from "../events/events";
 
@@ -33,4 +33,8 @@ export const getRecentLinks = async (count: number) => {
     collection: "links",
   });
   return result;
+};
+
+export const createLinkBundle = async (linkIds: string[]) => {
+  return saveLinkBundle(linkIds);
 };

@@ -31,15 +31,14 @@ export interface ProjectLink extends Link {
 }
 
 export interface Topic {
-  topicId: string;
+  topicId?: string;
   title: string;
-  subTopic: string;
   createdOn: number;
   lastOpenedOn: number;
 }
 
 export interface Tag {
-  tagId: string;
+  tagId?: string;
   title: string;
   createdOn: number;
   lastOpenedOn: number;
@@ -138,4 +137,11 @@ export interface FetchParams {
   sortBy: string;
   sortOrder: "asc" | "desc";
   collection: string;
+}
+
+export interface InboxObject {
+  objectId: string;
+  addedOn: number;
+  objectType: "LINK" | "SESSION";
+  remindOn: number;
 }

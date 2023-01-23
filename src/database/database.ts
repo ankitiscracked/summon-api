@@ -1,9 +1,7 @@
+import { FieldValue, Query } from "firebase-admin/firestore";
 import { FetchParams, Link, Project, QueryResult, Session } from "../../types";
-import { db } from "./firebase";
 import { logger } from "../logger";
-import { count } from "console";
-import { Query } from "firebase-admin/firestore";
-import { link } from "fs";
+import { db } from "./firebase";
 
 export const getLink = (linkId: string) => {};
 
@@ -15,7 +13,7 @@ export const saveLink = async (link: Link): Promise<QueryResult> => {
     result.success = true;
     result.data = docSnap.data();
   } catch (err) {
-    logger.error("Error occurred while saving link to firebase");
+    logger.error("Error occurred while saving link to firebase", err);
     result.errorMessage =
       "Link could not be saved due to an internal server error. Please contact customer support.";
   }
@@ -68,7 +66,7 @@ export const saveProject = async (project: Project) => {
     await db.collection("projects").add(project);
     result.success = true;
   } catch (err) {
-    logger.info("Error occurred while saving project");
+    logger.error("Error occurred while saving project", err);
     result.errorMessage =
       "Project could not be saved due to an internal server error. Please contact customer support.";
   }
@@ -110,7 +108,8 @@ export const getObjects = async (
   } catch (err) {
     logger.error(
       `Error occurred while fetching ${fetchParams.collection} with the following parameters.\n`,
-      JSON.stringify(fetchParams)
+      JSON.stringify(fetchParams),
+      err
     );
     result.errorMessage = `${fetchParams.collection
       .charAt(0)
@@ -119,5 +118,89 @@ export const getObjects = async (
     )} could not be fetched due to an internal server error. Please contact customer support.`;
   }
 
+  return result;
+};
+
+export const createLinkBundle = async (linkIds: string[]) => {
+  let result = <QueryResult>{};
+  try {
+    await db.collection("linkBundles").add({
+      linkIds: linkIds,
+      createdOn: Date.now(),
+      lastOpenedOn: Date.now(),
+    });
+    result.success = true;
+  } catch (error) {
+    logger.error("Error occured while creating link bundle.", linkIds);
+    result.errorMessage =
+      "Link bundle could not be saved due to an internal server error. Please contact customer support.";
+  }
+  return result;
+};
+
+export const addLinkToBundle = async (linkBundleId: string, linkId: string) => {
+  let result = <QueryResult>{};
+  try {
+    const linkBundleRef = db.collection("linkBundles").doc(linkBundleId);
+    await linkBundleRef.update({
+      linkIds: FieldValue.arrayUnion(linkId),
+    });
+    result.success = true;
+  } catch (error) {
+    logger.error("Error occured while adding link to link bundle.", linkId);
+    result.errorMessage =
+      "Link bundle could not be updated due to an internal server error. Please contact customer support.";
+  }
+  return result;
+};
+
+export const addLinksToBundle = async (
+  linkBundleId: string,
+  linkIds: string[]
+) => {
+  let result = <QueryResult>{};
+  try {
+    const linkBundleRef = db.collection("linkBundles").doc(linkBundleId);
+    await linkBundleRef.update({
+      linkIds: FieldValue.arrayUnion(...linkIds),
+    });
+    result.success = true;
+  } catch (error) {
+    logger.error("Error occured while adding links to link bundle.", linkIds);
+    result.errorMessage =
+      "Link bundle could not be updated due to an internal server error. Please contact customer support.";
+  }
+  return result;
+};
+
+export const getAllTagsGroupedByAlphabets = async () => {
+  let result = <QueryResult>{};
+  try {
+    await (
+      await db.collection("tagsByAlphabets").get()
+    ).docs.map((doc) => doc.data);
+    result.success = true;
+  } catch (error) {
+    logger.error("Error occured while fetching all tags grouped by alphabets.");
+    result.errorMessage =
+      "All tags could not be updated due to an internal server error. Please contact customer support.";
+  }
+  return result;
+};
+
+export const getAllTopicsGroupedByAlphabets = async () => {
+  let result = <QueryResult>{};
+  try {
+    await (
+      await db.collection("topicsByAlphabets").get()
+    ).docs.map((doc) => doc.data);
+    result.success = true;
+  } catch (error) {
+    logger.error(
+      "Error occured while fetching all topics grouped by alphabets"
+    );
+    result.errorMessage =
+      "All topics could not be updated due to an internal server error. Please contact customer support.";
+  }
   return result;
 };

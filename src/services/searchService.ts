@@ -92,10 +92,11 @@ export const getLinksForTopics = async (topics: string[]) => {
   const searchParams = {
     q: "*",
     query_by: "topic",
-    filter_by: `[${topics.join(",")}]`,
+    filter_by: `topic:[${topics.join(",")}]`,
     group_by: "topic",
     group_limit: 10,
   };
+
   const response = await typesenseClient
     .collections("links")
     .documents()
@@ -111,15 +112,25 @@ export const getLinksForTopics = async (topics: string[]) => {
 };
 
 export const getDocumentsForTags = async (tags: string[]) => {
-  let searchRequests = {
-    searches: ["links, sessions"].map((collection) => ({
-      collection: collection,
-      q: "*",
-      query_by: "tag",
-      filter_by: `[${tags.join(",")}]`,
-      group_by: "tag",
-      group_limit: 5,
-    })),
+  const searchRequests = {
+    searches: [
+      {
+        collection: "links",
+        q: "*",
+        query_by: "tag",
+        filter_by: `tag:[${tags.join(",")}]`,
+        group_by: "tag",
+        group_limit: 5,
+      },
+      {
+        collection: "sessions",
+        q: "*",
+        query_by: "tag",
+        filter_by: `tag:[${tags.join(",")}]`,
+        group_by: "tag",
+        group_limit: 5,
+      },
+    ],
   };
 
   const response = await typesenseClient.multiSearch.perform(searchRequests);
@@ -132,7 +143,7 @@ export const getDocumentsForTags = async (tags: string[]) => {
       };
     }, {}) ?? {};
 
-  const sessionGroupedHits = response.results[0].grouped_hits;
+  const sessionGroupedHits = response.results[1].grouped_hits;
   const sessionTagsMap =
     sessionGroupedHits?.reduce((acc, obj) => {
       return {
@@ -140,15 +151,13 @@ export const getDocumentsForTags = async (tags: string[]) => {
         [obj.group_key[0]]: obj.hits.map((hit) => hit.document),
       };
     }, {}) ?? {};
-
   const result = tags.map(
     (tag) =>
       ({
         title: tag,
         links: linkTagMap[tag] ?? [],
-        sessions: sessionTagsMap[tag],
+        sessions: sessionTagsMap[tag] ?? [],
       } ?? [])
   );
-
   return result;
 };
