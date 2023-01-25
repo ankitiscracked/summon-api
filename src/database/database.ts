@@ -1,6 +1,7 @@
 import { FieldValue, Query } from "firebase-admin/firestore";
 import { FetchParams, Link, Project, QueryResult, Session } from "../../types";
 import { logger } from "../logger";
+import { getAllTagsByAlphabets } from "../services/tagService";
 import { db } from "./firebase";
 
 export const getLink = (linkId: string) => {};
@@ -29,8 +30,8 @@ export const getSession = (sessionId: string) => {};
 export const saveSession = async (session: Session) => {
   let result: any = {};
   try {
-    const docRef = await db.collection("sessions").add(session);
-    const docSnap = await docRef.get();
+    const sessionRef = await db.collection("sessions").add(session);
+    const docSnap = await sessionRef.get();
     result.success = true;
     result.data = docSnap.data();
   } catch (err) {
@@ -121,7 +122,7 @@ export const getObjects = async (
   return result;
 };
 
-export const createLinkBundle = async (linkIds: string[]) => {
+export const saveLinkBundle = async (linkIds: string[]) => {
   let result = <QueryResult>{};
   try {
     await db.collection("linkBundles").add({
@@ -176,10 +177,20 @@ export const addLinksToBundle = async (
 export const getAllTagsGroupedByAlphabets = async () => {
   let result = <QueryResult>{};
   try {
-    await (
-      await db.collection("tagsByAlphabets").get()
-    ).docs.map((doc) => doc.data);
+    const tagGroupsSnapshots = await db.collection("tagsByAlphabets").get();
+    const tagGroupIds = tagGroupsSnapshots.docs.map((doc) => doc.id);
+    const groupedTagsPromises = tagGroupIds.map((id) =>
+      db.collection("tagsByAlphabets").doc(id).collection("tags").get()
+    );
+
+    const groupedTagsSnapshots = await Promise.all(groupedTagsPromises);
+    const groupedTags = groupedTagsSnapshots.map((snapshot, index) => ({
+      alphabet: tagGroupIds[index],
+      tags: snapshot.docs.map((doc) => doc.data()),
+    }));
+
     result.success = true;
+    result.data = groupedTags;
   } catch (error) {
     logger.error("Error occured while fetching all tags grouped by alphabets.");
     result.errorMessage =
@@ -191,10 +202,20 @@ export const getAllTagsGroupedByAlphabets = async () => {
 export const getAllTopicsGroupedByAlphabets = async () => {
   let result = <QueryResult>{};
   try {
-    await (
-      await db.collection("topicsByAlphabets").get()
-    ).docs.map((doc) => doc.data);
+    const topicGroupsSnapshots = await db.collection("tagsByAlphabets").get();
+    const topicGroupIds = topicGroupsSnapshots.docs.map((doc) => doc.id);
+    const groupedTopicPromises = topicGroupIds.map((id) =>
+      db.collection("tagsByAlphabets").doc(id).collection("tags").get()
+    );
+
+    const groupedTopicsSnapshots = await Promise.all(groupedTopicPromises);
+    const groupedTopics = groupedTopicsSnapshots.map((snapshot, index) => ({
+      alphbet: topicGroupIds[index],
+      tags: snapshot.docs.map((doc) => doc.data()),
+    }));
+
     result.success = true;
+    result.data = groupedTopics;
   } catch (error) {
     logger.error(
       "Error occured while fetching all topics grouped by alphabets"

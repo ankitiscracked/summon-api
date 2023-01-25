@@ -10,18 +10,21 @@ const getSession = (sessionPayload: SessionPaylaod) => {
     lastOpenedOn: Date.now(),
     openCount: 0,
   };
-  if (sessionPayload.tabGroupLinks) {
-    session.tabGroupLinks = sessionPayload.tabGroupLinks;
+  if (sessionPayload.tabGroups) {
+    session.tabGroups = sessionPayload.tabGroups;
   }
-  if (sessionPayload.linkBundleLinks) {
-    session.linkBundleLinks = sessionPayload.linkBundleLinks;
+  if (sessionPayload.linkBundles) {
+    session.linkBundles = sessionPayload.linkBundles;
+  }
+  if (sessionPayload.miscLinks) {
+    session.miscLinks = sessionPayload.miscLinks;
   }
   return session;
 };
 
 export const getRecentSessions = async (count: number) => {
   const result = await getObjects({
-    count: 10,
+    count: count,
     sortBy: "lastOpenedOn",
     sortOrder: "asc",
     collection: "sessions",

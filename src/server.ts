@@ -10,6 +10,7 @@ import linkRouter from "./routes/linkRouter";
 import sessionRouter from "./routes/sessionRouter";
 import projectRouter from "./routes/projectRouter";
 import recentObjectsRouter from "./routes/recentObjectRouter";
+import appRouter from "./routes/appRouter";
 import { authMiddleware } from "./middlewares/authMiddleware";
 
 const app: Express = express();
@@ -25,6 +26,7 @@ app.use(express.json());
 app.use(cors());
 // app.use(authMiddleware);
 
+app.use("/", appRouter);
 app.use("/links", linkRouter);
 app.use("/sessions", sessionRouter);
 app.use("/projects", projectRouter);

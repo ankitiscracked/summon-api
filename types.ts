@@ -48,8 +48,9 @@ export interface Session {
   sessionId?: string;
   title: string;
   tag?: string;
-  tabGroupLinks?: any;
-  linkBundleLinks?: any;
+  tabGroups?: TabGroup[];
+  linkBundles?: LinkBundle[];
+  miscLinks?: Link[];
   createdOn: number;
   lastOpenedOn: number;
   openCount: number;
@@ -115,12 +116,31 @@ export interface StandaloneLinkPayload {
   lastOpenedOn: number;
 }
 
+export interface TabGroup {
+  id: string;
+  title: string;
+  color: string;
+  collapsed: boolean;
+  links?: TabGroupSessionLink[];
+  createdOn: number;
+  lastOpenedOn: number;
+}
+
+export interface LinkBundle {
+  identifier: string;
+  hostname: string;
+  links: LinkBundleSessionLink[];
+  createdOn: number;
+  lastOpenedOn: number;
+}
+
 export interface SessionPaylaod {
   sessionId?: string;
   title: string;
   tag?: string;
-  tabGroupLinks?: TabGroupSessionLink[];
-  linkBundleLinks?: LinkBundleSessionLink[];
+  tabGroups?: TabGroup[];
+  linkBundles?: LinkBundle[];
+  miscLinks?: Link[];
 }
 
 export interface ProjectPayload {

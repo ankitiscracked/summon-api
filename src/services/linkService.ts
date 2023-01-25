@@ -27,7 +27,7 @@ export const saveStandaloneLink = async (
 
 export const getRecentLinks = async (count: number) => {
   const result = await getObjects({
-    count: 10,
+    count: count,
     sortBy: "lastOpenedOn",
     sortOrder: "asc",
     collection: "links",

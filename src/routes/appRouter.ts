@@ -41,7 +41,7 @@ router.get(
     const result = await getAllTagsByAlphabets();
 
     if (result.success) {
-      res.status(200).send("Link bundle has been created.");
+      res.status(200).send(result);
     } else {
       res.status(500).send(result.errorMessage);
     }
@@ -60,3 +60,5 @@ router.get(
     }
   })
 );
+
+export default router;
