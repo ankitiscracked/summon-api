@@ -49,7 +49,7 @@ export interface Session {
   title: string;
   tag?: string;
   tabGroups?: TabGroup[];
-  linkBundles?: LinkBundle[];
+  linkBundles?: SessionLinkBundle[];
   miscLinks?: Link[];
   createdOn: number;
   lastOpenedOn: number;
@@ -126,7 +126,7 @@ export interface TabGroup {
   lastOpenedOn: number;
 }
 
-export interface LinkBundle {
+export interface SessionLinkBundle {
   identifier: string;
   hostname: string;
   links: LinkBundleSessionLink[];
@@ -139,7 +139,7 @@ export interface SessionPaylaod {
   title: string;
   tag?: string;
   tabGroups?: TabGroup[];
-  linkBundles?: LinkBundle[];
+  linkBundles?: SessionLinkBundle[];
   miscLinks?: Link[];
 }
 
@@ -164,4 +164,11 @@ export interface InboxObject {
   addedOn: number;
   objectType: "LINK" | "SESSION";
   remindOn: number;
+}
+
+export interface LinkBundle {
+  id?: string;
+  title: string;
+  description: string;
+  linkIds: string[];
 }

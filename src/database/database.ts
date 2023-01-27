@@ -1,5 +1,12 @@
 import { FieldValue, Query } from "firebase-admin/firestore";
-import { FetchParams, Link, Project, QueryResult, Session } from "../../types";
+import {
+  FetchParams,
+  Link,
+  LinkBundle,
+  Project,
+  QueryResult,
+  Session,
+} from "../../types";
 import { logger } from "../logger";
 import { getAllTagsByAlphabets } from "../services/tagService";
 import { db } from "./firebase";
@@ -101,7 +108,9 @@ export const getObjects = async (
     let objects: any;
     const snapshot = await query.get();
     if (snapshot) {
-      objects = snapshot.docs.map((doc) => doc.data());
+      objects = snapshot.docs.map((doc) =>
+        Object.assign({}, doc.data(), { id: doc.id })
+      );
     }
 
     result.data = objects;
@@ -122,17 +131,20 @@ export const getObjects = async (
   return result;
 };
 
-export const saveLinkBundle = async (linkIds: string[]) => {
+export const saveLinkBundle = async (linkBundle: LinkBundle) => {
   let result = <QueryResult>{};
   try {
     await db.collection("linkBundles").add({
-      linkIds: linkIds,
-      createdOn: Date.now(),
-      lastOpenedOn: Date.now(),
+      title: linkBundle.title,
+      description: linkBundle.description,
+      linkIds: linkBundle.linkIds,
+      createdOn: FieldValue.serverTimestamp(),
+      lastOpenedOn: FieldValue.serverTimestamp(),
     });
     result.success = true;
   } catch (error) {
-    logger.error("Error occured while creating link bundle.", linkIds);
+    console.log(error);
+    logger.error("Error occured while creating link bundle.", error);
     result.errorMessage =
       "Link bundle could not be saved due to an internal server error. Please contact customer support.";
   }

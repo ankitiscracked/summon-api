@@ -1,8 +1,12 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
-import { Link } from "../../types";
+import { Link, LinkBundle } from "../../types";
 import { addToInbox } from "../services/appService";
-import { createLinkBundle } from "../services/linkService";
+import {
+  createLinkBundle,
+  getLinkBundle,
+  getLinkBundles,
+} from "../services/linkService";
 import { getAllTagsByAlphabets } from "../services/tagService";
 import { getAllTopicsByAlphabets } from "../services/topicService";
 const router: Router = express.Router();
@@ -21,11 +25,38 @@ router.post(
   })
 );
 
-router.post(
-  "/link_bundle",
+router.get(
+  "/link_bundles",
   asyncHandler(async (req: Request, res: Response) => {
-    const linkIds = req.body as string[];
-    const result = await createLinkBundle(linkIds);
+    const result = await getLinkBundles();
+
+    if (result.success) {
+      res.status(200).send(result);
+    } else {
+      res.status(500).send(result.errorMessage);
+    }
+  })
+);
+
+router.get(
+  "/link_bundles/:id",
+  asyncHandler(async (req: Request, res: Response) => {
+    const linkBundleId = req.params.id;
+    const result = await getLinkBundle(linkBundleId);
+
+    if (result.success) {
+      res.status(200).send(result);
+    } else {
+      res.status(500).send(result.errorMessage);
+    }
+  })
+);
+
+router.post(
+  "/link_bundles",
+  asyncHandler(async (req: Request, res: Response) => {
+    const linkBundle = req.body as LinkBundle;
+    const result = await createLinkBundle(linkBundle);
 
     if (result.success) {
       res.status(200).send("Link bundle has been created.");
