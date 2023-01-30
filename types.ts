@@ -1,3 +1,5 @@
+import { FieldValue } from "firebase-admin/firestore";
+
 export interface Link {
   title: string;
   url: string;
@@ -157,13 +159,28 @@ export interface FetchParams {
   sortBy: string;
   sortOrder: "asc" | "desc";
   collection: string;
+  ids?: string[];
 }
 
-export interface InboxObject {
-  objectId: string;
+export interface InboxItem {
+  itemId: string;
   addedOn: number;
-  objectType: "LINK" | "SESSION";
-  remindOn: number;
+  type: "LINK" | "SESSION";
+  remindOn?: number;
+  unread: boolean;
+  item?: Link | Session;
+}
+
+export interface PinItem {
+  itemId: string;
+  pinnedOn?: FieldValue;
+  type: "LINK" | "SESSION";
+  item?: Link | Session;
+}
+
+export interface DeletePinItem {
+  pinnedItemId: string;
+  type: "LINK" | "SESSION";
 }
 
 export interface LinkBundle {

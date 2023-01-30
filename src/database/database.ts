@@ -10,6 +10,7 @@ import {
 import { logger } from "../logger";
 import { getAllTagsByAlphabets } from "../services/tagService";
 import { db } from "./firebase";
+import { Timestamp } from "firebase-admin/firestore";
 
 export const getLink = (linkId: string) => {};
 
@@ -138,8 +139,8 @@ export const saveLinkBundle = async (linkBundle: LinkBundle) => {
       title: linkBundle.title,
       description: linkBundle.description,
       linkIds: linkBundle.linkIds,
-      createdOn: FieldValue.serverTimestamp(),
-      lastOpenedOn: FieldValue.serverTimestamp(),
+      createdOn: Timestamp.now().toMillis(),
+      lastOpenedOn: Timestamp.now().toMillis(),
     });
     result.success = true;
   } catch (error) {

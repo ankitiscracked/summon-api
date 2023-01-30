@@ -1,20 +1,21 @@
-import { getObjects, saveLink, saveLinkBundle } from "../database/database";
 import {
-  StandaloneLinkPayload,
-  Link,
-  TopicLink,
   LinkBundle,
   QueryResult,
+  StandaloneLinkPayload,
+  TopicLink,
 } from "../../types";
-import { linksEmitter } from "../events/events";
+import { getObjects, saveLink, saveLinkBundle } from "../database/database";
 import { db } from "../database/firebase";
+import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
+import { Timestamp } from "firebase-admin/firestore";
+import dayjs from "dayjs";
 
 const getLink = (linkPayload: StandaloneLinkPayload) => {
   const link: TopicLink = {
     title: linkPayload.title,
     url: linkPayload.url,
-    createdOn: Date.now(),
+    createdOn: Timestamp.now().toMillis(),
     openCount: linkPayload.openCount,
     lastOpenedOn: linkPayload.lastOpenedOn,
   };
@@ -43,6 +44,71 @@ const getLinksByIds = async (linkIds: string[]) => {
   return result;
 };
 
+export const getRecentLinks = async (count: number) => {
+  const result = await getObjects({
+    count: count,
+    sortBy: "lastOpenedOn",
+    sortOrder: "asc",
+    collection: "links",
+  });
+  return result;
+};
+
+export const getTimeGroupedLinks = async (count: number) => {
+  const result = <QueryResult>{};
+  try {
+    const snapshot = await db
+      .collection("links")
+      .limit(count)
+      .orderBy("createdOn", "desc")
+      .get();
+
+    const yesterdayMillis = dayjs().subtract(1, "d").valueOf();
+    const dayBeforeYesterdayMillis = dayjs().subtract(2, "d").valueOf();
+    const weekBeforeMillis = dayjs().subtract(7, "d").valueOf();
+    const monthBeforeMillis = dayjs().subtract(30, "d").valueOf();
+
+    const today = snapshot.docs
+      .filter((doc) => doc.data().createdOn > yesterdayMillis)
+      .map((doc) => doc.data());
+
+    const yesterday = snapshot.docs
+      .filter(
+        (doc) =>
+          doc.data().createdOn < yesterdayMillis &&
+          doc.data().createdOn > dayBeforeYesterdayMillis
+      )
+      .map((doc) => doc.data());
+
+    const earlierThisWeek = snapshot.docs
+      .filter(
+        (doc) =>
+          doc.data().createdOn < dayBeforeYesterdayMillis &&
+          doc.data().createdOn > weekBeforeMillis
+      )
+      .map((doc) => doc.data());
+
+    const earlierThisMonth = snapshot.docs
+      .filter(
+        (doc) =>
+          doc.data().createdOn < weekBeforeMillis &&
+          doc.data().createdOn > monthBeforeMillis
+      )
+      .map((doc) => doc.data());
+
+    result.success = true;
+    result.data = {
+      today: today,
+      yesterday: yesterday,
+      earlierThisWeek: earlierThisWeek,
+      earlierThisMonth: earlierThisMonth,
+    };
+  } catch (error) {
+    console.log(error);
+  }
+  return result;
+};
+
 export const saveStandaloneLink = async (
   linkPayload: StandaloneLinkPayload
 ) => {
@@ -52,16 +118,6 @@ export const saveStandaloneLink = async (
   if (!result.errorMessage) {
     linksEmitter.emit("linkSaved", result.data);
   }
-  return result;
-};
-
-export const getRecentLinks = async (count: number) => {
-  const result = await getObjects({
-    count: count,
-    sortBy: "lastOpenedOn",
-    sortOrder: "asc",
-    collection: "links",
-  });
   return result;
 };
 

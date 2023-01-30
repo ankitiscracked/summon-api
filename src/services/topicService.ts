@@ -1,4 +1,4 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { Timestamp } from "firebase-admin/firestore";
 import { QueryResult, Topic } from "../../types";
 import {
   getAllTopicsGroupedByAlphabets,
@@ -31,7 +31,7 @@ export const addTopicToAlphabetGroup = async (
     const topicExistsQuery = topicsRef.where("title", "==", topicName);
 
     if (!(await alphabetRef.get()).exists) {
-      await alphabetRef.set({ createdOn: FieldValue.serverTimestamp() });
+      await alphabetRef.set({ createdOn: Timestamp.now().toMillis() });
     } else if (!(await topicExistsQuery.get()).empty) {
       return;
     }

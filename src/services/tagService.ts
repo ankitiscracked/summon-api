@@ -4,6 +4,7 @@ import { getAllTagsGroupedByAlphabets, getObjects } from "../database/database";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getDocumentsForTags } from "./searchService";
+import { Timestamp } from "firebase-admin/firestore";
 
 export const getRecentTags = async (count: number) => {
   const recentTags = await getObjects({
@@ -43,7 +44,7 @@ export const addTagToAlphabetGroup = async (tagId: string, tagName: string) => {
     const tagExistsQuery = tagsRef.where("title", "==", tagName);
 
     if (!(await alphabetRef.get()).exists) {
-      await alphabetRef.set({ createdOn: FieldValue.serverTimestamp() });
+      await alphabetRef.set({ createdOn: Timestamp.now().toMillis() });
     } else if (!(await tagExistsQuery.get()).empty) {
       return;
     }

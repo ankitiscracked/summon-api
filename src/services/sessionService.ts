@@ -1,13 +1,16 @@
 import { QueryResult, Session, SessionPaylaod } from "../../types";
 import { getObjects, saveSession } from "../database/database";
 import { sessionsEmitter } from "../events/events";
+import { Timestamp } from "firebase-admin/firestore";
+import dayjs from "dayjs";
+import { db } from "../database/firebase";
 
 const getSession = (sessionPayload: SessionPaylaod) => {
   const session: Session = {
     title: sessionPayload.title,
     tag: sessionPayload.tag,
-    createdOn: Date.now(),
-    lastOpenedOn: Date.now(),
+    createdOn: Timestamp.now().toMillis(),
+    lastOpenedOn: Timestamp.now().toMillis(),
     openCount: 0,
   };
   if (sessionPayload.tabGroups) {
@@ -29,6 +32,61 @@ export const getRecentSessions = async (count: number) => {
     sortOrder: "asc",
     collection: "sessions",
   });
+  return result;
+};
+
+export const getTimeGroupedSessions = async (count: number) => {
+  const result = <QueryResult>{};
+  try {
+    const snapshot = await db
+      .collection("sessions")
+      .limit(count)
+      .orderBy("createdOn", "desc")
+      .get();
+
+    const yesterdayMillis = dayjs().subtract(1, "d").valueOf();
+    const dayBeforeYesterdayMillis = dayjs().subtract(2, "d").valueOf();
+    const weekBeforeMillis = dayjs().subtract(7, "d").valueOf();
+    const monthBeforeMillis = dayjs().subtract(30, "d").valueOf();
+
+    const today = snapshot.docs
+      .filter((doc) => doc.data().createdOn > yesterdayMillis)
+      .map((doc) => doc.data());
+
+    const yesterday = snapshot.docs
+      .filter(
+        (doc) =>
+          doc.data().createdOn < yesterdayMillis &&
+          doc.data().createdOn > dayBeforeYesterdayMillis
+      )
+      .map((doc) => doc.data());
+
+    const earlierThisWeek = snapshot.docs
+      .filter(
+        (doc) =>
+          doc.data().createdOn < dayBeforeYesterdayMillis &&
+          doc.data().createdOn > weekBeforeMillis
+      )
+      .map((doc) => doc.data());
+
+    const earlierThisMonth = snapshot.docs
+      .filter(
+        (doc) =>
+          doc.data().createdOn < weekBeforeMillis &&
+          doc.data().createdOn > monthBeforeMillis
+      )
+      .map((doc) => doc.data());
+
+    result.success = true;
+    result.data = {
+      today: today,
+      yesterday: yesterday,
+      earlierThisWeek: earlierThisWeek,
+      earlierThisMonth: earlierThisMonth,
+    };
+  } catch (error) {
+    console.log(error);
+  }
   return result;
 };
 
