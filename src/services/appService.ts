@@ -105,8 +105,6 @@ export const getPins = async (
       result.data = snapshot.docs.map((doc, index) =>
         Object.assign({}, doc.data(), { item: sessionsSnapshots[index].data() })
       );
-
-      console.log("session data: ", JSON.stringify(result.data));
     }
     result.success = true;
   } catch (error) {

@@ -7,8 +7,12 @@ import {
   Project,
   SearchPayload,
   SearchResult,
+  QueryResult,
+  Topic,
+  Tag,
 } from "../../types";
 import { type } from "os";
+import { serialize } from "v8";
 
 const typesenseClient = getTypesenseClient();
 
@@ -27,8 +31,16 @@ const prepareTypesenseSearchParams = (
 
 export const getFuzzySearchResults = async (
   searchString: string
-): Promise<Result> => {
-  // todo: search through all the collections
+): Promise<QueryResult> => {
+  interface MultiSearchData {
+    links?: Link[];
+    sessions?: Session[];
+    topics?: Topic[];
+    tags?: Tag[];
+  }
+
+  console.log("search string: ", searchString);
+  const result = <QueryResult>{};
 
   let searchRequests = {
     searches: [
@@ -42,15 +54,10 @@ export const getFuzzySearchResults = async (
         q: searchString,
         query_by: "title, tag",
       },
-      {
-        collection: "projects",
-        q: searchString,
-        query_by: "title, taskType, tag",
-      },
     ],
   };
 
-  const result = new Result();
+  const searchData = <MultiSearchData>{};
 
   try {
     const response: MultiSearchResponse =
@@ -58,20 +65,32 @@ export const getFuzzySearchResults = async (
     const results = response.results;
     if (results) {
       if (results[0]) {
-        result.links = results[0].hits?.map((hit) => hit.document) as Link[];
+        searchData.links = results[0].hits?.map((hit) =>
+          Object.assign({}, hit.document, { itemType: "LINK" })
+        ) as Link[];
       }
 
       if (results[1]) {
-        result.sessions = results[0].hits?.map(
-          (hit) => hit.document
+        searchData.sessions = results[1].hits?.map((hit) =>
+          Object.assign({}, hit.document, { itemType: "SESSION" })
         ) as Session[];
       }
 
       if (results[2]) {
-        result.projects = results[0].hits?.map(
-          (hit) => hit.document
-        ) as Project[];
+        searchData.topics = results[2].hits?.map((hit) =>
+          Object.assign({}, hit.document, { itemType: "TOPIC" })
+        ) as Topic[];
       }
+
+      if (results[3]) {
+        searchData.tags = results[3].hits?.map((hit) =>
+          Object.assign({}, hit.document, { itemType: "TAG" })
+        ) as Tag[];
+      }
+
+      result.data = searchData;
+
+      console.log("search data: ", searchData);
     }
   } catch (err) {
     // todo: integrate pino.js logger

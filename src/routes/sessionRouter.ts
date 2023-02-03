@@ -17,7 +17,6 @@ router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
     try {
-      console.log("request received...");
       const result = await Promise.all([getPins("SESSION", 10)]);
       const homePageLinks = {
         pinned: result[0].data,

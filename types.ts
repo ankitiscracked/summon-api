@@ -1,5 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 
+type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC";
+
 export interface Link {
   title: string;
   url: string;
@@ -173,7 +175,7 @@ export interface InboxItem {
 
 export interface PinItem {
   itemId: string;
-  pinnedOn?: FieldValue;
+  pinnedOn?: number;
   type: "LINK" | "SESSION";
   item?: Link | Session;
 }
@@ -188,4 +190,19 @@ export interface LinkBundle {
   title: string;
   description: string;
   linkIds: string[];
+}
+
+export interface DataSource {
+  id: string;
+  serviceName: string;
+  integratedOn: string;
+
+
+
+}
+
+export interface DataSourcePayload {
+  serviceName: string;
+
+
 }

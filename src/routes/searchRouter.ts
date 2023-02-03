@@ -1,15 +1,16 @@
 import express, { Request, Response } from "express";
-import { getFuzzySearchResults } from "../services/searchService";
-import { getTypesenseClient } from "../search/typesense";
 import asyncHandler from "express-async-handler";
+import { getFuzzySearchResults } from "../services/searchService";
 const router = express.Router();
 
 router.post(
-  "/command/fuzzy",
+  "/commandbar",
   asyncHandler(async (req: Request, res: Response) => {
     // todo: add request payload validation
-    const searchString = req.body.searchString;
+    const searchString = req.body.query;
     const searchResult = await getFuzzySearchResults(searchString);
+
+    console.log("searching...");
 
     if (searchResult.errorMessage) {
       res.status(500).send(searchResult.errorMessage);
@@ -18,3 +19,5 @@ router.post(
     res.status(200).send(searchResult);
   })
 );
+
+export default router;
