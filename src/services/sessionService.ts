@@ -12,6 +12,7 @@ const getSession = (sessionPayload: SessionPaylaod) => {
     createdOn: Timestamp.now().toMillis(),
     lastOpenedOn: Timestamp.now().toMillis(),
     openCount: 0,
+    itemType: "SESSION",
   };
   if (sessionPayload.tabGroups) {
     session.tabGroups = sessionPayload.tabGroups;

@@ -10,6 +10,7 @@ export interface Link {
   createdOn: number;
   lastOpenedOn: number;
   tag?: string;
+  itemType: ItemType;
 }
 
 export interface TopicLink extends Link {
@@ -39,6 +40,7 @@ export interface Topic {
   title: string;
   createdOn: number;
   lastOpenedOn: number;
+  itemType: ItemType;
 }
 
 export interface Tag {
@@ -46,6 +48,7 @@ export interface Tag {
   title: string;
   createdOn: number;
   lastOpenedOn: number;
+  itemType: ItemType;
 }
 
 export interface Session {
@@ -58,6 +61,7 @@ export interface Session {
   createdOn: number;
   lastOpenedOn: number;
   openCount: number;
+  itemType: ItemType;
 }
 
 export interface Project {

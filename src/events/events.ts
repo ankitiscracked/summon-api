@@ -18,6 +18,7 @@ linksEmitter.on("linkSaved", async (link: TopicLink) => {
         title: link.topic,
         createdOn: link.createdOn,
         lastOpenedOn: link.lastOpenedOn,
+        itemType: "TAG",
       });
 
       if (result.data) {
@@ -31,6 +32,7 @@ linksEmitter.on("linkSaved", async (link: TopicLink) => {
         title: link.tag,
         createdOn: link.createdOn,
         lastOpenedOn: link.lastOpenedOn,
+        itemType: "TAG",
       });
 
       if (result.data) {
@@ -56,6 +58,7 @@ sessionsEmitter.on("sessionSaved", async (session: Session) => {
         title: session.tag,
         createdOn: session.createdOn,
         lastOpenedOn: session.lastOpenedOn,
+        itemType: "TAG",
       });
 
       if (result.data) {

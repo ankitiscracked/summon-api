@@ -1,4 +1,4 @@
-import { FieldValue, Query } from "firebase-admin/firestore";
+import { FieldValue, Query, Timestamp } from "firebase-admin/firestore";
 import {
   FetchParams,
   Link,
@@ -8,9 +8,7 @@ import {
   Session,
 } from "../../types";
 import { logger } from "../logger";
-import { getAllTagsByAlphabets } from "../services/tagService";
 import { db } from "./firebase";
-import { Timestamp } from "firebase-admin/firestore";
 
 export const getLink = (linkId: string) => {};
 

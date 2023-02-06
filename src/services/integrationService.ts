@@ -1,4 +1,4 @@
-import { DataSource, DataSourcePayload, QueryResult } from "../../types";
+import { DataSourcePayload, QueryResult } from "../../types";
 import { db } from "../database/firebase";
 
 export const registerDataSource = async (

@@ -13,14 +13,14 @@ router.get(
     Promise.all([
       await getRecentLinks(10),
       await getRecentSessions(5),
-      await getRecentTopics(5),
-      await getRecentTags(5),
+      // await getRecentTopics(5),
+      // await getRecentTags(5),
     ]).then((result) => {
       const recentObjects = {
         recentLinks: result[0],
         recentSessions: result[1],
-        recentTopics: result[2],
-        recentTags: result[3],
+        // recentTopics: result[2],
+        // recentTags: result[3],
       };
       res.status(200).json(recentObjects);
     });

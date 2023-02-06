@@ -11,17 +11,6 @@ import { logger } from "../logger";
 import { Timestamp } from "firebase-admin/firestore";
 import dayjs from "dayjs";
 
-const getLink = (linkPayload: StandaloneLinkPayload) => {
-  const link: TopicLink = {
-    title: linkPayload.title,
-    url: linkPayload.url,
-    createdOn: Timestamp.now().toMillis(),
-    openCount: linkPayload.openCount,
-    lastOpenedOn: linkPayload.lastOpenedOn,
-  };
-  return link;
-};
-
 const getLinksByIds = async (linkIds: string[]) => {
   let result = <QueryResult>{};
   try {

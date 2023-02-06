@@ -8,10 +8,9 @@ export const authMiddleware = (
 ) => {
 
 
-  console.log("body: ", req.body);
 
 
-    res.status(200).json({ data: "Unauthorized access" });
+    res.status(403).send("Unauthorized access");
   }
   getAuth()
 
@@ -22,7 +21,7 @@ export const authMiddleware = (
     })
     .catch((error) => {
       res
-        .status(200)
+        .status(403)
 
     });
 };
