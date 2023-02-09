@@ -34,6 +34,7 @@ app.use(cors());
 app.use(cookieParser());
 // app.use(csrfMiddleware);
 app.use(authMiddleware);
+
 // register routers
 app.use("/", appRouter);
 app.use("/sessions", sessRouter);

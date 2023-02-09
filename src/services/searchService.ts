@@ -1,18 +1,16 @@
 import { SearchParams } from "typesense/lib/Typesense/Documents";
 import { MultiSearchResponse } from "typesense/lib/Typesense/MultiSearch";
-import { getTypesenseClient } from "../search/typesense";
 import {
   Link,
-  Session,
   Project,
+  QueryResult,
   SearchPayload,
   SearchResult,
-  QueryResult,
-  Topic,
+  Session,
   Tag,
+  Topic,
 } from "../../types";
-import { type } from "os";
-import { serialize } from "v8";
+import { getTypesenseClient } from "../search/typesense";
 
 const typesenseClient = getTypesenseClient();
 
@@ -107,7 +105,8 @@ export const getSearchResults = (
 };
 
 export const getLinksForTopics = async (topics: string[]) => {
-  let result;
+  let result = <QueryResult>{};
+
   const searchParams = {
     q: "*",
     query_by: "topic",
@@ -116,22 +115,70 @@ export const getLinksForTopics = async (topics: string[]) => {
     group_limit: 10,
   };
 
-  const response = await typesenseClient
-    .collections("links")
-    .documents()
-    .search(searchParams);
-  const groupedHits = response.grouped_hits;
-  if (groupedHits) {
-    result = groupedHits.map((groupedHit) => ({
-      title: groupedHit.group_key[0],
-      links: groupedHit.hits.map((hit) => hit.document),
-    }));
+  try {
+    const response = await typesenseClient
+      .collections("links")
+      .documents()
+      .search(searchParams);
+    const groupedHits = response.grouped_hits;
+    if (groupedHits) {
+      result.data = groupedHits.map((groupedHit) => ({
+        title: groupedHit.group_key[0],
+        links: groupedHit.hits.map((hit) => hit.document),
+      }));
+    }
+  } catch (error) {
+    result.errorMessage = "Internal server occured";
+    result.errorCode = 500;
   }
+
   return result;
 };
 
 export const getDocumentsForTags = async (tags: string[]) => {
-  const searchRequests = {
+  let result = <QueryResult>{};
+
+  const searchRequests = getSearchRequests(tags);
+
+  try {
+    const response = await typesenseClient.multiSearch.perform(searchRequests);
+    const linkGroupedHits = response.results[0].grouped_hits;
+
+    const linkTagMap =
+      linkGroupedHits?.reduce((acc, obj) => {
+        return {
+          ...acc,
+          [obj.group_key[0]]: obj.hits.map((hit) => hit.document),
+        };
+      }, {}) ?? {};
+
+    const sessionGroupedHits = response.results[1].grouped_hits;
+    const sessionTagsMap =
+      sessionGroupedHits?.reduce((acc, obj) => {
+        return {
+          ...acc,
+          [obj.group_key[0]]: obj.hits.map((hit) => hit.document),
+        };
+      }, {}) ?? {};
+
+    result.data = tags.map(
+      (tag) =>
+        ({
+          title: tag,
+          links: linkTagMap[tag] ?? [],
+          sessions: sessionTagsMap[tag] ?? [],
+        } ?? [])
+    );
+  } catch (error) {
+    result.errorCode = 500;
+    result.errorMessage = "Internal server occured";
+  }
+
+  return result;
+};
+
+function getSearchRequests(tags: string[]) {
+  return {
     searches: [
       {
         collection: "links",
@@ -151,32 +198,4 @@ export const getDocumentsForTags = async (tags: string[]) => {
       },
     ],
   };
-
-  const response = await typesenseClient.multiSearch.perform(searchRequests);
-  const linkGroupedHits = response.results[0].grouped_hits;
-  const linkTagMap =
-    linkGroupedHits?.reduce((acc, obj) => {
-      return {
-        ...acc,
-        [obj.group_key[0]]: obj.hits.map((hit) => hit.document),
-      };
-    }, {}) ?? {};
-
-  const sessionGroupedHits = response.results[1].grouped_hits;
-  const sessionTagsMap =
-    sessionGroupedHits?.reduce((acc, obj) => {
-      return {
-        ...acc,
-        [obj.group_key[0]]: obj.hits.map((hit) => hit.document),
-      };
-    }, {}) ?? {};
-  const result = tags.map(
-    (tag) =>
-      ({
-        title: tag,
-        links: linkTagMap[tag] ?? [],
-        sessions: sessionTagsMap[tag] ?? [],
-      } ?? [])
-  );
-  return result;
-};
+}

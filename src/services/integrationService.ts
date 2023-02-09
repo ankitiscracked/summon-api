@@ -11,7 +11,6 @@ export const registerDataSource = async (
       ...dataSource,
       connectionStatus: "SUCCESS",
     });
-    result.success = true;
   } catch (error) {
     console.log(error);
   }
@@ -29,7 +28,6 @@ export const getDataSource = async (serviceName: string) => {
 
     if (!snapshot.empty) {
       result.data = snapshot.docs[0].data();
-      result.success = true;
     }
   } catch (error) {
     console.log(error);

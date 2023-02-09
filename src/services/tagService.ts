@@ -1,12 +1,14 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { Timestamp } from "firebase-admin/firestore";
 import { QueryResult, Tag } from "../../types";
 import { getAllTagsGroupedByAlphabets, getObjects } from "../database/database";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
+import { populateError } from "../utils/routerUtils";
 import { getDocumentsForTags } from "./searchService";
-import { Timestamp } from "firebase-admin/firestore";
 
 export const getRecentTags = async (count: number) => {
+  let result = <QueryResult>{};
+
   const recentTags = await getObjects({
     count: count,
     sortBy: "lastOpenedOn",
@@ -15,13 +17,19 @@ export const getRecentTags = async (count: number) => {
   });
 
   if (recentTags.data) {
-    recentTags.data = await getDocumentsForTags(
-      recentTags.data.map((tag) => tag.title)
-    );
+    const tagDocuments =
+      recentTags.data.length > 0
+        ? await getDocumentsForTags(recentTags.data.map((tag) => tag.title))
+        : <QueryResult>{ data: [] };
+
+    tagDocuments.data
+      ? (result.data = tagDocuments.data)
+      : populateError(tagDocuments, result);
   } else {
-    recentTags.errorMessage = "No tags exist.";
+    populateError(recentTags, result);
   }
-  return recentTags;
+
+  return result;
 };
 
 export const saveTag = async (tag: Tag) => {

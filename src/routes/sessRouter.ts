@@ -6,22 +6,31 @@ import {
   createSession,
   getTimeGroupedSessions,
 } from "../services/sessionService";
+import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import {
+  getHomepageSessionsSchema,
+  validateRequest,
+} from "../validation/validation";
 
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
+    validateRequest(getHomepageSessionsSchema, req, res);
     try {
       const result = await Promise.all([
         getPins("SESSION", 10),
-        getTimeGroupedSessions(100),
+        getTimeGroupedSessions(
+          parseInt(req.query.count as any),
+          parseInt(req.query.offset as any)
+        ),
       ]);
       const homePageLinks = {
-        pinned: result[0].data,
-        timeGroupedSessions: result[1].data,
+        pinned: result[0],
+        timeGroupedSessions: result[1],
       };
       res.status(200).send(homePageLinks);
     } catch (error) {
-      console.log(error);
+      res.status(500).send(INTERNAL_SERVER_ERROR);
     }
   })
 );
@@ -32,11 +41,10 @@ router.post(
     // todo: validate request
     const payload = req.body;
     const result = await createSession(payload);
-    if (result.success) {
-      res.status(200).send("Session has been saved.");
-    } else {
-      res.status(500).send(result.errorMessage);
-    }
+
+    result.errorCode
+      ? res.status(result.errorCode).send(result.errorMessage)
+      : res.status(201).send("Session has been saved.");
   })
 );
 

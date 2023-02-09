@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 import {
   LinkBundle,
   QueryResult,
@@ -8,8 +9,6 @@ import { getObjects, saveLink, saveLinkBundle } from "../database/database";
 import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
-import { Timestamp } from "firebase-admin/firestore";
-import dayjs from "dayjs";
 
 const getLinksByIds = async (linkIds: string[]) => {
   let result = <QueryResult>{};
@@ -24,7 +23,6 @@ const getLinksByIds = async (linkIds: string[]) => {
         Object.assign({}, snapshot.data(), { id: snapshot.id })
       );
     }
-    result.success = true;
   } catch (error) {
     logger.error("Error occured while fetching links with link ids. ", error);
     result.errorMessage =
@@ -43,12 +41,13 @@ export const getRecentLinks = async (count: number) => {
   return result;
 };
 
-export const getTimeGroupedLinks = async (count: number) => {
+export const getTimeGroupedLinks = async (count: number, offset: number) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection("links")
       .limit(count)
+      .offset(offset)
       .orderBy("createdOn", "desc")
       .get();
 
@@ -85,7 +84,6 @@ export const getTimeGroupedLinks = async (count: number) => {
       )
       .map((doc) => doc.data());
 
-    result.success = true;
     result.data = {
       today: today,
       yesterday: yesterday,
@@ -123,7 +121,6 @@ export const getLinkBundles = async (): Promise<QueryResult> => {
       result.data = linkBundlesSnapshots.docs.map((doc) =>
         Object.assign({}, doc.data(), { id: doc.id })
       );
-      result.success = true;
     }
   } catch (error) {
     logger.error("Error occured while fetching link bundles. ", error);
@@ -146,7 +143,6 @@ export const getLinkBundle = async (
       const links = await getLinksByIds(linkBundle.linkIds);
       result.data = Object.assign({}, linkBundle, { links: links });
     }
-    result.success = true;
   } catch (error) {
     logger.error("Error occured while fetching link bundles. ", error);
     result.errorMessage =

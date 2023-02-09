@@ -111,8 +111,10 @@ export interface SearchResult {
 
 export interface QueryResult {
   data: any;
-  success: boolean;
   errorMessage: string;
+  errorCode: number;
+  successCode: number;
+  confirmationMessage: string;
 }
 
 export interface StandaloneLinkPayload {

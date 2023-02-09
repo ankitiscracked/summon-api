@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { Timestamp } from "firebase-admin/firestore";
 import { DeletePinItem, InboxItem, PinItem, QueryResult } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
@@ -7,7 +7,6 @@ export const addToInbox = async (item: InboxItem) => {
   let result = <QueryResult>{};
   try {
     await db.collection("inbox").add(item);
-    result.success = true;
   } catch (error) {
     console.log(error);
     logger.error(
@@ -26,7 +25,6 @@ export const removeFromInbox = async (itemId: string) => {
   let result = <QueryResult>{};
   try {
     await db.collection("inbox").doc(itemId).delete();
-    result.success = true;
   } catch (error) {
     logger.error(
       "Error occured while deleting inbox object from the inbox",
@@ -46,6 +44,12 @@ export const getInboxItems = async (offset: number, count: number) => {
       .offset(offset)
       .limit(count)
       .get();
+
+    if (snapshots.empty) {
+      result.data = [];
+      return result;
+    }
+
     const itemPromises = snapshots.docs.map((doc) => {
       const item = doc.data() as InboxItem;
       if (item.type === "LINK") {
@@ -59,13 +63,13 @@ export const getInboxItems = async (offset: number, count: number) => {
     result.data = snapshots.docs.map((doc, index) =>
       Object.assign({}, doc.data(), { item: items[index].data() })
     );
-    result.success = true;
   } catch (error) {
-    console.log(error);
     logger.error("Error occured while fetching inbox objects");
+    result.errorCode = 500;
     result.errorMessage =
       "Inbox objects could not be fetched due to an internal server error. Please contact customer support.";
   }
+
   return result;
 };
 
@@ -75,38 +79,30 @@ export const getPins = async (
 ): Promise<QueryResult> => {
   let result = <QueryResult>{};
   try {
-    if (itemType === "LINK") {
-      const snapshot = await db
-        .collection("pins")
-        .doc("links")
-        .collection("pins")
-        .limit(count)
-        .get();
+    const snapshot = await db
+      .collection("pins")
+      .doc(`${itemType === "LINK" ? "links" : "sessions"}`)
+      .collection("pins")
+      .limit(count)
+      .get();
 
-      const linksPromises = snapshot.docs.map((pinnedDoc) =>
-        db.collection("links").doc(pinnedDoc.data().itemId).get()
-      );
-      const linksSnapshots = await Promise.all(linksPromises);
-      result.data = snapshot.docs.map((doc, index) =>
-        Object.assign({}, doc.data(), { item: linksSnapshots[index].data() })
-      );
-    } else {
-      const snapshot = await db
-        .collection("pins")
-        .doc("sessions")
-        .collection("pins")
-        .limit(count)
-        .get();
-      const sessionsPromises = snapshot.docs.map((pinnedDoc) =>
-        db.collection("sessions").doc(pinnedDoc.data().itemId).get()
-      );
-      const sessionsSnapshots = await Promise.all(sessionsPromises);
-
-      result.data = snapshot.docs.map((doc, index) =>
-        Object.assign({}, doc.data(), { item: sessionsSnapshots[index].data() })
-      );
+    if (snapshot.empty) {
+      result.data = [];
+      return result;
     }
-    result.success = true;
+
+    const itemsPromises = snapshot.docs.map((pinnedDoc) =>
+      db
+        .collection(`${itemType === "LINK" ? "links" : "sessions"}`)
+        .doc(pinnedDoc.data().itemId)
+        .get()
+    );
+
+    const itemsSnapshots = await Promise.all(itemsPromises);
+
+    result.data = snapshot.docs.map((doc, index) =>
+      Object.assign({}, doc.data(), { item: itemsSnapshots[index].data() })
+    );
   } catch (error) {
     console.log(error);
     logger.error(
@@ -114,6 +110,7 @@ export const getPins = async (
         itemType == "LINK" ? "link" : "session"
       } pins`
     );
+    result.errorCode = 500;
     result.errorMessage = `${
       itemType == "LINK" ? "link" : "session"
     } could not be fetched due to an internal server error. Please contact customer support.`;
@@ -139,7 +136,6 @@ export const pinItem = async (item: PinItem) => {
       }
       await sessionsRef.collection("pins").add(item);
     }
-    result.success = true;
   } catch (error) {
     console.log(error);
     logger.error(
@@ -170,7 +166,6 @@ export const removePinnedItem = async (item: DeletePinItem) => {
         .doc(item.pinnedItemId)
         .delete();
     }
-    result.success = true;
   } catch (error) {
     console.log(error);
     logger.error(

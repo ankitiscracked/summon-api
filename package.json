@@ -23,7 +23,8 @@
     "firebase-admin": "^11.3.0",
     "lodash": "^4.17.21",
     "pino": "^8.8.0",
-    "typesense": "^1.4.4"
+    "typesense": "^1.4.4",
+    "zod": "^3.20.3"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.3",

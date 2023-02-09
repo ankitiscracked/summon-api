@@ -2,6 +2,7 @@ import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { getPins } from "../services/appService";
 import { createSession } from "../services/sessionService";
+import { sendResponse } from "../utils/routerUtils";
 
 const router: Router = express.Router();
 
@@ -34,11 +35,8 @@ router.post(
     // todo: validate request
     const payload = req.body;
     const result = await createSession(payload);
-    if (result.success) {
-      res.status(200).send("Session has been saved.");
-    } else {
-      res.status(500).send(result.errorMessage);
-    }
+
+    sendResponse(result, res);
   })
 );
 

@@ -1,9 +1,9 @@
+import dayjs from "dayjs";
+import { Timestamp } from "firebase-admin/firestore";
 import { QueryResult, Session, SessionPaylaod } from "../../types";
 import { getObjects, saveSession } from "../database/database";
-import { sessionsEmitter } from "../events/events";
-import { Timestamp } from "firebase-admin/firestore";
-import dayjs from "dayjs";
 import { db } from "../database/firebase";
+import { sessionsEmitter } from "../events/events";
 
 const getSession = (sessionPayload: SessionPaylaod) => {
   const session: Session = {
@@ -36,12 +36,13 @@ export const getRecentSessions = async (count: number) => {
   return result;
 };
 
-export const getTimeGroupedSessions = async (count: number) => {
+export const getTimeGroupedSessions = async (count: number, offset: number) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection("sessions")
       .limit(count)
+      .offset(offset)
       .orderBy("createdOn", "desc")
       .get();
 
@@ -78,7 +79,6 @@ export const getTimeGroupedSessions = async (count: number) => {
       )
       .map((doc) => doc.data());
 
-    result.success = true;
     result.data = {
       today: today,
       yesterday: yesterday,

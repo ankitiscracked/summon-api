@@ -1,9 +1,9 @@
-import express, { Request, Response, Router } from "express";
+import express, { Request, Response } from "express";
 import ash from "express-async-handler";
 import { DataSourcePayload } from "../../types";
 import {
   getDataSource,
-  registerDataSource,
+  registerDataSource
 } from "../services/integrationService";
 
 const router = express.Router();
@@ -14,11 +14,9 @@ router.post(
     const payload = req.body as DataSourcePayload;
     const result = await registerDataSource(payload);
 
-    if (result.success) {
-      res.status(200).send("Data source has been registered.");
-    } else {
-      res.status(500).send(result.errorMessage);
-    }
+    result.errorCode
+      ? res.status(result.errorCode).send(result.errorMessage)
+      : res.send(201).send("Datasource has been registered");
   })
 );
 
@@ -28,11 +26,9 @@ router.get(
     const serviceName = req.query.serviceName as any;
     const result = await getDataSource(serviceName);
 
-    if (result.success) {
-      res.status(200).send(result.data);
-    } else {
-      res.status(500).send(result.errorMessage);
-    }
+    result.errorCode
+      ? res.status(result.errorCode).send(result.errorMessage)
+      : res.send(201).send(result.data);
   })
 );
 

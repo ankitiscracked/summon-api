@@ -5,38 +5,36 @@ import {
   getTimeGroupedLinks,
   saveStandaloneLink,
 } from "../services/linkService";
+import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { sendResponse } from "../utils/routerUtils";
+import {
+  getHomepageLinksSchema,
+  validateRequest,
+} from "../validation/validation";
 const router: Router = express.Router();
-import dayjs from "dayjs";
-
-router.get("/", (req: Request, res: Response) => {});
-
-router.get(
-  "/hello",
-  asyncHandler(async (req: Request, res: Response) => {
-    res.send(await (await getTimeGroupedLinks(100)).data);
-  })
-);
 
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
+    validateRequest(getHomepageLinksSchema, req, res);
     try {
       const result = await Promise.all([
         getPins("LINK", 10),
-        getTimeGroupedLinks(100),
+        getTimeGroupedLinks(
+          parseInt(req.query.count as any),
+          parseInt(req.query.offset as any)
+        ),
       ]);
       const homePageLinks = {
-        pinned: result[0].data,
-        timeGroupedLinks: result[1].data,
+        pinned: result[0],
+        timeGroupedLinks: result[1],
       };
-      res.status(200).send(homePageLinks);
+      res.status(200).json(homePageLinks);
     } catch (error) {
-      console.log(error);
+      res.status(500).send(INTERNAL_SERVER_ERROR);
     }
   })
 );
-
-router.get("/:linkId", (req: Request, res: Response) => {});
 
 router.post(
   "/",
@@ -44,14 +42,8 @@ router.post(
     // todo: validate request
     const payload = req.body;
     const result = await saveStandaloneLink(payload);
-    if (result.success) {
-      res.status(200).send("Link has been saved.");
-    } else {
-      res.status(500).send(result.errorMessage);
-    }
+    sendResponse(result, res);
   })
 );
-
-router.post("/:linkId", (req: Request, res: Response) => {});
 
 export default router;

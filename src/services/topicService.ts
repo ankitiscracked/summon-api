@@ -1,3 +1,4 @@
+import { database } from "firebase-admin";
 import { Timestamp } from "firebase-admin/firestore";
 import { QueryResult, Topic } from "../../types";
 import {
@@ -6,6 +7,7 @@ import {
 } from "../database/database";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
+import { populateError } from "../utils/routerUtils";
 import { getLinksForTopics } from "./searchService";
 
 export const saveTopic = async (topic: Topic) => {
@@ -43,21 +45,29 @@ export const addTopicToAlphabetGroup = async (
 };
 
 export const getRecentTopics = async (count: number) => {
+  let result = <QueryResult>{};
+
   const topics = await getObjects({
     count: count,
     sortBy: "lastOpenedOn",
     sortOrder: "asc",
     collection: "topics",
   });
+
   if (topics.data) {
-    topics.data = await getLinksForTopics(
-      topics.data.map((topic) => topic.title)
-    );
+    const topicLinks =
+      topics.data.length > 0
+        ? await getLinksForTopics(topics.data.map((topic) => topic.title))
+        : <QueryResult>{ data: [] };
+
+    topicLinks.data
+      ? (result.data = topicLinks.data)
+      : populateError(topicLinks, result);
   } else {
-    topics.errorMessage = "No topics exist";
+    populateError(topics, result);
   }
 
-  return topics;
+  return result;
 };
 
 export const getAllTopicsByAlphabets = async () => {

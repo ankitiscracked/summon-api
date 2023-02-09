@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { getAuth } from "firebase-admin/auth";
+import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 export const authMiddleware = (
   req: Request,
@@ -12,6 +13,7 @@ export const authMiddleware = (
 
     res.status(403).send("Unauthorized access");
   }
+
   getAuth()
 
 
@@ -20,8 +22,6 @@ export const authMiddleware = (
       if (uid) next();
     })
     .catch((error) => {
-      res
-        .status(403)
-
+      res.status(500).send(INTERNAL_SERVER_ERROR);
     });
 };

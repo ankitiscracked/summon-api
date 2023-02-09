@@ -17,7 +17,6 @@ export const saveLink = async (link: Link): Promise<QueryResult> => {
   try {
     const docRef = await db.collection("links").add(link);
     const docSnap = await docRef.get();
-    result.success = true;
     result.data = docSnap.data();
   } catch (err) {
     logger.error("Error occurred while saving link to firebase", err);
@@ -36,10 +35,9 @@ export const getSession = (sessionId: string) => {};
 export const saveSession = async (session: Session) => {
   let result: any = {};
   try {
-    const sessionRef = await db.collection("sessions").add(session);
-    const docSnap = await sessionRef.get();
-    result.success = true;
-    result.data = docSnap.data();
+    await db.collection("sessions").add(session);
+    result.successCode = 200;
+    result.confirmationMessage = "Session has been saved";
   } catch (err) {
     logger.info("Error occurred while saving session\n", err);
     result.errorMessage =
@@ -104,16 +102,15 @@ export const getObjects = async (
       query = query.orderBy(fetchParams.sortBy, fetchParams.sortOrder);
     }
 
-    let objects: any;
     const snapshot = await query.get();
-    if (snapshot) {
-      objects = snapshot.docs.map((doc) =>
-        Object.assign({}, doc.data(), { id: doc.id })
-      );
+    if (snapshot.empty) {
+      result.data = [];
+      return result;
     }
 
-    result.data = objects;
-    result.success = true;
+    result.data = snapshot.docs.map((doc) =>
+      Object.assign({}, doc.data(), { id: doc.id })
+    );
   } catch (err) {
     logger.error(
       `Error occurred while fetching ${fetchParams.collection} with the following parameters.\n`,
@@ -140,7 +137,6 @@ export const saveLinkBundle = async (linkBundle: LinkBundle) => {
       createdOn: Timestamp.now().toMillis(),
       lastOpenedOn: Timestamp.now().toMillis(),
     });
-    result.success = true;
   } catch (error) {
     console.log(error);
     logger.error("Error occured while creating link bundle.", error);
@@ -157,7 +153,6 @@ export const addLinkToBundle = async (linkBundleId: string, linkId: string) => {
     await linkBundleRef.update({
       linkIds: FieldValue.arrayUnion(linkId),
     });
-    result.success = true;
   } catch (error) {
     logger.error("Error occured while adding link to link bundle.", linkId);
     result.errorMessage =
@@ -176,7 +171,6 @@ export const addLinksToBundle = async (
     await linkBundleRef.update({
       linkIds: FieldValue.arrayUnion(...linkIds),
     });
-    result.success = true;
   } catch (error) {
     logger.error("Error occured while adding links to link bundle.", linkIds);
     result.errorMessage =
@@ -200,7 +194,6 @@ export const getAllTagsGroupedByAlphabets = async () => {
       tags: snapshot.docs.map((doc) => doc.data()),
     }));
 
-    result.success = true;
     result.data = groupedTags;
   } catch (error) {
     logger.error("Error occured while fetching all tags grouped by alphabets.");
@@ -225,7 +218,6 @@ export const getAllTopicsGroupedByAlphabets = async () => {
       tags: snapshot.docs.map((doc) => doc.data()),
     }));
 
-    result.success = true;
     result.data = groupedTopics;
   } catch (error) {
     logger.error(
