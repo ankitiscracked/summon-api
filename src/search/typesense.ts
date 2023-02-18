@@ -1,5 +1,11 @@
 import Typesense, { Client } from "typesense";
-import { linkSchema, projectSchema, sessionSchema } from "./schema";
+import {
+  linkSchema,
+  projectSchema,
+  sessionSchema,
+  tagSchema,
+  topicSchema,
+} from "./schema";
 
 let client: Client;
 
@@ -48,5 +54,25 @@ export const createProjectsCollection = async (client: Client) => {
     console.log("Creating the Projects collection in Typesense");
     await client.collections().create(projectSchema);
     console.log("Projects collection created in Typesense");
+  }
+};
+
+export const createTopicsCollection = async (client: Client) => {
+  try {
+    await client.collections("topics").retrieve();
+  } catch (err) {
+    console.log("Creating the Topics collection in Typesense");
+    await client.collections().create(topicSchema);
+    console.log("Topics collection created in Typesense");
+  }
+};
+
+export const createTagsCollection = async (client: Client) => {
+  try {
+    await client.collections("tags").retrieve();
+  } catch (err) {
+    console.log("Creating the Tags collection in Typesense");
+    await client.collections().create(tagSchema);
+    console.log("Tags collection created in Typesense");
   }
 };

@@ -11,6 +11,8 @@ import {
   createLinksCollection,
   createProjectsCollection,
   createSessionsCollection,
+  createTagsCollection,
+  createTopicsCollection,
   getTypesenseClient,
 } from "./search/typesense";
 
@@ -23,17 +25,19 @@ const csrfMiddleware = csurf({ cookie: true });
 const app: Express = express();
 const port = 3001;
 
-// const typesenseClient = getTypesenseClient();
-// createLinksCollection(typesenseClient);
-// createSessionsCollection(typesenseClient);
-// createProjectsCollection(typesenseClient);
+const typesenseClient = getTypesenseClient();
+createLinksCollection(typesenseClient);
+createSessionsCollection(typesenseClient);
+createProjectsCollection(typesenseClient);
+createTopicsCollection(typesenseClient);
+createTagsCollection(typesenseClient);
 
 // register middlewares
 app.use(express.json());
 app.use(cors());
 app.use(cookieParser());
 // app.use(csrfMiddleware);
-app.use(authMiddleware);
+// app.use(authMiddleware);
 
 // register routers
 app.use("/", appRouter);

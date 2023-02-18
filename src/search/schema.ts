@@ -40,3 +40,23 @@ export const projectSchema = {
   ],
   default_sorting_field: "openCount",
 };
+
+export const topicSchema = {
+  name: "topics",
+  fields: [
+    { name: "id", type: "string" as FieldType },
+    { name: "title", type: "string" as FieldType },
+    { name: "createdOn", type: "int32" as FieldType },
+    { name: "lastOpenedOn", type: "int32" as FieldType },
+  ],
+};
+
+export const tagSchema = {
+  name: "tags",
+  fields: [
+    { name: "id", type: "string" as FieldType },
+    { name: "title", type: "string" as FieldType },
+    { name: "createdOn", type: "int32" as FieldType },
+    { name: "lastOpenedOn", type: "int32" as FieldType },
+  ],
+};

@@ -14,7 +14,7 @@ export const sendResponse = (
   result.errorCode
     ? res.status(result.errorCode).send(result.errorMessage)
     : result.data
-    ? res.status(200).send(result.data)
+    ? res.status(200).json(result.data)
     : res
         .status(result.successCode)
         .send(

@@ -14,8 +14,11 @@ import {
   getLinkBundle,
   getLinkBundles,
 } from "../services/linkService";
-import { getAllTagsByAlphabets } from "../services/tagService";
-import { getAllTopicsByAlphabets } from "../services/topicService";
+import { getAllTags, getAllTagsByAlphabets } from "../services/tagService";
+import {
+  getAllTopics,
+  getAllTopicsByAlphabets,
+} from "../services/topicService";
 import { sendResponse } from "../utils/routerUtils";
 import { getInboxSchema, validateRequest } from "../validation/validation";
 
@@ -119,6 +122,24 @@ router.delete(
       res,
       `${payload.type === "LINK" ? "Link" : "Session"} has been pinned.`
     );
+  })
+);
+
+router.get(
+  "/topics",
+  asyncHandler(async (req: Request, res: Response) => {
+    const query = req.query.query as any;
+    const result = await getAllTopics(query);
+    sendResponse(result, res);
+  })
+);
+
+router.get(
+  "/tags",
+  asyncHandler(async (req: Request, res: Response) => {
+    const query = req.query.query as any;
+    const result = await getAllTags(query);
+    sendResponse(result, res);
   })
 );
 

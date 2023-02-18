@@ -41,6 +41,7 @@ export interface Topic {
   createdOn: number;
   lastOpenedOn: number;
   itemType: ItemType;
+  itemsCount: number;
 }
 
 export interface Tag {
@@ -49,6 +50,7 @@ export interface Tag {
   createdOn: number;
   lastOpenedOn: number;
   itemType: ItemType;
+  itemsCount: number;
 }
 
 export interface Session {

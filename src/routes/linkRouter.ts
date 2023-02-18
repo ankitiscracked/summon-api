@@ -26,8 +26,8 @@ router.get(
         ),
       ]);
       const homePageLinks = {
-        pinned: result[0],
-        timeGroupedLinks: result[1],
+        pinned: result[0].data,
+        timeGroupedLinks: result[1].data,
       };
       res.status(200).json(homePageLinks);
     } catch (error) {
