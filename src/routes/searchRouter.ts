@@ -1,7 +1,17 @@
 import express, { Request, Response } from "express";
 import asyncHandler from "express-async-handler";
-import { getFuzzySearchResults } from "../services/searchService";
+import {
+  getFuzzySearchResults,
+  getSearchResults,
+} from "../services/searchService";
+import { sendResponse } from "../utils/routerUtils";
 const router = express.Router();
+
+router.get("/", async (req: Request, res: Response) => {
+  const tag = req.query.tag as string;
+  const result = await getSearchResults(tag);
+  sendResponse(result, res);
+});
 
 router.post(
   "/commandbar",

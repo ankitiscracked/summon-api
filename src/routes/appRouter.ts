@@ -14,10 +14,15 @@ import {
   getLinkBundle,
   getLinkBundles,
 } from "../services/linkService";
-import { getAllTags, getAllTagsByAlphabets } from "../services/tagService";
+import {
+  getAllTags,
+  getAllTagsByAlphabets,
+  getTopTags,
+} from "../services/tagService";
 import {
   getAllTopics,
   getAllTopicsByAlphabets,
+  getTopTopics,
 } from "../services/topicService";
 import { sendResponse } from "../utils/routerUtils";
 import { getInboxSchema, validateRequest } from "../validation/validation";
@@ -137,8 +142,23 @@ router.get(
 router.get(
   "/tags",
   asyncHandler(async (req: Request, res: Response) => {
-    const query = req.query.query as any;
-    const result = await getAllTags(query);
+    const result = await getAllTags();
+    sendResponse(result, res);
+  })
+);
+
+router.get(
+  "/topics/top",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await getTopTopics();
+    sendResponse(result, res);
+  })
+);
+
+router.get(
+  "/tags/top",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await getTopTags();
     sendResponse(result, res);
   })
 );

@@ -3,7 +3,7 @@ import ash from "express-async-handler";
 import { DataSourcePayload } from "../../types";
 import {
   getDataSource,
-  registerDataSource
+  registerDataSource,
 } from "../services/integrationService";
 
 const router = express.Router();
@@ -16,7 +16,7 @@ router.post(
 
     result.errorCode
       ? res.status(result.errorCode).send(result.errorMessage)
-      : res.send(201).send("Datasource has been registered");
+      : res.status(201).send("Datasource has been registered");
   })
 );
 
@@ -28,7 +28,7 @@ router.get(
 
     result.errorCode
       ? res.status(result.errorCode).send(result.errorMessage)
-      : res.send(201).send(result.data);
+      : res.status(201).send(result.data);
   })
 );
 

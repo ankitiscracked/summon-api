@@ -1,16 +1,56 @@
 export const services = {
-  zoom: {},
-  meet: {},
-  github: {},
-  figma: {},
-  teams: {},
-  twitter: {},
-  youtube: {},
-  instagram: {},
-};
-
-export const regexes = {
-  "^((?:https?:)?//)?((?:www|m).)?((?:youtube.com|youtu.be))(/(?:[w-]+?v=|embed/|v/)?)([w-]+)(S+)?$":
-    "youtube",
-  "https://[w-]*.?zoom.us/(j|my)/[dw?=-]+": "zoom",
+  zoom: {
+    tags: ["meeting", "collaboration"],
+    domains: [],
+    service: "Zoom",
+    personas: ["techies"],
+  },
+  meet: {
+    tags: ["meeting", "collaboration"],
+    domains: [],
+    service: "Zoom",
+    personas: ["techies"],
+  },
+  github: {
+    tags: ["meeting", "collaboration"],
+    domains: [],
+    service: "Zoom",
+    personas: ["techies"],
+  },
+  figma: {
+    tags: ["meeting", "collaboration"],
+    domains: [],
+    service: "Zoom",
+    personas: ["techies"],
+  },
+  teams: {
+    tags: ["meeting", "collaboration"],
+    domains: [],
+    service: "Zoom",
+    personas: ["techies"],
+  },
+  twitter: {
+    tags: ["meeting", "collaboration"],
+    domains: [],
+    service: "Zoom",
+    personas: ["techies"],
+  },
+  youtube: {
+    tags: ["meeting", "collaboration"],
+    domains: [],
+    service: "Zoom",
+    personas: ["techies"],
+  },
+  instagram: {
+    tags: ["meeting", "collaboration"],
+    domains: [],
+    service: "Zoom",
+    personas: ["techies"],
+  },
+  substack: {
+    tags: ["meeting", "collaboration"],
+    domains: [],
+    service: "Zoom",
+    personas: ["techies"],
+  },
 };

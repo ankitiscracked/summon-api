@@ -98,10 +98,39 @@ export const getFuzzySearchResults = async (
   return result;
 };
 
-export const getSearchResults = (
-  searchPayload: SearchPayload
-): SearchResult => {
-  return {};
+export const getSearchResults = async (tag: string) => {
+  const result = <QueryResult>{};
+
+  let searchRequests = {
+    searches: [
+      {
+        collection: "links",
+        q: tag,
+        query_by: "tag",
+      },
+      {
+        collection: "sessions",
+        q: tag,
+        query_by: "tag",
+      },
+    ],
+  };
+
+  try {
+    const response = await typesenseClient.multiSearch.perform(searchRequests);
+    if (response.results) {
+      result.data = response.results
+        .map((result) => result.hits?.map((hit) => hit.document))
+        .flat();
+      result.successCode = 200;
+    }
+  } catch (error) {
+    console.log("error occured while performing advanced search");
+    result.errorCode = 500;
+    result.errorMessage = "error occured while performing advanced search";
+  }
+
+  return result;
 };
 
 export const getLinksForTopics = async (topics: string[]) => {
