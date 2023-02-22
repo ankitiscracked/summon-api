@@ -15,9 +15,9 @@ router.get(
     try {
       Promise.all([
         await getRecentLinks(10),
-        await getRecentSessions(5),
-        await getRecentTopics(5),
-        await getRecentTags(5),
+        await getRecentSessions(10),
+        await getRecentTopics(10),
+        await getRecentTags(10),
       ]).then((result) => {
         const recentObjects = {
           recentLinks: result[0],

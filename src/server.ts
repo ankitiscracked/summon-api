@@ -7,6 +7,7 @@ import projectRouter from "./routes/projectRouter";
 import recentObjectsRouter from "./routes/recentObjectRouter";
 import searchRouter from "./routes/searchRouter";
 import sessRouter from "./routes/sessRouter";
+import slackAppRouter from "./routes/slackAppRouter";
 import {
   createLinksCollection,
   createProjectsCollection,
@@ -41,12 +42,13 @@ app.use(cookieParser());
 
 // register routers
 app.use("/", appRouter);
-app.use("/sessions", sessRouter);
+app.use("/sess", sessRouter);
 app.use("/links", linkRouter);
 app.use("/projects", projectRouter);
 app.use("/recent", recentObjectsRouter);
 app.use("/integrations", integrationRouter);
 app.use("/search", searchRouter);
+app.use("/slack/events", slackAppRouter);
 
 let hostname = "127.0.0.1";
 if (process.env.NODE_ENV === "production") {

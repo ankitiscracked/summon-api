@@ -1,5 +1,4 @@
 import express, { Request, Response, Router } from "express";
-const router: Router = express.Router();
 import asyncHandler from "express-async-handler";
 import { getPins } from "../services/appService";
 import {
@@ -11,6 +10,8 @@ import {
   getHomepageSessionsSchema,
   validateRequest,
 } from "../validation/validation";
+
+const router: Router = express.Router();
 
 router.get(
   "/homepage",
@@ -25,8 +26,8 @@ router.get(
         ),
       ]);
       const homePageLinks = {
-        pinned: result[0],
-        timeGroupedSessions: result[1],
+        pinned: result[0].data,
+        timeGroupedSessions: result[1].data,
       };
       res.status(200).send(homePageLinks);
     } catch (error) {
