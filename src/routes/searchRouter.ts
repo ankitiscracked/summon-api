@@ -5,6 +5,7 @@ import {
   getSearchResults,
 } from "../services/searchService";
 import { sendResponse } from "../utils/routerUtils";
+import { StringLengthSchema, validateRequest } from "../validation/validation";
 const router = express.Router();
 
 router.get("/", async (req: Request, res: Response) => {
@@ -16,17 +17,10 @@ router.get("/", async (req: Request, res: Response) => {
 router.post(
   "/commandbar",
   asyncHandler(async (req: Request, res: Response) => {
-    // todo: add request payload validation
+    await validateRequest(StringLengthSchema(50), req.body.query, res);
     const searchString = req.body.query;
-    const searchResult = await getFuzzySearchResults(searchString);
-
-    console.log("searching...");
-
-    if (searchResult.errorMessage) {
-      res.status(500).send(searchResult.errorMessage);
-    }
-
-    res.status(200).send(searchResult);
+    const result = await getFuzzySearchResults(searchString);
+    sendResponse(result, res);
   })
 );
 

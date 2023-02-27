@@ -6,8 +6,10 @@ import {
   getTimeGroupedSessions,
 } from "../services/sessionService";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { sendResponse } from "../utils/routerUtils";
 import {
-  getHomepageSessionsSchema,
+  GetSchema,
+  SessionSchema,
   validateRequest,
 } from "../validation/validation";
 
@@ -16,7 +18,7 @@ const router: Router = express.Router();
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(getHomepageSessionsSchema, req, res);
+    validateRequest(GetSchema, req.query, res);
     try {
       const result = await Promise.all([
         getPins("SESSION", 10),
@@ -39,13 +41,11 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    // todo: validate request
+    validateRequest(SessionSchema, req.body, res);
     const payload = req.body;
     const result = await createSession(payload);
 
-    result.errorCode
-      ? res.status(result.errorCode).send(result.errorMessage)
-      : res.status(201).send("Session has been saved.");
+    sendResponse(result, res);
   })
 );
 

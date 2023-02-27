@@ -1,13 +1,14 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { Timestamp } from "firebase-admin/firestore";
-import { DeletePinItem, LinkBundle, PinItem } from "../../types";
+import { DeletePinItem, InboxItem, LinkBundle, PinItem } from "../../types";
 import {
   addToInbox,
   getInboxItems,
   getPins,
   pinItem,
-  removePinnedItem,
+  removeFromInbox,
+  unPinItem,
 } from "../services/appService";
 import {
   createLinkBundle,
@@ -24,15 +25,23 @@ import {
   getAllTopicsByAlphabets,
   getTopTopics,
 } from "../services/topicService";
+import { LINK } from "../utils/constants";
 import { sendResponse } from "../utils/routerUtils";
-import { getInboxSchema, validateRequest } from "../validation/validation";
+import {
+  GetSchema,
+  InboxSchema,
+  PinSchema,
+  StringLengthSchema,
+  validateRequest,
+} from "../validation/validation";
 
 const router: Router = express.Router();
 
 router.post(
   "/inbox",
   asyncHandler(async (req: Request, res: Response) => {
-    const inboxObject = req.body;
+    await validateRequest(InboxSchema, req.body, res);
+    const inboxObject = req.body as InboxItem;
     inboxObject.addedOn = Timestamp.now().toMillis();
     const result = await addToInbox(inboxObject);
     sendResponse(result, res);
@@ -42,10 +51,20 @@ router.post(
 router.get(
   "/inbox",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(getInboxSchema, req, res);
+    await validateRequest(GetSchema, req.query, res);
     const offset = req.query.offset as any;
     const count = req.query.count as any;
     const result = await getInboxItems(parseInt(offset), parseInt(count));
+    sendResponse(result, res);
+  })
+);
+
+router.delete(
+  "/inbox",
+  asyncHandler(async (req: Request, res: Response) => {
+    await validateRequest(StringLengthSchema(25), req.query.itemId, res);
+    const itemId = req.query.itemId as any;
+    const result = await removeFromInbox(itemId);
     sendResponse(result, res);
   })
 );
@@ -105,13 +124,15 @@ router.get(
 router.post(
   "/pins",
   asyncHandler(async (req: Request, res: Response) => {
+    console.log("pin request: ", req.body);
+    await validateRequest(PinSchema, req.body, res);
     const payload = req.body as PinItem;
     const result = await pinItem(payload);
 
     sendResponse(
       result,
       res,
-      `${payload.type === "LINK" ? "Link" : "Session"} has been pinned.`
+      `${payload.itemType === LINK ? "Link" : "Session"} has been pinned.`
     );
   })
 );
@@ -119,13 +140,14 @@ router.post(
 router.delete(
   "/pins",
   asyncHandler(async (req: Request, res: Response) => {
+    await validateRequest(PinSchema, req.body, res);
     const payload = req.body as DeletePinItem;
-    const result = await removePinnedItem(payload);
+    const result = await unPinItem(payload);
 
     sendResponse(
       result,
       res,
-      `${payload.type === "LINK" ? "Link" : "Session"} has been pinned.`
+      `${payload.type === LINK ? "Link" : "Session"} has been pinned.`
     );
   })
 );
@@ -133,6 +155,7 @@ router.delete(
 router.get(
   "/topics",
   asyncHandler(async (req: Request, res: Response) => {
+    await validateRequest(StringLengthSchema(25), req.query.query, res);
     const query = req.query.query as any;
     const result = await getAllTopics(query);
     sendResponse(result, res);
@@ -142,7 +165,9 @@ router.get(
 router.get(
   "/tags",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getAllTags();
+    await validateRequest(StringLengthSchema(25), req.query.query, res);
+    const query = req.query.query as any;
+    const result = await getAllTags(query);
     sendResponse(result, res);
   })
 );

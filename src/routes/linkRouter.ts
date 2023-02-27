@@ -8,7 +8,8 @@ import {
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { sendResponse } from "../utils/routerUtils";
 import {
-  getHomepageLinksSchema,
+  GetSchema,
+  LinkSchema,
   validateRequest,
 } from "../validation/validation";
 const router: Router = express.Router();
@@ -16,7 +17,7 @@ const router: Router = express.Router();
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(getHomepageLinksSchema, req, res);
+    validateRequest(GetSchema, req.query, res);
     try {
       const result = await Promise.all([
         getPins("LINK", 10),
@@ -39,7 +40,7 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    // todo: validate request
+    validateRequest(LinkSchema, req.body, res);
     const payload = req.body;
     const result = await saveStandaloneLink(payload);
     sendResponse(result, res);

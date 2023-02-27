@@ -175,7 +175,7 @@ export interface FetchParams {
 export interface InboxItem {
   itemId: string;
   addedOn: number;
-  type: "LINK" | "SESSION";
+  itemType: "LINK" | "SESSION";
   remindOn?: number;
   unread: boolean;
   item?: Link | Session;
@@ -184,12 +184,12 @@ export interface InboxItem {
 export interface PinItem {
   itemId: string;
   pinnedOn?: number;
-  type: "LINK" | "SESSION";
+  itemType: "LINK" | "SESSION";
   item?: Link | Session;
 }
 
 export interface DeletePinItem {
-  pinnedItemId: string;
+  itemId: string;
   type: "LINK" | "SESSION";
 }
 
@@ -213,4 +213,11 @@ export interface DataSourcePayload {
   serviceName: string;
 
 
+}
+
+export interface MultiSearchResult {
+  links?: Link[];
+  sessions?: Session[];
+  topics?: Topic[];
+  tags?: Tag[];
 }

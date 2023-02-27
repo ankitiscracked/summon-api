@@ -1,7 +1,9 @@
+import { SearchClient } from "typesense";
 import { SearchParams } from "typesense/lib/Typesense/Documents";
 import { MultiSearchResponse } from "typesense/lib/Typesense/MultiSearch";
 import {
   Link,
+  MultiSearchResult,
   Project,
   QueryResult,
   SearchPayload,
@@ -10,7 +12,9 @@ import {
   Tag,
   Topic,
 } from "../../types";
+import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
+import { fuzzyMultiSearchParams } from "../utils/fuzzySearchUtils";
 
 const typesenseClient = getTypesenseClient();
 
@@ -30,69 +34,48 @@ const prepareTypesenseSearchParams = (
 export const getFuzzySearchResults = async (
   searchString: string
 ): Promise<QueryResult> => {
-  interface MultiSearchData {
-    links?: Link[];
-    sessions?: Session[];
-    topics?: Topic[];
-    tags?: Tag[];
-  }
-
-  console.log("search string: ", searchString);
   const result = <QueryResult>{};
-
-  let searchRequests = {
-    searches: [
-      {
-        collection: "links",
-        q: searchString,
-        query_by: "title, url, tag",
-      },
-      {
-        collection: "sessions",
-        q: searchString,
-        query_by: "title, tag",
-      },
-    ],
-  };
-
-  const searchData = <MultiSearchData>{};
+  const multiSearchResult = <MultiSearchResult>{};
 
   try {
     const response: MultiSearchResponse =
-      await typesenseClient.multiSearch.perform(searchRequests);
+      await typesenseClient.multiSearch.perform(
+        fuzzyMultiSearchParams(searchString)
+      );
     const results = response.results;
     if (results) {
       if (results[0]) {
-        searchData.links = results[0].hits?.map((hit) =>
+        multiSearchResult.links = results[0].hits?.map((hit) =>
           Object.assign({}, hit.document, { itemType: "LINK" })
         ) as Link[];
       }
 
       if (results[1]) {
-        searchData.sessions = results[1].hits?.map((hit) =>
+        multiSearchResult.sessions = results[1].hits?.map((hit) =>
           Object.assign({}, hit.document, { itemType: "SESSION" })
         ) as Session[];
       }
 
       if (results[2]) {
-        searchData.topics = results[2].hits?.map((hit) =>
+        multiSearchResult.topics = results[2].hits?.map((hit) =>
           Object.assign({}, hit.document, { itemType: "TOPIC" })
         ) as Topic[];
       }
 
       if (results[3]) {
-        searchData.tags = results[3].hits?.map((hit) =>
+        multiSearchResult.tags = results[3].hits?.map((hit) =>
           Object.assign({}, hit.document, { itemType: "TAG" })
         ) as Tag[];
       }
 
-      result.data = searchData;
-
-      console.log("search data: ", searchData);
+      result.data = multiSearchResult;
+      result.successCode = 200;
     }
   } catch (err) {
-    // todo: integrate pino.js logger
-    console.log("error while fuzzy search: ", err);
+    const errorMessage = `Internal error occurred while doing fuzzy search for search text: ${searchString}`;
+    logger.error(err, errorMessage);
+    result.errorMessage = errorMessage;
+    result.errorCode = 500;
   }
 
   return result;
