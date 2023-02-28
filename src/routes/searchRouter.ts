@@ -8,9 +8,9 @@ import { sendResponse } from "../utils/routerUtils";
 import { StringLengthSchema, validateRequest } from "../validation/validation";
 const router = express.Router();
 
-router.get("/", async (req: Request, res: Response) => {
-  const tag = req.query.tag as string;
-  const result = await getSearchResults(tag);
+router.post("/", async (req: Request, res: Response) => {
+  const filters = req.body.filters;
+  const result = await getSearchResults(filters);
   sendResponse(result, res);
 });
 

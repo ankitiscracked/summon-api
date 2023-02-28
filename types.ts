@@ -1,5 +1,3 @@
-import { FieldValue } from "firebase-admin/firestore";
-
 type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC";
 
 export interface Link {
@@ -10,6 +8,7 @@ export interface Link {
   createdOn: number;
   lastOpenedOn: number;
   tag?: string;
+  topic?: string;
   itemType: ItemType;
 }
 
@@ -215,9 +214,30 @@ export interface DataSourcePayload {
 
 }
 
-export interface MultiSearchResult {
+export interface FuzzyMultiSearchResult {
   links?: Link[];
   sessions?: Session[];
   topics?: Topic[];
   tags?: Tag[];
+}
+
+export interface MultiSearchResult {
+  data: Array<Link | Session>;
+  relatedTopics?: Record<string, number>;
+  relatedTags?: Record<string, number>;
+}
+
+type FilterType = "Tag" | "Topic";
+
+interface TagFilter {
+  title: string;
+}
+
+interface TopicFilter {
+  title: string;
+}
+
+export interface Filter {
+  type: FilterType;
+  value: TagFilter | TopicFilter;
 }

@@ -1,7 +1,8 @@
-import { SearchClient } from "typesense";
 import { SearchParams } from "typesense/lib/Typesense/Documents";
 import { MultiSearchResponse } from "typesense/lib/Typesense/MultiSearch";
 import {
+  Filter,
+  FuzzyMultiSearchResult,
   Link,
   MultiSearchResult,
   Project,
@@ -14,7 +15,11 @@ import {
 } from "../../types";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
-import { fuzzyMultiSearchParams } from "../utils/fuzzySearchUtils";
+import { LINK, SESSION } from "../utils/constants";
+import {
+  fuzzyMultiSearchParams,
+  multiSearchParams,
+} from "../utils/searchUtils";
 
 const typesenseClient = getTypesenseClient();
 
@@ -35,7 +40,7 @@ export const getFuzzySearchResults = async (
   searchString: string
 ): Promise<QueryResult> => {
   const result = <QueryResult>{};
-  const multiSearchResult = <MultiSearchResult>{};
+  const multiSearchResult = <FuzzyMultiSearchResult>{};
 
   try {
     const response: MultiSearchResponse =
@@ -44,29 +49,21 @@ export const getFuzzySearchResults = async (
       );
     const results = response.results;
     if (results) {
-      if (results[0]) {
-        multiSearchResult.links = results[0].hits?.map((hit) =>
-          Object.assign({}, hit.document, { itemType: "LINK" })
-        ) as Link[];
-      }
+      multiSearchResult.links = results[0]?.hits?.map((hit) =>
+        Object.assign({}, hit.document, { itemType: "LINK" })
+      ) as Link[];
 
-      if (results[1]) {
-        multiSearchResult.sessions = results[1].hits?.map((hit) =>
-          Object.assign({}, hit.document, { itemType: "SESSION" })
-        ) as Session[];
-      }
+      multiSearchResult.sessions = results[1]?.hits?.map((hit) =>
+        Object.assign({}, hit.document, { itemType: "SESSION" })
+      ) as Session[];
 
-      if (results[2]) {
-        multiSearchResult.topics = results[2].hits?.map((hit) =>
-          Object.assign({}, hit.document, { itemType: "TOPIC" })
-        ) as Topic[];
-      }
+      multiSearchResult.topics = results[2]?.hits?.map((hit) =>
+        Object.assign({}, hit.document, { itemType: "TOPIC" })
+      ) as Topic[];
 
-      if (results[3]) {
-        multiSearchResult.tags = results[3].hits?.map((hit) =>
-          Object.assign({}, hit.document, { itemType: "TAG" })
-        ) as Tag[];
-      }
+      multiSearchResult.tags = results[3]?.hits?.map((hit) =>
+        Object.assign({}, hit.document, { itemType: "TAG" })
+      ) as Tag[];
 
       result.data = multiSearchResult;
       result.successCode = 200;
@@ -81,30 +78,62 @@ export const getFuzzySearchResults = async (
   return result;
 };
 
-export const getSearchResults = async (tag: string) => {
+export const getSearchResults = async (filters: Filter[]) => {
   const result = <QueryResult>{};
-
-  let searchRequests = {
-    searches: [
-      {
-        collection: "links",
-        q: tag,
-        query_by: "tag",
-      },
-      {
-        collection: "sessions",
-        q: tag,
-        query_by: "tag",
-      },
-    ],
-  };
+  const multiSearchResult = <MultiSearchResult>{};
+  const msp = multiSearchParams(filters);
 
   try {
-    const response = await typesenseClient.multiSearch.perform(searchRequests);
-    if (response.results) {
-      result.data = response.results
-        .map((result) => result.hits?.map((hit) => hit.document))
+    const response = await typesenseClient.multiSearch.perform(msp);
+    const results = response.results;
+
+    if (results) {
+      multiSearchResult.data = response.results
+        .map((result, index) =>
+          result?.hits?.map(
+            (hit) =>
+              Object.assign(hit.document, {
+                itemType: index === 0 ? LINK : SESSION,
+              }) as any
+          )
+        )
         .flat();
+
+      const relatedTopics = results[0]?.hits
+        ?.map((hit) => hit.document as any)
+        .map((link) => link.topic)
+        .filter(Boolean);
+
+      const topicsByCount = relatedTopics?.reduce(
+        (acc: Record<string, number>, tag: string) => {
+          const topicCount = acc[tag] ? acc[tag] + 1 : 1;
+          return { ...acc, [tag]: topicCount };
+        },
+        {}
+      );
+
+      multiSearchResult.relatedTopics = topicsByCount;
+
+      const relatedTags = results
+        .map((result) =>
+          result?.hits
+            ?.map((hit) => hit.document as any)
+            .map((item) => item.tag)
+            .filter(Boolean)
+        )
+        .flat();
+
+      const tagsByCount = relatedTags?.reduce(
+        (acc: Record<string, number>, tag: string) => {
+          const tagCount = acc[tag] ? acc[tag] + 1 : 1;
+          return { ...acc, [tag]: tagCount };
+        },
+        {}
+      );
+
+      multiSearchResult.relatedTags = tagsByCount;
+
+      result.data = multiSearchResult;
       result.successCode = 200;
     }
   } catch (error) {
