@@ -8,12 +8,12 @@ import { sessionsEmitter } from "../events/events";
 const getSession = (sessionPayload: SessionPaylaod) => {
   const session: Session = {
     title: sessionPayload.title,
-    tag: sessionPayload.tag,
     createdOn: Timestamp.now().toMillis(),
     lastOpenedOn: Timestamp.now().toMillis(),
     openCount: 0,
     itemType: "SESSION",
   };
+  if (sessionPayload.tag) session.tag = sessionPayload.tag;
   if (sessionPayload.tabGroups) {
     session.tabGroups = sessionPayload.tabGroups;
   }

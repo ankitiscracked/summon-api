@@ -39,7 +39,9 @@ export const saveSession = async (session: Session) => {
     result.successCode = 200;
     result.confirmationMessage = "Session has been saved";
   } catch (err) {
+    console.log(err);
     logger.info("Error occurred while saving session\n", err);
+    result.errorCode = 500;
     result.errorMessage =
       "Session could not be saved due to an internal server error. Please contact customer support.";
   }

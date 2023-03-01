@@ -19,23 +19,13 @@ const OffsetSchema = (offset: number) =>
 export const StringLengthSchema = (length: number) =>
   z.string().refine(
     async (val) => val && val.length <= length,
-    (val) => ({})
+    (value) => ({})
   );
 
-const OptionalStringLengthSchema = (length: number) =>
-  z
-    .string()
-    .optional()
-    .refine(
-      async (val) => val && val.length <= length,
-      (val) => ({})
-    );
-
-const OptionalStringArrayLengthSchema = (length: number) =>
+const StringArrayLengthSchema = (length: number) =>
   z
     .string()
     .array()
-    .optional()
     .refine(
       async (val) => val && val.length <= length,
       (val) => ({})
@@ -49,28 +39,28 @@ export const GetSchema = z.object({
 export const LinkSchema = z.object({
   title: z.string(),
   url: z.string(),
-  topic: OptionalStringLengthSchema(25),
-  tags: OptionalStringLengthSchema(5),
-  note: OptionalStringLengthSchema(200),
+  topic: StringLengthSchema(25).optional(),
+  tags: StringLengthSchema(5).optional(),
+  note: StringLengthSchema(200).optional(),
 });
 
 const TabGroupSchema = z.object({
   id: z.number(),
-  title: OptionalStringLengthSchema(25),
-  color: OptionalStringLengthSchema(15),
+  title: StringLengthSchema(25),
+  color: StringLengthSchema(15),
   collapsed: z.boolean(),
   links: z.array(LinkSchema),
 });
 
 const LinkBundleSchema = z.object({
-  hostname: OptionalStringLengthSchema(25),
+  hostname: StringLengthSchema(25),
   links: z.array(LinkSchema),
 });
 
 export const SessionSchema = z.object({
   title: z.string(),
-  tags: OptionalStringArrayLengthSchema(5),
-  note: OptionalStringLengthSchema(200),
+  tag: StringArrayLengthSchema(5).optional(),
+  note: StringLengthSchema(200).optional(),
   miscLinks: z.array(LinkSchema).optional(),
   tabGroups: TabGroupSchema.optional(),
   linkBundles: LinkBundleSchema.optional(),
@@ -103,8 +93,8 @@ export const validateRequest = async (
     console.log("validation error:\n", err);
     if (err instanceof ZodError) {
       res.status(400).send(err.errors.map((e) => e.message).join("\n"));
+    } else {
+      res.status(500).send(INTERNAL_SERVER_ERROR);
     }
-
-    res.status(500).send(INTERNAL_SERVER_ERROR);
   }
 };
