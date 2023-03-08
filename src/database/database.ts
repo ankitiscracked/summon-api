@@ -8,20 +8,32 @@ import {
   Session,
 } from "../../types";
 import { logger } from "../logger";
+import {
+  LINK,
+  LINK_COLLECTION,
+  SESSION,
+  SESSION_COLLECTION,
+  TOPICS_BY_ALPHABETS_COLLECTION,
+  TOPIC_COLLECTION,
+} from "../utils/constants";
+import {
+  logCreateError,
+  setCreateParams,
+  setErrorParams,
+} from "../utils/routerUtils";
 import { db } from "./firebase";
 
 export const getLink = (linkId: string) => {};
 
-export const saveLink = async (link: Link): Promise<QueryResult> => {
+export const saveLink = async (link: Link) => {
   let result = <QueryResult>{};
   try {
-    const docRef = await db.collection("links").add(link);
-    const docSnap = await docRef.get();
-    result.data = docSnap.data();
-  } catch (err) {
-    logger.error("Error occurred while saving link to firebase", err);
-    result.errorMessage =
-      "Link could not be saved due to an internal server error. Please contact customer support.";
+    const docRef = await db.collection(LINK_COLLECTION).add(link);
+    const doc = await docRef.get();
+    setCreateParams(result, LINK, { id: docRef.id, ...doc.data() });
+  } catch (error) {
+    logCreateError(error, LINK, link);
+    setErrorParams(result, LINK);
   }
   return result;
 };
@@ -33,17 +45,14 @@ export const deleteLink = (linkId: string) => {};
 export const getSession = (sessionId: string) => {};
 
 export const saveSession = async (session: Session) => {
-  let result: any = {};
+  let result: any = <QueryResult>{};
   try {
-    await db.collection("sessions").add(session);
-    result.successCode = 200;
-    result.confirmationMessage = "Session has been saved";
-  } catch (err) {
-    console.log(err);
-    logger.info("Error occurred while saving session\n", err);
-    result.errorCode = 500;
-    result.errorMessage =
-      "Session could not be saved due to an internal server error. Please contact customer support.";
+    const docRef = await db.collection(SESSION_COLLECTION).add(session);
+    const doc = await docRef.get();
+    setCreateParams(result, SESSION, { id: docRef.id, ...doc.data() });
+  } catch (error) {
+    logCreateError(error, SESSION, session);
+    setErrorParams(result, SESSION);
   }
   return result;
 };
@@ -208,16 +217,22 @@ export const getAllTagsGroupedByAlphabets = async () => {
 export const getAllTopicsGroupedByAlphabets = async () => {
   let result = <QueryResult>{};
   try {
-    const topicGroupsSnapshots = await db.collection("tagsByAlphabets").get();
+    const topicGroupsSnapshots = await db
+      .collection(TOPICS_BY_ALPHABETS_COLLECTION)
+      .get();
     const topicGroupIds = topicGroupsSnapshots.docs.map((doc) => doc.id);
     const groupedTopicPromises = topicGroupIds.map((id) =>
-      db.collection("tagsByAlphabets").doc(id).collection("tags").get()
+      db
+        .collection(TOPICS_BY_ALPHABETS_COLLECTION)
+        .doc(id)
+        .collection(TOPIC_COLLECTION)
+        .get()
     );
 
     const groupedTopicsSnapshots = await Promise.all(groupedTopicPromises);
     const groupedTopics = groupedTopicsSnapshots.map((snapshot, index) => ({
-      alphbet: topicGroupIds[index],
-      tags: snapshot.docs.map((doc) => doc.data()),
+      alphabet: topicGroupIds[index],
+      topics: snapshot.docs.map((doc) => doc.data()),
     }));
 
     result.data = groupedTopics;

@@ -15,8 +15,8 @@ export const getRecentTags = async (count: number) => {
 
   const recentTags = await getObjects({
     count: count,
-    sortBy: "lastOpenedOn",
-    sortOrder: "asc",
+    sortBy: "createdOn",
+    sortOrder: "desc",
     collection: "tags",
   });
 
@@ -40,8 +40,8 @@ export const saveTag = async (tag: Tag) => {
   const result: QueryResult = <QueryResult>{};
   try {
     const document = await db.collection("tags").add(tag);
-    console.log("Tag created successfully");
     result.data = document;
+    logger.info("Tag has been saved");
   } catch (error) {
     logger.error("Error occured while saving tag: ", tag);
   }
@@ -62,7 +62,7 @@ export const addTagToAlphabetGroup = async (tagId: string, tagName: string) => {
     }
 
     await tagsRef.add({ id: tagId, title: tagName });
-    console.log("Tag added to the alphabet group successfully");
+    logger.info("Tag has been added to the alphabet group");
   } catch (error) {
     console.log("Error occured while adding tag to alphabet group", error);
     // logger.error("Error occured while adding tag to alphabet group");
@@ -79,7 +79,7 @@ export const indexTag = async (tagId: string, tag: Tag) => {
       .collections("tags")
       .documents()
       .create({ id: tagId, ...tag });
-    console.log("Tag indexed successfully");
+    console.log("Tag has been indexed");
   } catch (error) {
     console.log("Error occured while indexing the tag");
   }

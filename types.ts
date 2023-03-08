@@ -1,37 +1,42 @@
-type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC";
+import { z } from "zod";
+import {
+  LinkSchema,
+  SessionSchema,
+  TabGroupSchema,
+} from "./src/validation/validation";
 
-export interface Link {
-  title: string;
-  url: string;
+type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC";
+export type FilterType = "Tag" | "Topic" | "Publisher" | "Author";
+
+export interface LinkPayload extends z.infer<typeof LinkSchema> {
+  userId: string;
+}
+
+export interface SessionPaylaod extends z.infer<typeof SessionSchema> {
+  userId: string;
+}
+
+export interface LinkMetadata {
+  author?: string;
+  data?: string;
+  description?: string;
+  image?: string;
+  logo?: string;
+  publisher?: string;
+  video?: string;
+  audio?: string;
+  lang?: string;
+}
+
+export interface Link extends z.infer<typeof LinkSchema> {
+  id?: string;
   openCount: number;
   sharedCount?: number;
   createdOn: number;
   lastOpenedOn: number;
-  tag?: string;
-  topic?: string;
   itemType: ItemType;
-}
-
-export interface TopicLink extends Link {
-  topic?: string;
-}
-
-export interface TabGroupSessionLink extends Link {
-  tabGroupId: string;
-  tabGroupTitle: string;
-}
-
-export interface LinkBundleSessionLink extends Link {
-  linkBundleId?: string;
-  linkBundleTitle?: string;
-  domainUrl: string;
-}
-
-export interface ProjectLink extends Link {
-  projectTitle: string;
-  projectId: string;
-  groupId: string;
-  linkBundleId: string;
+  metadata?: LinkMetadata;
+  userId: string;
 }
 
 export interface Topic {
@@ -41,6 +46,7 @@ export interface Topic {
   lastOpenedOn: number;
   itemType: ItemType;
   itemsCount: number;
+  userId: string;
 }
 
 export interface Tag {
@@ -50,19 +56,16 @@ export interface Tag {
   lastOpenedOn: number;
   itemType: ItemType;
   itemsCount: number;
+  userId: string;
 }
 
-export interface Session {
-  sessionId?: string;
-  title: string;
-  tag?: string;
-  tabGroups?: TabGroup[];
-  linkBundles?: SessionLinkBundle[];
-  miscLinks?: Link[];
+export interface Session extends z.infer<typeof SessionSchema> {
+  id?: string;
   createdOn: number;
   lastOpenedOn: number;
   openCount: number;
   itemType: ItemType;
+  userId: string;
 }
 
 export interface Project {
@@ -118,21 +121,7 @@ export interface QueryResult {
   confirmationMessage: string;
 }
 
-export interface StandaloneLinkPayload {
-  title: string;
-  url: string;
-  topic?: string;
-  tag?: string;
-  openCount: number;
-  lastOpenedOn: number;
-}
-
-export interface TabGroup {
-  id: string;
-  title: string;
-  color: string;
-  collapsed: boolean;
-  links?: TabGroupSessionLink[];
+export interface TabGroup extends z.infer<typeof TabGroupSchema> {
   createdOn: number;
   lastOpenedOn: number;
 }
@@ -140,18 +129,9 @@ export interface TabGroup {
 export interface SessionLinkBundle {
   identifier: string;
   hostname: string;
-  links: LinkBundleSessionLink[];
+  links: Link[];
   createdOn: number;
   lastOpenedOn: number;
-}
-
-export interface SessionPaylaod {
-  sessionId?: string;
-  title: string;
-  tag?: string;
-  tabGroups?: TabGroup[];
-  linkBundles?: SessionLinkBundle[];
-  miscLinks?: Link[];
 }
 
 export interface ProjectPayload {
@@ -159,8 +139,8 @@ export interface ProjectPayload {
   title: string;
   taskType?: string;
   tag?: string;
-  tabGroupLinks?: TabGroupSessionLink[];
-  linkBundleLinks?: LinkBundleSessionLink[];
+  tabGroupLinks?: Link[];
+  linkBundleLinks?: Link[];
 }
 
 export interface FetchParams {
@@ -221,23 +201,40 @@ export interface FuzzyMultiSearchResult {
   tags?: Tag[];
 }
 
+export type Facet = {
+  title: string;
+  count: number;
+};
+
+export type FilterMetadata = {
+  relatedTags?: Filter[];
+  relatedTopics?: Filter[];
+  relatedPublishers?: Filter[];
+  relatedAuthors?: Filter[];
+};
+
 export interface MultiSearchResult {
   data: Array<Link | Session>;
-  relatedTopics?: Record<string, number>;
-  relatedTags?: Record<string, number>;
+  filterMetadata: FilterMetadata;
 }
 
-type FilterType = "Tag" | "Topic";
-
-interface TagFilter {
+type FilterValue = {
   title: string;
-}
-
-interface TopicFilter {
-  title: string;
-}
+};
 
 export interface Filter {
   type: FilterType;
-  value: TagFilter | TopicFilter;
+  value: FilterValue;
+  count?: number;
 }
+
+export type ResourceCreateListeners = {
+  [event: string]: ((data: any) => void)[];
+};
+
+export const fieldNameFilterTypeMap: Record<string, FilterType> = {
+  tags: "Tag",
+  topic: "Topic",
+  "metadata.publisher": "Publisher",
+  "metadata.author": "Author",
+};

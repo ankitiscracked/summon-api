@@ -19,7 +19,10 @@ export const authMiddleware = (
 
 
 
-      if (uid) next();
+      if (uid) {
+        req.body.userId = uid;
+        next();
+      }
     })
     .catch((error) => {
       res.status(500).send(INTERNAL_SERVER_ERROR);

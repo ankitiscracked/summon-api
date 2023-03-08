@@ -4,24 +4,26 @@ import { QueryResult, Session, SessionPaylaod } from "../../types";
 import { getObjects, saveSession } from "../database/database";
 import { db } from "../database/firebase";
 import { sessionsEmitter } from "../events/events";
+import { SESSION, SESSION_SAVED_EVENT } from "../utils/constants";
 
-const getSession = (sessionPayload: SessionPaylaod) => {
+const getSession = (payload: SessionPaylaod) => {
   const session: Session = {
-    title: sessionPayload.title,
+    title: payload.title,
     createdOn: Timestamp.now().toMillis(),
     lastOpenedOn: Timestamp.now().toMillis(),
     openCount: 0,
-    itemType: "SESSION",
+    itemType: SESSION,
+    userId: payload.userId,
   };
-  if (sessionPayload.tag) session.tag = sessionPayload.tag;
-  if (sessionPayload.tabGroups) {
-    session.tabGroups = sessionPayload.tabGroups;
+  if (payload.tags) session.tags = payload.tags;
+  if (payload.tabGroups) {
+    session.tabGroups = payload.tabGroups;
   }
-  if (sessionPayload.linkBundles) {
-    session.linkBundles = sessionPayload.linkBundles;
+  if (payload.linkBundles) {
+    session.linkBundles = payload.linkBundles;
   }
-  if (sessionPayload.miscLinks) {
-    session.miscLinks = sessionPayload.miscLinks;
+  if (payload.miscLinks) {
+    session.miscLinks = payload.miscLinks;
   }
   return session;
 };
@@ -91,14 +93,12 @@ export const getTimeGroupedSessions = async (count: number, offset: number) => {
   return result;
 };
 
-export const createSession = async (
-  sessionPayload: SessionPaylaod
-): Promise<QueryResult> => {
-  const session = getSession(sessionPayload);
+export const createSession = async (payload: SessionPaylaod) => {
+  const session = getSession(payload);
   const result: QueryResult = await saveSession(session);
 
-  if (!result.errorMessage) {
-    sessionsEmitter.emit("sessionSaved", result.data);
+  if (!result.errorCode) {
+    sessionsEmitter.emit(SESSION_SAVED_EVENT, result.data);
   }
 
   return result;

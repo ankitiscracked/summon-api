@@ -40,11 +40,11 @@ export const LinkSchema = z.object({
   title: z.string(),
   url: z.string(),
   topic: StringLengthSchema(25).optional(),
-  tags: StringLengthSchema(5).optional(),
+  tags: StringArrayLengthSchema(5).optional(),
   note: StringLengthSchema(200).optional(),
 });
 
-const TabGroupSchema = z.object({
+export const TabGroupSchema = z.object({
   id: z.number(),
   title: StringLengthSchema(25),
   color: StringLengthSchema(15),
@@ -59,11 +59,11 @@ const LinkBundleSchema = z.object({
 
 export const SessionSchema = z.object({
   title: z.string(),
-  tag: StringArrayLengthSchema(5).optional(),
+  tags: StringArrayLengthSchema(5).optional(),
   note: StringLengthSchema(200).optional(),
   miscLinks: z.array(LinkSchema).optional(),
-  tabGroups: TabGroupSchema.optional(),
-  linkBundles: LinkBundleSchema.optional(),
+  tabGroups: z.array(TabGroupSchema).optional(),
+  linkBundles: z.array(LinkBundleSchema).optional(),
 });
 
 export const InboxSchema = z.object({

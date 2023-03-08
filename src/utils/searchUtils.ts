@@ -1,4 +1,6 @@
-import { Filter } from "../../types";
+import { SearchResponse } from "typesense/lib/Typesense/Documents";
+import { MultiSearchRequestSchema } from "typesense/lib/Typesense/MultiSearch";
+import { Filter, Link } from "../../types";
 
 export const fuzzyMultiSearchParams = (searchString: string) => {
   return {
@@ -6,12 +8,13 @@ export const fuzzyMultiSearchParams = (searchString: string) => {
       {
         collection: "links",
         q: searchString,
-        query_by: "title, url, tag",
+        query_by:
+          "title, url, metadata.description, metadata.author, metadata.publisher",
       },
       {
         collection: "sessions",
         q: searchString,
-        query_by: "title, tag",
+        query_by: "title",
       },
       {
         collection: "tags",
@@ -28,33 +31,50 @@ export const fuzzyMultiSearchParams = (searchString: string) => {
 };
 
 export const multiSearchParams = (filters: Filter[]) => {
-  let tagFilters: string[] = [];
-  let topicFilters: string[] = [];
-
-  filters?.forEach((filter) => {
-    if (filter.type == "Tag") {
-      tagFilters = [...tagFilters, filter.value.title];
-    } else if (filter.type === "Topic") {
-      topicFilters = [...topicFilters, filter.value.title];
+  const filterParams = filters.map((f) => {
+    switch (f.type) {
+      case "Tag":
+        return `tags:=${f.value.title}`;
+      case "Topic":
+        return `topic:=${f.value.title}`;
+      case "Publisher":
+        return `metadata.publisher:=${f.value.title}`;
+      case "Author":
+        return `metadata.author:=${f.value.title}`;
+      default:
+        throw new Error("Filter type is not supported");
     }
   });
 
-  return {
-    searches: [
-      {
-        collection: "links",
-        q: "*",
-        query_by: "tag, topic",
-        filter_by: `${
-          tagFilters.length ? `tag:[${tagFilters.join(",")}] || ` : ""
-        } ${topicFilters.length ? `topic:[${topicFilters.join(",")}]` : ""}`,
-      },
+  let searches: MultiSearchRequestSchema[] = [];
+  searches = [
+    ...searches,
+    {
+      collection: "links",
+      q: "*",
+      query_by: "tags, topic, metadata.publisher, metadata.author",
+      filter_by: filterParams.join("&&"),
+      facet_by: "tags, topic, metadata.publisher, metadata.author",
+    },
+  ];
+
+  const nonTagFilters = filters.filter((f) => f.type !== "Tag");
+  if (!(nonTagFilters.length > 0)) {
+    const tagFilterParams = filters
+      .filter((f) => f.type === "Tag")
+      .map((f) => `tags:=${f.value.title}`);
+
+    searches = [
+      ...searches,
       {
         collection: "sessions",
         q: "*",
-        query_by: "tag",
-        filter_by: `tag:[${tagFilters.join(",")}]`,
+        query_by: "tags",
+        filter_by: tagFilterParams.join("&&"),
+        facet_by: "tags",
       },
-    ],
-  };
+    ];
+  }
+
+  return { searches: searches };
 };

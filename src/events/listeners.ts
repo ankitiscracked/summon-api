@@ -1,0 +1,121 @@
+import { Session } from "inspector";
+import { Link, ResourceCreateListeners, Tag, Topic } from "../../types";
+import { db } from "../database/firebase";
+import { getTypesenseClient } from "../search/typesense";
+import {
+  addTagToAlphabetGroup,
+  indexTag,
+  saveTag,
+} from "../services/tagService";
+import {
+  addTopicToAlphabetGroup,
+  indexTopic,
+  saveTopic,
+} from "../services/topicService";
+import {
+  LINK_COLLECTION,
+  SESSION_COLLECTION,
+  TAG,
+  TAG_COLLECTION,
+  TOPIC,
+  TOPIC_COLLECTION,
+} from "../utils/constants";
+import { DocumentReference, FieldValue } from "firebase-admin/firestore";
+import { Timestamp } from "firebase-admin/firestore";
+import { logger } from "../logger";
+import { updateAndIndexLinkMetadata } from "../services/metadataService";
+
+const indexLink = async (link: Link) => {
+  await getTypesenseClient()
+    .collections(LINK_COLLECTION)
+    .documents()
+    .create(link);
+  logger.info("Link has been indexed");
+};
+
+const createAndIndexTopic = async (link: Link) => {
+  if (link.topic) {
+    const snapshot = await db
+      .collection(TOPIC_COLLECTION)
+      .where("title", "==", link.topic)
+      .get();
+    if (!snapshot.empty) {
+      await db
+        .collection(TOPIC_COLLECTION)
+        .doc(snapshot.docs[0].id)
+        .update({ itemsCount: FieldValue.increment(1) });
+      return;
+    }
+
+    const result = await saveTopic({
+      title: link.topic,
+      createdOn: Timestamp.now().toMillis(),
+      lastOpenedOn: Timestamp.now().toMillis(),
+      itemType: TOPIC,
+      itemsCount: 1,
+      userId: link.userId,
+    });
+
+    if (result.data) {
+      const topicRef = result.data as DocumentReference;
+      const snapshot = await topicRef.get();
+      const topic = snapshot.data() as Topic;
+
+      addTopicToAlphabetGroup(topicRef.id, topic.title as string);
+      indexTopic(topicRef.id, topic);
+    }
+  }
+};
+
+const createAndIndexTags = async (item: Link & Session) => {
+  item.tags?.forEach((tag) => performTagOperations(tag, item.userId));
+};
+
+const indexSession = async (session: Session) => {
+  await getTypesenseClient()
+    .collections(SESSION_COLLECTION)
+    .documents()
+    .create(session);
+  logger.info("Session has been indexed");
+};
+
+export const resourceEventListeners: ResourceCreateListeners = {
+  linkSaved: [
+    indexLink,
+    createAndIndexTopic,
+    createAndIndexTags,
+    updateAndIndexLinkMetadata,
+  ],
+  sessionSaved: [indexSession, createAndIndexTags],
+};
+
+async function performTagOperations(tag: string, userId: string) {
+  const snapshot = await db
+    .collection(TAG_COLLECTION)
+    .where("title", "==", tag)
+    .get();
+  if (!snapshot.empty) {
+    await db
+      .collection(TAG_COLLECTION)
+      .doc(snapshot.docs[0].id)
+      .update({ itemsCount: FieldValue.increment(1) });
+    return;
+  }
+
+  const result = await saveTag({
+    title: tag,
+    createdOn: Timestamp.now().toMillis(),
+    lastOpenedOn: Timestamp.now().toMillis(),
+    itemType: TAG,
+    itemsCount: 1,
+    userId: userId,
+  });
+
+  if (result.data) {
+    const tagRef = result.data as DocumentReference;
+    const snapshot = await tagRef.get();
+    const tag = snapshot.data() as Tag;
+    addTagToAlphabetGroup(tagRef.id, tag.title as string);
+    indexTag(tagRef.id, tag);
+  }
+}

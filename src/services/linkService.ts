@@ -1,14 +1,28 @@
 import dayjs from "dayjs";
-import {
-  LinkBundle,
-  QueryResult,
-  StandaloneLinkPayload,
-  TopicLink,
-} from "../../types";
+import { Link, LinkBundle, LinkPayload, QueryResult } from "../../types";
 import { getObjects, saveLink, saveLinkBundle } from "../database/database";
 import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
+import { Timestamp } from "firebase-admin/firestore";
+import { LINK, LINK_SAVED_EVENT } from "../utils/constants";
+
+const getLink = (payload: LinkPayload) => {
+  const link: Link = {
+    title: payload.title,
+    url: payload.url,
+    createdOn: Timestamp.now().toMillis(),
+    lastOpenedOn: Timestamp.now().toMillis(),
+    openCount: 0,
+    itemType: LINK,
+    userId: payload.userId,
+  };
+
+  if (payload.topic) link.topic = payload.topic;
+  if (payload.tags) link.tags = payload.tags;
+
+  return link;
+};
 
 const getLinksByIds = async (linkIds: string[]) => {
   let result = <QueryResult>{};
@@ -34,8 +48,8 @@ const getLinksByIds = async (linkIds: string[]) => {
 export const getRecentLinks = async (count: number) => {
   const result = await getObjects({
     count: count,
-    sortBy: "lastOpenedOn",
-    sortOrder: "asc",
+    sortBy: "createdOn",
+    sortOrder: "desc",
     collection: "links",
   });
   return result;
@@ -96,14 +110,12 @@ export const getTimeGroupedLinks = async (count: number, offset: number) => {
   return result;
 };
 
-export const saveStandaloneLink = async (
-  linkPayload: StandaloneLinkPayload
-) => {
-  const link = linkPayload as TopicLink;
+export const saveStandaloneLink = async (payload: LinkPayload) => {
+  const link = getLink(payload);
   const result = await saveLink(link);
 
-  if (!result.errorMessage) {
-    linksEmitter.emit("linkSaved", result.data);
+  if (!result.errorCode) {
+    linksEmitter.emit(LINK_SAVED_EVENT, result.data);
   }
   return result;
 };

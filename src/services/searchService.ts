@@ -1,7 +1,14 @@
-import { SearchParams } from "typesense/lib/Typesense/Documents";
+import {
+  SearchParams,
+  SearchResponse,
+} from "typesense/lib/Typesense/Documents";
 import { MultiSearchResponse } from "typesense/lib/Typesense/MultiSearch";
 import {
+  Facet,
+  fieldNameFilterTypeMap,
   Filter,
+  FilterMetadata,
+  FilterType,
   FuzzyMultiSearchResult,
   Link,
   MultiSearchResult,
@@ -15,7 +22,7 @@ import {
 } from "../../types";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
-import { LINK, SESSION } from "../utils/constants";
+import { LINK, SESSION, TAG, TOPIC } from "../utils/constants";
 import {
   fuzzyMultiSearchParams,
   multiSearchParams,
@@ -50,20 +57,20 @@ export const getFuzzySearchResults = async (
     const results = response.results;
     if (results) {
       multiSearchResult.links = results[0]?.hits?.map((hit) =>
-        Object.assign({}, hit.document, { itemType: "LINK" })
+        Object.assign({}, hit.document, { itemType: LINK })
       ) as Link[];
 
       multiSearchResult.sessions = results[1]?.hits?.map((hit) =>
-        Object.assign({}, hit.document, { itemType: "SESSION" })
+        Object.assign({}, hit.document, { itemType: SESSION })
       ) as Session[];
 
       multiSearchResult.topics = results[2]?.hits?.map((hit) =>
-        Object.assign({}, hit.document, { itemType: "TOPIC" })
-      ) as Topic[];
+        Object.assign({}, hit.document, { itemType: TAG })
+      ) as Tag[];
 
       multiSearchResult.tags = results[3]?.hits?.map((hit) =>
-        Object.assign({}, hit.document, { itemType: "TAG" })
-      ) as Tag[];
+        Object.assign({}, hit.document, { itemType: TOPIC })
+      ) as Topic[];
 
       result.data = multiSearchResult;
       result.successCode = 200;
@@ -78,7 +85,32 @@ export const getFuzzySearchResults = async (
   return result;
 };
 
+const getFilters = (filters: Filter[], type: FilterType) => {
+  return filters.filter((f) => f.type === type).map((f) => f.value.title);
+};
+
+const getRelatedFilters = (
+  result: SearchResponse<{}>,
+  field: string,
+  appliedFilters: string[]
+) => {
+  return result?.facet_counts
+    ?.find((facet) => facet.field_name == field)
+    ?.counts.map((count) => ({
+      type: fieldNameFilterTypeMap[field],
+      value: { title: count.value },
+      count: count.count,
+    }))
+    .filter((f) => !appliedFilters.includes(f.value.title))
+    .sort((a, b) => (a.count > b.count ? -1 : 1));
+};
+
 export const getSearchResults = async (filters: Filter[]) => {
+  const topicFilters = getFilters(filters, "Topic");
+  const tagFilters = getFilters(filters, "Tag");
+  const publisherFilters = getFilters(filters, "Publisher");
+  const authorFilters = getFilters(filters, "Author");
+
   const result = <QueryResult>{};
   const multiSearchResult = <MultiSearchResult>{};
   const msp = multiSearchParams(filters);
@@ -97,49 +129,54 @@ export const getSearchResults = async (filters: Filter[]) => {
               }) as any
           )
         )
-        .flat();
-
-      const relatedTopics = results[0]?.hits
-        ?.map((hit) => hit.document as any)
-        .map((link) => link.topic)
+        .flat()
         .filter(Boolean);
 
-      const topicsByCount = relatedTopics?.reduce(
-        (acc: Record<string, number>, tag: string) => {
-          const topicCount = acc[tag] ? acc[tag] + 1 : 1;
-          return { ...acc, [tag]: topicCount };
-        },
-        {}
-      );
+      const filterMetadata = <FilterMetadata>{};
 
-      multiSearchResult.relatedTopics = topicsByCount;
+      if (results[0]) {
+        filterMetadata.relatedTopics = getRelatedFilters(
+          results[0],
+          "topic",
+          topicFilters
+        );
 
-      const relatedTags = results
-        .map((result) =>
-          result?.hits
-            ?.map((hit) => hit.document as any)
-            .map((item) => item.tag)
-            .filter(Boolean)
-        )
-        .flat();
+        filterMetadata.relatedPublishers = getRelatedFilters(
+          results[0],
+          "metadata.publisher",
+          publisherFilters
+        );
 
-      const tagsByCount = relatedTags?.reduce(
-        (acc: Record<string, number>, tag: string) => {
-          const tagCount = acc[tag] ? acc[tag] + 1 : 1;
-          return { ...acc, [tag]: tagCount };
-        },
-        {}
-      );
+        filterMetadata.relatedAuthors = getRelatedFilters(
+          results[0],
+          "metadata.author",
+          authorFilters
+        );
+      }
 
-      multiSearchResult.relatedTags = tagsByCount;
+      const linkRelatedTags = getRelatedFilters(
+        results[0],
+        "tags",
+        tagFilters
+      ) as Filter[];
+      const sessionRelatedTags = getRelatedFilters(
+        results[1],
+        "tags",
+        tagFilters
+      ) as Filter[];
 
+      filterMetadata.relatedTags = linkRelatedTags
+        .concat(sessionRelatedTags)
+        .sort((a, b) => (a.count! > b.count! ? -1 : 1));
+
+      multiSearchResult.filterMetadata = filterMetadata;
       result.data = multiSearchResult;
       result.successCode = 200;
     }
   } catch (error) {
-    console.log("error occured while performing advanced search");
+    console.log("Error occured while performing advanced search", error);
     result.errorCode = 500;
-    result.errorMessage = "error occured while performing advanced search";
+    result.errorMessage = "Error occured while performing advanced search";
   }
 
   return result;

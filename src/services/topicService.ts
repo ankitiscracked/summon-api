@@ -7,8 +7,17 @@ import {
 import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
+import {
+  TOPIC,
+  TOPICS_BY_ALPHABETS_COLLECTION,
+  TOPIC_COLLECTION,
+} from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
-import { populateError } from "../utils/routerUtils";
+import {
+  logCreateError,
+  populateError,
+  setCreateParams,
+} from "../utils/routerUtils";
 import { getLinksForTopics } from "./searchService";
 
 const typesenseClient = getTypesenseClient();
@@ -16,11 +25,11 @@ const typesenseClient = getTypesenseClient();
 export const saveTopic = async (topic: Topic) => {
   let result = <QueryResult>{};
   try {
-    const topicRef = await db.collection("topics").add(topic);
-    result.data = topicRef;
-    console.log("Topic created successfully");
+    const topicRef = await db.collection(TOPIC_COLLECTION).add(topic);
+    setCreateParams(result, TOPIC, topicRef);
+    logger.info("Topic has been saved");
   } catch (error) {
-    logger.error("Internal server error while saving the topic", topic);
+    logCreateError(error, TOPIC, topic);
   }
   return result;
 };
@@ -31,8 +40,10 @@ export const addTopicToAlphabetGroup = async (
 ) => {
   try {
     const alphabet = topicName.charAt(0).toUpperCase();
-    const alphabetRef = db.collection("topicsByAlphabets").doc(alphabet);
-    const topicsRef = alphabetRef.collection("topics");
+    const alphabetRef = db
+      .collection(TOPICS_BY_ALPHABETS_COLLECTION)
+      .doc(alphabet);
+    const topicsRef = alphabetRef.collection(TOPIC_COLLECTION);
     const topicExistsQuery = topicsRef.where("title", "==", topicName);
 
     if (!(await alphabetRef.get()).exists) {
@@ -41,10 +52,14 @@ export const addTopicToAlphabetGroup = async (
       return;
     }
 
-    await topicsRef.add({ id: topicId, title: topicName });
-    console.log("Topic added to the alphabet group successfully");
+    await topicsRef.add({ topicId: topicId, title: topicName });
+    logger.info("Topic has been added to the alphabet group");
   } catch (error) {
-    logger.error("Error occured while adding topic to alphabet group", topicId);
+    logger.error(
+      topicName,
+      "Error occured while adding topic to alphabet group",
+      topicId
+    );
   }
 };
 
@@ -53,8 +68,8 @@ export const getRecentTopics = async (count: number) => {
 
   const topics = await getObjects({
     count: count,
-    sortBy: "lastOpenedOn",
-    sortOrder: "asc",
+    sortBy: "createdOn",
+    sortOrder: "desc",
     collection: "topics",
   });
 
@@ -81,12 +96,12 @@ export const getAllTopicsByAlphabets = async () => {
 export const indexTopic = async (topicId: string, topic: Topic) => {
   try {
     typesenseClient
-      .collections("topics")
+      .collections(TOPIC_COLLECTION)
       .documents()
       .create({ id: topicId, ...topic });
-    console.log("Topic indexed successfully");
+    logger.info("Topic has been indexed");
   } catch (error) {
-    console.log("Error occured while indexing the topic");
+    logger.error(topic, "Error occured while indexing the topic");
   }
 };
 
