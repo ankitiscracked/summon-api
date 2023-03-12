@@ -13,6 +13,7 @@ export const linkSchema = {
     { name: "openCount", type: "int32" as FieldType },
     { name: "createdOn", type: "int32" as FieldType },
     { name: "lastOpenedOn", type: "int32" as FieldType },
+    { name: "userId", type: "string" as FieldType },
   ],
   default_sorting_field: "createdOn",
 };
@@ -28,6 +29,7 @@ export const sessionSchema = {
     { name: "openCount", type: "int32" as FieldType },
     { name: "createdOn", type: "int32" as FieldType },
     { name: "lastOpenedOn", type: "int32" as FieldType },
+    { name: "userId", type: "string" as FieldType },
   ],
   default_sorting_field: "createdOn",
 };
@@ -52,6 +54,7 @@ export const topicSchema = {
     { name: "title", type: "string" as FieldType },
     { name: "createdOn", type: "int32" as FieldType },
     { name: "lastOpenedOn", type: "int32" as FieldType },
+    { name: "userId", type: "string" as FieldType },
   ],
   default_sorting_field: "createdOn",
 };
@@ -63,6 +66,7 @@ export const tagSchema = {
     { name: "title", type: "string" as FieldType },
     { name: "createdOn", type: "int32" as FieldType },
     { name: "lastOpenedOn", type: "int32" as FieldType },
+    { name: "userId", type: "string" as FieldType },
   ],
   default_sorting_field: "createdOn",
 };

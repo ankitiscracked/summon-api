@@ -54,7 +54,12 @@ router.get(
     await validateRequest(GetSchema, req.query, res);
     const offset = req.query.offset as any;
     const count = req.query.count as any;
-    const result = await getInboxItems(parseInt(offset), parseInt(count));
+    const userId = req.body.userId;
+    const result = await getInboxItems(
+      parseInt(offset),
+      parseInt(count),
+      userId
+    );
     sendResponse(result, res);
   })
 );
@@ -98,7 +103,7 @@ router.post(
 router.get(
   "/tags/grouped",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getAllTagsByAlphabets();
+    const result = await getAllTagsByAlphabets(req.body.userId);
     sendResponse(result, res);
   })
 );
@@ -106,7 +111,7 @@ router.get(
 router.get(
   "/topics/grouped",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getAllTopicsByAlphabets();
+    const result = await getAllTopicsByAlphabets(req.body.userId);
     sendResponse(result, res);
   })
 );
@@ -157,7 +162,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     await validateRequest(StringLengthSchema(25), req.query.query, res);
     const query = req.query.query as any;
-    const result = await getAllTopics(query);
+    const result = await getAllTopics(query, req.body.userId);
     sendResponse(result, res);
   })
 );
@@ -167,7 +172,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     await validateRequest(StringLengthSchema(25), req.query.query, res);
     const query = req.query.query as any;
-    const result = await getAllTags(query);
+    const result = await getAllTags(query, req.body.userId);
     sendResponse(result, res);
   })
 );
@@ -175,7 +180,7 @@ router.get(
 router.get(
   "/topics/top",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getTopTopics();
+    const result = await getTopTopics(req.body.userId);
     sendResponse(result, res);
   })
 );
@@ -183,7 +188,7 @@ router.get(
 router.get(
   "/tags/top",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getTopTags();
+    const result = await getTopTags(req.body.userId);
     sendResponse(result, res);
   })
 );

@@ -36,23 +36,22 @@ export const saveTopic = async (topic: Topic) => {
 
 export const addTopicToAlphabetGroup = async (
   topicId: string,
-  topicName: string
+  topicName: string,
+  userId: string
 ) => {
   try {
     const alphabet = topicName.charAt(0).toUpperCase();
-    const alphabetRef = db
-      .collection(TOPICS_BY_ALPHABETS_COLLECTION)
-      .doc(alphabet);
-    const topicsRef = alphabetRef.collection(TOPIC_COLLECTION);
-    const topicExistsQuery = topicsRef.where("title", "==", topicName);
+    const userRef = db.collection(TOPICS_BY_ALPHABETS_COLLECTION).doc(userId);
+    const alphabetRef = userRef.collection(alphabet);
+    const topicExistsQuery = alphabetRef.where("title", "==", topicName);
 
-    if (!(await alphabetRef.get()).exists) {
-      await alphabetRef.set({ createdOn: Timestamp.now().toMillis() });
+    if (!(await userRef.get()).exists) {
+      await userRef.set({ createdOn: Timestamp.now().toMillis() });
     } else if (!(await topicExistsQuery.get()).empty) {
       return;
     }
 
-    await topicsRef.add({ topicId: topicId, title: topicName });
+    await alphabetRef.add({ topicId: topicId, title: topicName });
     logger.info("Topic has been added to the alphabet group");
   } catch (error) {
     logger.error(
@@ -63,7 +62,7 @@ export const addTopicToAlphabetGroup = async (
   }
 };
 
-export const getRecentTopics = async (count: number) => {
+export const getRecentTopics = async (count: number, userId: string) => {
   let result = <QueryResult>{};
 
   const topics = await getObjects({
@@ -71,12 +70,16 @@ export const getRecentTopics = async (count: number) => {
     sortBy: "createdOn",
     sortOrder: "desc",
     collection: "topics",
+    userId: userId,
   });
 
   if (topics.data) {
     const topicLinks =
       topics.data.length > 0
-        ? await getLinksForTopics(topics.data.map((topic) => topic.title))
+        ? await getLinksForTopics(
+            topics.data.map((topic) => topic.title),
+            userId
+          )
         : <QueryResult>{ data: [] };
 
     topicLinks.data
@@ -89,8 +92,8 @@ export const getRecentTopics = async (count: number) => {
   return result;
 };
 
-export const getAllTopicsByAlphabets = async () => {
-  return getAllTopicsGroupedByAlphabets();
+export const getAllTopicsByAlphabets = async (userId: string) => {
+  return getAllTopicsGroupedByAlphabets(userId);
 };
 
 export const indexTopic = async (topicId: string, topic: Topic) => {
@@ -105,13 +108,14 @@ export const indexTopic = async (topicId: string, topic: Topic) => {
   }
 };
 
-export const getAllTopics = async (query?: string) => {
+export const getAllTopics = async (query?: string, userId: string) => {
   const result = <QueryResult>{};
   const q = query ?? "*";
 
   const searchParams = {
     q: q,
     query_by: "title",
+    filter_by: `userId:=${userId}`,
   };
 
   try {
@@ -132,11 +136,12 @@ export const getAllTopics = async (query?: string) => {
   return result;
 };
 
-export const getTopTopics = async () => {
+export const getTopTopics = async (userId: string) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection("topics")
+      .where("userId", "==", userId)
       .orderBy("itemsCount", "desc")
       .limit(5)
       .get();

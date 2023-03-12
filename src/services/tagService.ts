@@ -4,13 +4,14 @@ import { getAllTagsGroupedByAlphabets, getObjects } from "../database/database";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
+import { TAGS_BY_ALPHABETS_COLLECTION } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { populateError } from "../utils/routerUtils";
 import { getDocumentsForTags } from "./searchService";
 
 const typesenseClient = getTypesenseClient();
 
-export const getRecentTags = async (count: number) => {
+export const getRecentTags = async (count: number, userId: string) => {
   let result = <QueryResult>{};
 
   const recentTags = await getObjects({
@@ -18,12 +19,16 @@ export const getRecentTags = async (count: number) => {
     sortBy: "createdOn",
     sortOrder: "desc",
     collection: "tags",
+    userId: userId,
   });
 
   if (recentTags.data) {
     const tagDocuments =
       recentTags.data.length > 0
-        ? await getDocumentsForTags(recentTags.data.map((tag) => tag.title))
+        ? await getDocumentsForTags(
+            recentTags.data.map((tag) => tag.title),
+            userId
+          )
         : <QueryResult>{ data: [] };
 
     tagDocuments.data
@@ -48,20 +53,24 @@ export const saveTag = async (tag: Tag) => {
   return result;
 };
 
-export const addTagToAlphabetGroup = async (tagId: string, tagName: string) => {
+export const addTagToAlphabetGroup = async (
+  tagId: string,
+  tagName: string,
+  userId: string
+) => {
   try {
     const alphabet = tagName.charAt(0).toUpperCase();
-    const alphabetRef = db.collection("tagsByAlphabets").doc(alphabet);
-    const tagsRef = alphabetRef.collection("tags");
-    const tagExistsQuery = tagsRef.where("title", "==", tagName);
+    const userRef = db.collection(TAGS_BY_ALPHABETS_COLLECTION).doc(userId);
+    const alphabetRef = userRef.collection(alphabet);
+    const tagExistsQuery = alphabetRef.where("title", "==", tagName);
 
-    if (!(await alphabetRef.get()).exists) {
-      await alphabetRef.set({ createdOn: Timestamp.now().toMillis() });
+    if (!(await userRef.get()).exists) {
+      await userRef.set({ createdOn: Timestamp.now().toMillis() });
     } else if (!(await tagExistsQuery.get()).empty) {
       return;
     }
 
-    await tagsRef.add({ id: tagId, title: tagName });
+    await alphabetRef.add({ tagId: tagId, title: tagName });
     logger.info("Tag has been added to the alphabet group");
   } catch (error) {
     console.log("Error occured while adding tag to alphabet group", error);
@@ -69,8 +78,8 @@ export const addTagToAlphabetGroup = async (tagId: string, tagName: string) => {
   }
 };
 
-export const getAllTagsByAlphabets = async () => {
-  return getAllTagsGroupedByAlphabets();
+export const getAllTagsByAlphabets = async (userId: string) => {
+  return getAllTagsGroupedByAlphabets(userId);
 };
 
 export const indexTag = async (tagId: string, tag: Tag) => {
@@ -85,13 +94,14 @@ export const indexTag = async (tagId: string, tag: Tag) => {
   }
 };
 
-export const getAllTags = async (query?: string) => {
+export const getAllTags = async (query?: string, userId: string) => {
   const result = <QueryResult>{};
   const q = query ?? "*";
 
   const searchParams = {
     q: q,
     query_by: "title",
+    filter_by: `userId:=${userId}`,
   };
 
   try {
@@ -112,11 +122,12 @@ export const getAllTags = async (query?: string) => {
   return result;
 };
 
-export const getTopTags = async () => {
+export const getTopTags = async (userId: string) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection("tags")
+      .where("userId", "==", userId)
       .orderBy("itemsCount", "desc")
       .limit(5)
       .get();

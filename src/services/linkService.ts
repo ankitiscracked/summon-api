@@ -45,12 +45,13 @@ const getLinksByIds = async (linkIds: string[]) => {
   return result;
 };
 
-export const getRecentLinks = async (count: number) => {
+export const getRecentLinks = async (count: number, userId: string) => {
   const result = await getObjects({
     count: count,
     sortBy: "createdOn",
     sortOrder: "desc",
     collection: "links",
+    userId: userId,
   });
   return result;
 };

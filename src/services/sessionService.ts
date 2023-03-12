@@ -28,12 +28,13 @@ const getSession = (payload: SessionPaylaod) => {
   return session;
 };
 
-export const getRecentSessions = async (count: number) => {
+export const getRecentSessions = async (count: number, userId: string) => {
   const result = await getObjects({
     count: count,
     sortBy: "lastOpenedOn",
     sortOrder: "asc",
     collection: "sessions",
+    userId: userId,
   });
   return result;
 };

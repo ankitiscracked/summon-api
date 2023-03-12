@@ -1,5 +1,10 @@
-import { Session } from "inspector";
-import { Link, ResourceCreateListeners, Tag, Topic } from "../../types";
+import {
+  Link,
+  Session,
+  ResourceCreateListeners,
+  Tag,
+  Topic,
+} from "../../types";
 import { db } from "../database/firebase";
 import { getTypesenseClient } from "../search/typesense";
 import {
@@ -37,6 +42,7 @@ const createAndIndexTopic = async (link: Link) => {
   if (link.topic) {
     const snapshot = await db
       .collection(TOPIC_COLLECTION)
+      .where("userId", "==", link.userId)
       .where("title", "==", link.topic)
       .get();
     if (!snapshot.empty) {
@@ -61,7 +67,7 @@ const createAndIndexTopic = async (link: Link) => {
       const snapshot = await topicRef.get();
       const topic = snapshot.data() as Topic;
 
-      addTopicToAlphabetGroup(topicRef.id, topic.title as string);
+      addTopicToAlphabetGroup(topicRef.id, topic.title as string, link.userId);
       indexTopic(topicRef.id, topic);
     }
   }
@@ -92,6 +98,7 @@ export const resourceEventListeners: ResourceCreateListeners = {
 async function performTagOperations(tag: string, userId: string) {
   const snapshot = await db
     .collection(TAG_COLLECTION)
+    .where("userId", "==", userId)
     .where("title", "==", tag)
     .get();
   if (!snapshot.empty) {
@@ -115,7 +122,7 @@ async function performTagOperations(tag: string, userId: string) {
     const tagRef = result.data as DocumentReference;
     const snapshot = await tagRef.get();
     const tag = snapshot.data() as Tag;
-    addTagToAlphabetGroup(tagRef.id, tag.title as string);
+    addTagToAlphabetGroup(tagRef.id, tag.title as string, userId);
     indexTag(tagRef.id, tag);
   }
 }

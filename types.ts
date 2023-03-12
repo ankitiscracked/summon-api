@@ -149,6 +149,7 @@ export interface FetchParams {
   sortOrder: "asc" | "desc";
   collection: string;
   ids?: string[];
+  userId: string;
 }
 
 export interface InboxItem {
@@ -158,6 +159,7 @@ export interface InboxItem {
   remindOn?: number;
   unread: boolean;
   item?: Link | Session;
+  userId: string;
 }
 
 export interface PinItem {

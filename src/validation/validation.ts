@@ -70,6 +70,7 @@ export const InboxSchema = z.object({
   itemId: z.string(),
   itemType: ItemTypeSchema,
   unread: z.boolean(),
+  userId: z.string(),
 });
 
 export const PinSchema = z.object({

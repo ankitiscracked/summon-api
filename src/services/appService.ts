@@ -41,11 +41,16 @@ export const removeFromInbox = async (itemId: string) => {
   return result;
 };
 
-export const getInboxItems = async (offset: number, count: number) => {
+export const getInboxItems = async (
+  offset: number,
+  count: number,
+  userId: string
+) => {
   let result = <QueryResult>{};
   try {
     const snapshots = await db
       .collection("inbox")
+      .where("userId", "==", userId)
       .offset(offset)
       .limit(count)
       .get();

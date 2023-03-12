@@ -4,7 +4,7 @@ import appRouter from "./routes/appRouter";
 import integrationRouter from "./routes/integrationRouter";
 import linkRouter from "./routes/linkRouter";
 import projectRouter from "./routes/projectRouter";
-import recentObjectsRouter from "./routes/recentObjectRouter";
+import recentItemsRouter from "./routes/recentItemsRouter";
 import searchRouter from "./routes/searchRouter";
 import sessRouter from "./routes/sessRouter";
 import slackAppRouter from "./routes/slackAppRouter";
@@ -38,14 +38,14 @@ app.use(express.json());
 app.use(cors());
 app.use(cookieParser());
 // app.use(csrfMiddleware);
-// app.use(authMiddleware);
+app.use(authMiddleware);
 
 // register routers
 app.use("/", appRouter);
 app.use("/sess", sessRouter);
 app.use("/links", linkRouter);
 app.use("/projects", projectRouter);
-app.use("/recent", recentObjectsRouter);
+app.use("/recent", recentItemsRouter);
 app.use("/integrations", integrationRouter);
 app.use("/search", searchRouter);
 app.use("/slack/events", slackAppRouter);

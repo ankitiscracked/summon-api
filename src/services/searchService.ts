@@ -23,6 +23,7 @@ import {
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
 import { LINK, SESSION, TAG, TOPIC } from "../utils/constants";
+import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import {
   fuzzyMultiSearchParams,
   multiSearchParams,
@@ -182,13 +183,13 @@ export const getSearchResults = async (filters: Filter[]) => {
   return result;
 };
 
-export const getLinksForTopics = async (topics: string[]) => {
+export const getLinksForTopics = async (topics: string[], userId: string) => {
   let result = <QueryResult>{};
 
   const searchParams = {
     q: "*",
     query_by: "topic",
-    filter_by: `topic:[${topics.join(",")}]`,
+    filter_by: `topic:[${topics.join(",")}]&&userId:=${userId}`,
     group_by: "topic",
     group_limit: 10,
   };
@@ -206,17 +207,17 @@ export const getLinksForTopics = async (topics: string[]) => {
       }));
     }
   } catch (error) {
-    result.errorMessage = "Internal server occured";
+    result.errorMessage = INTERNAL_SERVER_ERROR;
     result.errorCode = 500;
   }
 
   return result;
 };
 
-export const getDocumentsForTags = async (tags: string[]) => {
+export const getDocumentsForTags = async (tags: string[], userId) => {
   let result = <QueryResult>{};
 
-  const searchRequests = getSearchRequests(tags);
+  const searchRequests = getSearchRequests(tags, userId);
 
   try {
     const response = await typesenseClient.multiSearch.perform(searchRequests);
@@ -249,20 +250,20 @@ export const getDocumentsForTags = async (tags: string[]) => {
     );
   } catch (error) {
     result.errorCode = 500;
-    result.errorMessage = "Internal server occured";
+    result.errorMessage = INTERNAL_SERVER_ERROR;
   }
 
   return result;
 };
 
-function getSearchRequests(tags: string[]) {
+function getSearchRequests(tags: string[], userId: string) {
   return {
     searches: [
       {
         collection: "links",
         q: "*",
         query_by: "tag",
-        filter_by: `tag:[${tags.join(",")}]`,
+        filter_by: `tag:[${tags.join(",")}]&&userId:=${userId}`,
         group_by: "tag",
         group_limit: 5,
       },
@@ -270,7 +271,7 @@ function getSearchRequests(tags: string[]) {
         collection: "sessions",
         q: "*",
         query_by: "tag",
-        filter_by: `tag:[${tags.join(",")}]`,
+        filter_by: `tag:[${tags.join(",")}]&&userId:=${userId}`,
         group_by: "tag",
         group_limit: 5,
       },

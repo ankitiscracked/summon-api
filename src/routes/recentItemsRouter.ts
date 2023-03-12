@@ -13,11 +13,12 @@ router.get(
   "/objects",
   asyncHandler(async (req: Request, res: Response) => {
     try {
+      const userId = req.body.userId;
       Promise.all([
-        await getRecentLinks(10),
-        await getRecentSessions(10),
-        await getRecentTopics(10),
-        await getRecentTags(10),
+        await getRecentLinks(10, userId),
+        await getRecentSessions(10, userId),
+        await getRecentTopics(10, userId),
+        await getRecentTags(10, userId),
       ]).then((result) => {
         const recentObjects = {
           recentLinks: result[0],
@@ -36,7 +37,7 @@ router.get(
 router.get(
   "/links",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getRecentLinks(10);
+    const result = await getRecentLinks(10, req.body.userId);
     sendResponse(result, res);
   })
 );
