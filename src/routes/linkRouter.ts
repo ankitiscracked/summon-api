@@ -5,6 +5,7 @@ import {
   getTimeGroupedLinks,
   saveStandaloneLink,
 } from "../services/linkService";
+import { LINK } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { sendResponse } from "../utils/routerUtils";
 import {
@@ -18,12 +19,14 @@ router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
     validateRequest(GetSchema, req.query, res);
+
     try {
       const result = await Promise.all([
-        getPins("LINK", 10),
+        getPins(LINK, 10, req.body.userId),
         getTimeGroupedLinks(
           parseInt(req.query.count as any),
-          parseInt(req.query.offset as any)
+          parseInt(req.query.offset as any),
+          req.body.userId
         ),
       ]);
       const homePageLinks = {

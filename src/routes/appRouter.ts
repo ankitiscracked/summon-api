@@ -1,7 +1,13 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { Timestamp } from "firebase-admin/firestore";
-import { DeletePinItem, InboxItem, LinkBundle, PinItem } from "../../types";
+import {
+  DeletePinItem,
+  InboxItem,
+  ItemType,
+  LinkBundle,
+  PinItem,
+} from "../../types";
 import {
   addToInbox,
   getInboxItems,
@@ -121,7 +127,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const itemType = req.query.itemType as any;
     const count = req.query.count as any;
-    const result = await getPins(itemType, count);
+    const result = await getPins(itemType, count, req.body.userId);
     sendResponse(result, res);
   })
 );
@@ -129,9 +135,9 @@ router.get(
 router.post(
   "/pins",
   asyncHandler(async (req: Request, res: Response) => {
-    console.log("pin request: ", req.body);
     await validateRequest(PinSchema, req.body, res);
     const payload = req.body as PinItem;
+    console.log("pin item:", payload);
     const result = await pinItem(payload);
 
     sendResponse(
@@ -145,8 +151,12 @@ router.post(
 router.delete(
   "/pins",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(PinSchema, req.body, res);
-    const payload = req.body as DeletePinItem;
+    await validateRequest(PinSchema, req.query, res);
+    const payload: DeletePinItem = {
+      pinId: req.query.itemId as string,
+      type: req.query.itemType as ItemType,
+      userId: req.body.userId,
+    };
     const result = await unPinItem(payload);
 
     sendResponse(
@@ -162,7 +172,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     await validateRequest(StringLengthSchema(25), req.query.query, res);
     const query = req.query.query as any;
-    const result = await getAllTopics(query, req.body.userId);
+    const result = await getAllTopics(req.body.userId, query);
     sendResponse(result, res);
   })
 );
@@ -172,7 +182,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     await validateRequest(StringLengthSchema(25), req.query.query, res);
     const query = req.query.query as any;
-    const result = await getAllTags(query, req.body.userId);
+    const result = await getAllTags(req.body.userId, query);
     sendResponse(result, res);
   })
 );

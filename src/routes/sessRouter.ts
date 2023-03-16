@@ -5,6 +5,7 @@ import {
   createSession,
   getTimeGroupedSessions,
 } from "../services/sessionService";
+import { SESSION } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { sendResponse } from "../utils/routerUtils";
 import {
@@ -21,10 +22,11 @@ router.get(
     validateRequest(GetSchema, req.query, res);
     try {
       const result = await Promise.all([
-        getPins("SESSION", 10),
+        getPins(SESSION, 10, req.body.userId),
         getTimeGroupedSessions(
           parseInt(req.query.count as any),
-          parseInt(req.query.offset as any)
+          parseInt(req.query.offset as any),
+          req.body.userId
         ),
       ]);
       const homePageLinks = {

@@ -5,7 +5,7 @@ import {
   TabGroupSchema,
 } from "./src/validation/validation";
 
-type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC";
+export type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC";
 export type FilterType = "Tag" | "Topic" | "Publisher" | "Author";
 
 export interface LinkPayload extends z.infer<typeof LinkSchema> {
@@ -155,7 +155,7 @@ export interface FetchParams {
 export interface InboxItem {
   itemId: string;
   addedOn: number;
-  itemType: "LINK" | "SESSION";
+  itemType: ItemType;
   remindOn?: number;
   unread: boolean;
   item?: Link | Session;
@@ -165,13 +165,15 @@ export interface InboxItem {
 export interface PinItem {
   itemId: string;
   pinnedOn?: number;
-  itemType: "LINK" | "SESSION";
+  itemType: ItemType;
   item?: Link | Session;
+  userId: string;
 }
 
 export interface DeletePinItem {
-  itemId: string;
-  type: "LINK" | "SESSION";
+  pinId: string;
+  type: ItemType;
+  userId: string;
 }
 
 export interface LinkBundle {

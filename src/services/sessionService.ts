@@ -39,11 +39,16 @@ export const getRecentSessions = async (count: number, userId: string) => {
   return result;
 };
 
-export const getTimeGroupedSessions = async (count: number, offset: number) => {
+export const getTimeGroupedSessions = async (
+  count: number,
+  offset: number,
+  userId: string
+) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection("sessions")
+      .where("userId", "==", userId)
       .limit(count)
       .offset(offset)
       .orderBy("createdOn", "desc")
@@ -56,7 +61,7 @@ export const getTimeGroupedSessions = async (count: number, offset: number) => {
 
     const today = snapshot.docs
       .filter((doc) => doc.data().createdOn > yesterdayMillis)
-      .map((doc) => doc.data());
+      .map((doc) => ({ id: doc.id, ...doc.data() }));
 
     const yesterday = snapshot.docs
       .filter(
@@ -64,7 +69,7 @@ export const getTimeGroupedSessions = async (count: number, offset: number) => {
           doc.data().createdOn < yesterdayMillis &&
           doc.data().createdOn > dayBeforeYesterdayMillis
       )
-      .map((doc) => doc.data());
+      .map((doc) => ({ id: doc.id, ...doc.data() }));
 
     const earlierThisWeek = snapshot.docs
       .filter(
@@ -72,7 +77,7 @@ export const getTimeGroupedSessions = async (count: number, offset: number) => {
           doc.data().createdOn < dayBeforeYesterdayMillis &&
           doc.data().createdOn > weekBeforeMillis
       )
-      .map((doc) => doc.data());
+      .map((doc) => ({ id: doc.id, ...doc.data() }));
 
     const earlierThisMonth = snapshot.docs
       .filter(
@@ -80,7 +85,7 @@ export const getTimeGroupedSessions = async (count: number, offset: number) => {
           doc.data().createdOn < weekBeforeMillis &&
           doc.data().createdOn > monthBeforeMillis
       )
-      .map((doc) => doc.data());
+      .map((doc) => ({ id: doc.id, ...doc.data() }));
 
     result.data = {
       today: today,

@@ -5,7 +5,7 @@ import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
 import { Timestamp } from "firebase-admin/firestore";
-import { LINK, LINK_SAVED_EVENT } from "../utils/constants";
+import { LINK, LINK_COLLECTION, LINK_SAVED_EVENT } from "../utils/constants";
 
 const getLink = (payload: LinkPayload) => {
   const link: Link = {
@@ -50,17 +50,22 @@ export const getRecentLinks = async (count: number, userId: string) => {
     count: count,
     sortBy: "createdOn",
     sortOrder: "desc",
-    collection: "links",
+    collection: LINK_COLLECTION,
     userId: userId,
   });
   return result;
 };
 
-export const getTimeGroupedLinks = async (count: number, offset: number) => {
+export const getTimeGroupedLinks = async (
+  count: number,
+  offset: number,
+  userId: string
+) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection("links")
+      .where("userId", "==", userId)
       .limit(count)
       .offset(offset)
       .orderBy("createdOn", "desc")

@@ -2,12 +2,18 @@ import { Timestamp } from "firebase-admin/firestore";
 import { DeletePinItem, InboxItem, PinItem, QueryResult } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
-import { LINK } from "../utils/constants";
+import {
+  INBOX_COLLECTION,
+  LINK,
+  LINK_COLLECTION,
+  PIN_COLLECTION,
+  SESSION_COLLECTION,
+} from "../utils/constants";
 
 export const addToInbox = async (item: InboxItem) => {
   let result = <QueryResult>{};
   try {
-    await db.collection("inbox").add(item);
+    await db.collection(INBOX_COLLECTION).add(item);
     result.successCode = 200;
   } catch (error) {
     console.log(error);
@@ -27,7 +33,7 @@ export const addToInbox = async (item: InboxItem) => {
 export const removeFromInbox = async (itemId: string) => {
   let result = <QueryResult>{};
   try {
-    await db.collection("inbox").doc(itemId).delete();
+    await db.collection(INBOX_COLLECTION).doc(itemId).delete();
     result.successCode = 200;
   } catch (error) {
     logger.error(
@@ -49,7 +55,7 @@ export const getInboxItems = async (
   let result = <QueryResult>{};
   try {
     const snapshots = await db
-      .collection("inbox")
+      .collection(INBOX_COLLECTION)
       .where("userId", "==", userId)
       .offset(offset)
       .limit(count)
@@ -62,10 +68,10 @@ export const getInboxItems = async (
 
     const itemPromises = snapshots.docs.map((doc) => {
       const item = doc.data() as InboxItem;
-      if (item.itemType === "LINK") {
-        return db.collection("links").doc(item.itemId).get();
+      if (item.itemType === LINK) {
+        return db.collection(LINK_COLLECTION).doc(item.itemId).get();
       } else {
-        return db.collection("sessions").doc(item.itemId).get();
+        return db.collection(SESSION_COLLECTION).doc(item.itemId).get();
       }
     });
 
@@ -85,14 +91,15 @@ export const getInboxItems = async (
 
 export const getPins = async (
   itemType: "LINK" | "SESSION",
-  count: number
+  count: number,
+  userId: string
 ): Promise<QueryResult> => {
   let result = <QueryResult>{};
   try {
     const snapshot = await db
-      .collection("pins")
-      .doc(`${itemType === "LINK" ? "links" : "sessions"}`)
-      .collection("pins")
+      .collection(PIN_COLLECTION)
+      .doc(userId)
+      .collection(`${itemType === LINK ? LINK_COLLECTION : SESSION_COLLECTION}`)
       .limit(count)
       .get();
 
@@ -103,7 +110,9 @@ export const getPins = async (
 
     const itemsPromises = snapshot.docs.map((pinnedDoc) =>
       db
-        .collection(`${itemType === "LINK" ? "links" : "sessions"}`)
+        .collection(
+          `${itemType === LINK ? LINK_COLLECTION : SESSION_COLLECTION}`
+        )
         .doc(pinnedDoc.data().itemId)
         .get()
     );
@@ -111,18 +120,23 @@ export const getPins = async (
     const itemsSnapshots = await Promise.all(itemsPromises);
 
     result.data = snapshot.docs.map((doc, index) =>
-      Object.assign({}, doc.data(), { item: itemsSnapshots[index].data() })
+      Object.assign(
+        {},
+        doc.data(),
+        { item: itemsSnapshots[index].data() },
+        { id: doc.id }
+      )
     );
   } catch (error) {
     console.log(error);
     logger.error(
       `Error occured while fetching ${
-        itemType == "LINK" ? "link" : "session"
+        itemType == LINK ? "link" : "session"
       } pins`
     );
     result.errorCode = 500;
     result.errorMessage = `${
-      itemType == "LINK" ? "link" : "session"
+      itemType == LINK ? "link" : "session"
     } could not be fetched due to an internal server error. Please contact customer support.`;
   }
 
@@ -133,19 +147,15 @@ export const pinItem = async (item: PinItem) => {
   let result = <QueryResult>{};
   try {
     item.pinnedOn = Timestamp.now().toMillis();
-    if (item.itemType === LINK) {
-      const linksRef = db.collection("pins").doc("links");
-      if (!(await linksRef.get()).exists) {
-        await linksRef.set({ createdOn: Timestamp.now().toMillis() });
-      }
-      await linksRef.collection("pins").add(item);
-    } else {
-      const sessionsRef = db.collection("pins").doc("sessions");
-      if (!(await sessionsRef.get()).exists) {
-        await sessionsRef.set({ createdOn: Timestamp.now().toMillis() });
-      }
-      await sessionsRef.collection("pins").add(item);
+    const userRef = db.collection(PIN_COLLECTION).doc(item.userId);
+    if (!(await userRef.get()).exists) {
+      await userRef.set({ createdOn: Timestamp.now().toMillis() });
     }
+
+    item.itemType === LINK
+      ? await userRef.collection(LINK_COLLECTION).add(item)
+      : await userRef.collection(SESSION_COLLECTION).add(item);
+
     result.successCode = 200;
   } catch (error) {
     console.log(error);
@@ -163,22 +173,14 @@ export const pinItem = async (item: PinItem) => {
 };
 
 export const unPinItem = async (item: DeletePinItem) => {
+  console.log("unpin item: ", item);
   let result = <QueryResult>{};
   try {
+    const userRef = db.collection(PIN_COLLECTION).doc(item.userId);
     if (item.type === LINK) {
-      await db
-        .collection("pins")
-        .doc("links")
-        .collection("pins")
-        .doc(item.itemId)
-        .delete();
+      await userRef.collection(LINK_COLLECTION).doc(item.pinId).delete();
     } else {
-      await db
-        .collection("pins")
-        .doc("sessions")
-        .collection("pins")
-        .doc(item.itemId)
-        .delete();
+      await userRef.collection(SESSION_COLLECTION).doc(item.pinId).delete();
     }
     result.successCode = 200;
   } catch (error) {

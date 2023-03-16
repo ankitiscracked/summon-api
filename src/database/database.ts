@@ -109,8 +109,8 @@ export const getObjects = async (
 ): Promise<QueryResult> => {
   let result = <QueryResult>{};
   try {
-    let linksRef = db.collection(fetchParams.collection);
-    let query: Query = linksRef.limit(fetchParams.count);
+    let collectionRef = db.collection(fetchParams.collection);
+    let query: Query = collectionRef.limit(fetchParams.count);
     if (fetchParams.sortBy && fetchParams.sortOrder) {
       query = query.orderBy(fetchParams.sortBy, fetchParams.sortOrder);
     }
@@ -127,6 +127,7 @@ export const getObjects = async (
       Object.assign({}, doc.data(), { id: doc.id })
     );
   } catch (err) {
+    console.log(err);
     logger.error(
       `Error occurred while fetching ${fetchParams.collection} with the following parameters.\n`,
       JSON.stringify(fetchParams),

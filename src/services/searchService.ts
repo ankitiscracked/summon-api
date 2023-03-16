@@ -160,16 +160,20 @@ export const getSearchResults = async (filters: Filter[]) => {
         "tags",
         tagFilters
       ) as Filter[];
+      console.log("link related tags: ", linkRelatedTags);
       const sessionRelatedTags = getRelatedFilters(
         results[1],
         "tags",
         tagFilters
       ) as Filter[];
+      console.log("session related tags: ", sessionRelatedTags);
 
       filterMetadata.relatedTags = linkRelatedTags
         .concat(sessionRelatedTags)
+        .filter(Boolean)
         .sort((a, b) => (a.count! > b.count! ? -1 : 1));
 
+      console.log("related tags: ", filterMetadata.relatedTags);
       multiSearchResult.filterMetadata = filterMetadata;
       result.data = multiSearchResult;
       result.successCode = 200;
@@ -262,17 +266,17 @@ function getSearchRequests(tags: string[], userId: string) {
       {
         collection: "links",
         q: "*",
-        query_by: "tag",
-        filter_by: `tag:[${tags.join(",")}]&&userId:=${userId}`,
-        group_by: "tag",
+        query_by: "tags",
+        filter_by: `tags:[${tags.join(",")}]&&userId:=${userId}`,
+        group_by: "tags",
         group_limit: 5,
       },
       {
         collection: "sessions",
         q: "*",
-        query_by: "tag",
-        filter_by: `tag:[${tags.join(",")}]&&userId:=${userId}`,
-        group_by: "tag",
+        query_by: "tags",
+        filter_by: `tags:[${tags.join(",")}]&&userId:=${userId}`,
+        group_by: "tags",
         group_limit: 5,
       },
     ],

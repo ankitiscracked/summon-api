@@ -45,7 +45,7 @@ router.get(
 router.get(
   "/sessions",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getRecentSessions(10);
+    const result = await getRecentSessions(10, req.body.userId);
     sendResponse(result, res);
   })
 );
@@ -53,7 +53,7 @@ router.get(
 router.get(
   "/topics",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getRecentTopics(10);
+    const result = await getRecentTopics(10, req.body.userId);
     sendResponse(result, res);
   })
 );
@@ -61,7 +61,7 @@ router.get(
 router.get(
   "/tags",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getRecentTags(10);
+    const result = await getRecentTags(10, req.body.userId);
     sendResponse(result, res);
   })
 );

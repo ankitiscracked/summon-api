@@ -4,7 +4,10 @@ import { getAllTagsGroupedByAlphabets, getObjects } from "../database/database";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
-import { TAGS_BY_ALPHABETS_COLLECTION } from "../utils/constants";
+import {
+  TAGS_BY_ALPHABETS_COLLECTION,
+  TAG_COLLECTION,
+} from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { populateError } from "../utils/routerUtils";
 import { getDocumentsForTags } from "./searchService";
@@ -94,7 +97,7 @@ export const indexTag = async (tagId: string, tag: Tag) => {
   }
 };
 
-export const getAllTags = async (query?: string, userId: string) => {
+export const getAllTags = async (userId: string, query?: string) => {
   const result = <QueryResult>{};
   const q = query ?? "*";
 
@@ -126,9 +129,9 @@ export const getTopTags = async (userId: string) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
-      .collection("tags")
+      .collection(TAG_COLLECTION)
       .where("userId", "==", userId)
-      .orderBy("itemsCount", "desc")
+      .orderBy("createdOn", "desc")
       .limit(5)
       .get();
     if (snapshot.empty) {
@@ -138,6 +141,7 @@ export const getTopTags = async (userId: string) => {
       result.successCode = 200;
     }
   } catch (error) {
+    console.log(error);
     logger.error("Error occured while fetching top tags");
     result.errorCode = 500;
   }

@@ -10,7 +10,6 @@ export const authMiddleware = (
 
 
 
-
     res.status(403).send("Unauthorized access");
   }
 

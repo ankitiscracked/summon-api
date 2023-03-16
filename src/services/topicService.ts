@@ -108,7 +108,7 @@ export const indexTopic = async (topicId: string, topic: Topic) => {
   }
 };
 
-export const getAllTopics = async (query?: string, userId: string) => {
+export const getAllTopics = async (userId: string, query?: string) => {
   const result = <QueryResult>{};
   const q = query ?? "*";
 
@@ -140,9 +140,9 @@ export const getTopTopics = async (userId: string) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
-      .collection("topics")
+      .collection(TOPIC_COLLECTION)
       .where("userId", "==", userId)
-      .orderBy("itemsCount", "desc")
+      .orderBy("createdOn", "desc")
       .limit(5)
       .get();
     if (snapshot.empty) {

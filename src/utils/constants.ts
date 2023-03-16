@@ -10,6 +10,7 @@ export const TAG_COLLECTION = "tags";
 export const INBOX_COLLECTION = "inbox";
 export const TOPICS_BY_ALPHABETS_COLLECTION = "topicsByAlphabets";
 export const TAGS_BY_ALPHABETS_COLLECTION = "tagsByAlphabets";
+export const PIN_COLLECTION = "pins";
 
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";
