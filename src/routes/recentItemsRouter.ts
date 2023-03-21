@@ -21,10 +21,10 @@ router.get(
         await getRecentTags(10, userId),
       ]).then((result) => {
         const recentObjects = {
-          recentLinks: result[0],
-          recentSessions: result[1],
-          recentTopics: result[2],
-          recentTags: result[3],
+          links: result[0],
+          sessions: result[1],
+          topics: result[2],
+          tags: result[3],
         };
         res.status(200).json(recentObjects);
       });

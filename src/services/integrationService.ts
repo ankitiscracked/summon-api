@@ -27,6 +27,7 @@ export const getDataSource = async (serviceName: string) => {
       .get();
 
     if (!snapshot.empty) {
+      result.successCode = 200;
       result.data = snapshot.docs[0].data();
     }
   } catch (error) {

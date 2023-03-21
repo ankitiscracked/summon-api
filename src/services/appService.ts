@@ -77,7 +77,9 @@ export const getInboxItems = async (
 
     const items = await Promise.all(itemPromises);
     result.data = snapshots.docs.map((doc, index) =>
-      Object.assign({}, doc.data(), { item: items[index].data() })
+      Object.assign({}, { id: doc.id }, doc.data(), {
+        item: Object.assign({ id: items[index].id }, items[index].data()),
+      })
     );
   } catch (error) {
     logger.error("Error occured while fetching inbox objects");
@@ -120,12 +122,13 @@ export const getPins = async (
     const itemsSnapshots = await Promise.all(itemsPromises);
 
     result.data = snapshot.docs.map((doc, index) =>
-      Object.assign(
-        {},
-        doc.data(),
-        { item: itemsSnapshots[index].data() },
-        { id: doc.id }
-      )
+      Object.assign({}, { id: doc.id }, doc.data(), {
+        item: Object.assign(
+          {},
+          { id: itemsSnapshots[index].id },
+          itemsSnapshots[index].data()
+        ),
+      })
     );
   } catch (error) {
     console.log(error);

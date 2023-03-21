@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "npx tsc",
+    "build": "npx -p typescript tsc",
     "start": "node dist/src/server.js",
     "dev": "concurrently \"echo 'ankit' | sudo -S /usr/bin/./typesense-server --config=/etc/typesense/typesense-server.ini > /dev/null\" \"npx tsc --watch\" \"nodemon -q dist/src/server.js\""
   },
@@ -50,6 +50,6 @@
     "@types/node": "^18.11.15",
     "concurrently": "^7.6.0",
     "nodemon": "^2.0.20",
-    "typescript": "^4.9.4"
+    "typescript": "^4.9.5"
   }
 }

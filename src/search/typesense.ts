@@ -14,9 +14,9 @@ export const getTypesenseClient = () => {
     client = new Typesense.Client({
       nodes: [
         {
-          host: "localhost",
-          port: 8108,
-          protocol: "http",
+          host: process.env.TYPESENSE_HOST as string,
+          port: process.env.TYPESENSE_PORT as unknown as number,
+          protocol: process.env.TYPESENSE_PROTOCOL as string,
         },
       ],
       apiKey: "gbQpA7SRlW0a4fzDn5Pl2lch7haTiN0M9aWXouX0mimauDfU",
