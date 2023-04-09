@@ -137,7 +137,9 @@ export const getTopTags = async (userId: string) => {
     if (snapshot.empty) {
       result.data = [];
     } else {
-      result.data = snapshot.docs.map((doc) => doc.data().title);
+      result.data = snapshot.docs.map((doc) =>
+        Object.assign({}, { id: doc.id }, doc.data())
+      );
       result.successCode = 200;
     }
   } catch (error) {

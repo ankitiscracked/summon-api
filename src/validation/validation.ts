@@ -1,5 +1,5 @@
 import { Response } from "express";
-import { z, ZodError, ZodTypeAny } from "zod";
+import { string, z, ZodError, ZodTypeAny } from "zod";
 import { LINK, SESSION } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
@@ -81,6 +81,11 @@ export const PinSchema = z.object({
 export const GetPinSchema = z.object({
   itemType: ItemTypeSchema,
   count: CountSchema(50),
+});
+
+export const UserPreferenceSchema = z.object({
+  userId: z.string(),
+  preference: z.record(z.string().min(3), z.any()),
 });
 
 export const validateRequest = async (

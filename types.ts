@@ -3,6 +3,7 @@ import {
   LinkSchema,
   SessionSchema,
   TabGroupSchema,
+  UserPreferenceSchema,
 } from "./src/validation/validation";
 
 export type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC";
@@ -242,3 +243,5 @@ export const fieldNameFilterTypeMap: Record<string, FilterType> = {
   "metadata.publisher": "Publisher",
   "metadata.author": "Author",
 };
+
+export type UserPreferencePayload = z.infer<typeof UserPreferenceSchema>;
