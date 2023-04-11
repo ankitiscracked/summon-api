@@ -9,6 +9,12 @@ import {
 export type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC";
 export type FilterType = "Tag" | "Topic" | "Publisher" | "Author";
 
+export type ColoredTag = {
+  name: string;
+  bgColor: string;
+  fgColor: string;
+};
+
 export interface LinkPayload extends z.infer<typeof LinkSchema> {
   userId: string;
 }
@@ -29,7 +35,7 @@ export interface LinkMetadata {
   lang?: string;
 }
 
-export interface Link extends z.infer<typeof LinkSchema> {
+export type Link = Omit<z.infer<typeof LinkSchema>, "topic" | "tags"> & {
   id?: string;
   openCount: number;
   sharedCount?: number;
@@ -38,7 +44,9 @@ export interface Link extends z.infer<typeof LinkSchema> {
   itemType: ItemType;
   metadata?: LinkMetadata;
   userId: string;
-}
+  topic?: ColoredTag;
+  tags?: ColoredTag[];
+};
 
 export interface Topic {
   topicId?: string;
@@ -48,6 +56,8 @@ export interface Topic {
   itemType: ItemType;
   itemsCount: number;
   userId: string;
+  bgColor: string;
+  fgColor: string;
 }
 
 export interface Tag {
@@ -58,16 +68,19 @@ export interface Tag {
   itemType: ItemType;
   itemsCount: number;
   userId: string;
+  bgColor: string;
+  fgColor: string;
 }
 
-export interface Session extends z.infer<typeof SessionSchema> {
+export type Session = Omit<z.infer<typeof SessionSchema>, "tags"> & {
   id?: string;
   createdOn: number;
   lastOpenedOn: number;
   openCount: number;
   itemType: ItemType;
   userId: string;
-}
+  tags?: ColoredTag[];
+};
 
 export interface Project {
   projectId: string;

@@ -29,3 +29,5 @@ router.post(
     sendResponse(result, res);
   })
 );
+
+export default router;

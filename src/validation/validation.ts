@@ -85,7 +85,10 @@ export const GetPinSchema = z.object({
 
 export const UserPreferenceSchema = z.object({
   userId: z.string(),
-  preference: z.record(z.string().min(3), z.any()),
+  name: z.string().min(2, {
+    message: "User prefereence name can't be less than 2 characters.",
+  }),
+  value: z.any(),
 });
 
 export const validateRequest = async (

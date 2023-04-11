@@ -4,6 +4,7 @@ import {
   ResourceCreateListeners,
   Tag,
   Topic,
+  ColoredTag,
 } from "../../types";
 import { db } from "../database/firebase";
 import { getTypesenseClient } from "../search/typesense";
@@ -54,12 +55,14 @@ const createAndIndexTopic = async (link: Link) => {
     }
 
     const result = await saveTopic({
-      title: link.topic,
+      title: link.topic.name,
       createdOn: Timestamp.now().toMillis(),
       lastOpenedOn: Timestamp.now().toMillis(),
       itemType: TOPIC,
       itemsCount: 1,
       userId: link.userId,
+      bgColor: link.topic.bgColor,
+      fgColor: link.topic.fgColor,
     });
 
     if (result.data) {
@@ -95,7 +98,7 @@ export const resourceEventListeners: ResourceCreateListeners = {
   sessionSaved: [indexSession, createAndIndexTags],
 };
 
-async function performTagOperations(tag: string, userId: string) {
+async function performTagOperations(tag: ColoredTag, userId: string) {
   const snapshot = await db
     .collection(TAG_COLLECTION)
     .where("userId", "==", userId)
@@ -110,12 +113,14 @@ async function performTagOperations(tag: string, userId: string) {
   }
 
   const result = await saveTag({
-    title: tag,
+    title: tag.name,
     createdOn: Timestamp.now().toMillis(),
     lastOpenedOn: Timestamp.now().toMillis(),
     itemType: TAG,
     itemsCount: 1,
     userId: userId,
+    bgColor: tag.bgColor,
+    fgColor: tag.fgColor,
   });
 
   if (result.data) {

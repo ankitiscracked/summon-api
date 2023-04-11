@@ -4,7 +4,7 @@ import { QueryResult, Session, SessionPaylaod } from "../../types";
 import { getObjects, saveSession } from "../database/database";
 import { db } from "../database/firebase";
 import { sessionsEmitter } from "../events/events";
-import { SESSION, SESSION_SAVED_EVENT } from "../utils/constants";
+import { getTagColors, SESSION, SESSION_SAVED_EVENT } from "../utils/constants";
 
 const getSession = (payload: SessionPaylaod) => {
   const session: Session = {
@@ -15,7 +15,16 @@ const getSession = (payload: SessionPaylaod) => {
     itemType: SESSION,
     userId: payload.userId,
   };
-  if (payload.tags) session.tags = payload.tags;
+  if (payload.tags) {
+    session.tags = payload.tags.map((tag) => {
+      const colors = getTagColors();
+      return {
+        name: tag,
+        bgColor: colors.bg,
+        fgColor: colors.fg,
+      };
+    });
+  }
   if (payload.tabGroups) {
     session.tabGroups = payload.tabGroups;
   }

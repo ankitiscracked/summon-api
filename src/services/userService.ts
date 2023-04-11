@@ -1,4 +1,3 @@
-import { devNull } from "os";
 import { QueryResult, UserPreferencePayload } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
@@ -13,7 +12,7 @@ export const getUserPreferences = async (userId: string) => {
       .collection(USER_PREFRENCE_COLLECTION)
       .doc(userId)
       .get();
-    result.data = snapshot.data;
+    result.data = snapshot.data();
     result.successCode = 200;
   } catch (error) {
     logger.error(
@@ -37,9 +36,11 @@ export const saveUserPreference = async (preference: UserPreferencePayload) => {
     if (snapshot.exists) {
       await userPreferenceRef
         .doc(preference.userId)
-        .update(preference.preference);
+        .update({ [preference.name]: preference.value });
     } else {
-      await userPreferenceRef.doc(preference.userId).set(preference);
+      await userPreferenceRef
+        .doc(preference.userId)
+        .set({ [preference.name]: preference.value });
     }
     result.successCode = 200;
   } catch (error) {

@@ -49,7 +49,7 @@ app.use("/projects", projectRouter);
 app.use("/recent", recentItemsRouter);
 app.use("/integrations", integrationRouter);
 app.use("/search", searchRouter);
-app.use("/user", slackAppRouter);
+app.use("/user", userRouter);
 app.use("/slack/events", slackAppRouter);
 
 let hostname = "127.0.0.1";

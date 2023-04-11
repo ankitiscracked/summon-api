@@ -1,11 +1,16 @@
 import dayjs from "dayjs";
-import { Link, LinkBundle, LinkPayload, QueryResult } from "../../types";
+import { Link, LinkBundle, LinkPayload, QueryResult, Tag } from "../../types";
 import { getObjects, saveLink, saveLinkBundle } from "../database/database";
 import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
 import { Timestamp } from "firebase-admin/firestore";
-import { LINK, LINK_COLLECTION, LINK_SAVED_EVENT } from "../utils/constants";
+import {
+  getTagColors,
+  LINK,
+  LINK_COLLECTION,
+  LINK_SAVED_EVENT,
+} from "../utils/constants";
 
 const getLink = (payload: LinkPayload) => {
   const link: Link = {
@@ -18,8 +23,27 @@ const getLink = (payload: LinkPayload) => {
     userId: payload.userId,
   };
 
-  if (payload.topic) link.topic = payload.topic;
-  if (payload.tags) link.tags = payload.tags;
+  if (payload.topic) {
+    const colors = getTagColors();
+
+    link.topic = {
+      name: payload.topic,
+      bgColor: colors.bg,
+      fgColor: colors.fg,
+    };
+  }
+
+  if (payload.tags) {
+    link.tags = payload.tags.map((tag) => {
+      const colors = getTagColors();
+
+      return {
+        name: tag,
+        bgColor: colors.bg,
+        fgColor: colors.fg,
+      };
+    });
+  }
 
   return link;
 };
