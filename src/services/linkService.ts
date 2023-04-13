@@ -11,6 +11,8 @@ import {
   LINK_COLLECTION,
   LINK_SAVED_EVENT,
 } from "../utils/constants";
+import { fetchLinkMetadata } from "./metadataService";
+import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 const getLink = (payload: LinkPayload) => {
   const link: Link = {
@@ -189,6 +191,21 @@ export const getLinkBundle = async (
     logger.error("Error occured while fetching link bundles. ", error);
     result.errorMessage =
       "Link bundles could not be fetched due to an internal server error. Please contact customer support.";
+  }
+
+  return result;
+};
+
+export const getLinkMetadata = async (url: string) => {
+  const result = <QueryResult>{};
+
+  try {
+    const metadata = await fetchLinkMetadata(url);
+    result.data = metadata;
+    result.successCode = 200;
+  } catch (error) {
+    logger.error("Error occured while fetching link bundles. ", error);
+    result.errorMessage = INTERNAL_SERVER_ERROR;
   }
 
   return result;

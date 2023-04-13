@@ -7,6 +7,7 @@ import { getTypesenseClient } from "../search/typesense";
 import { LINK_COLLECTION } from "../utils/constants";
 
 const scraper = require("metascraper")([
+  require("metascraper-title")(),
   require("metascraper-author")(),
   require("metascraper-date")(),
   require("metascraper-description")(),
@@ -54,4 +55,11 @@ export const updateAndIndexLinkMetadata = async (link: Link) => {
       );
     }
   }
+};
+
+export const fetchLinkMetadata = async (url: string) => {
+  const response = await axios.get(url);
+  const html = response.data;
+  const metadata: LinkMetadata = await scraper({ url: url, html: html });
+  return metadata;
 };

@@ -2,6 +2,7 @@ import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { getPins } from "../services/appService";
 import {
+  getLinkMetadata,
   getTimeGroupedLinks,
   saveStandaloneLink,
 } from "../services/linkService";
@@ -11,6 +12,7 @@ import { sendResponse } from "../utils/routerUtils";
 import {
   GetSchema,
   LinkSchema,
+  UrlSchema,
   validateRequest,
 } from "../validation/validation";
 const router: Router = express.Router();
@@ -50,4 +52,12 @@ router.post(
   })
 );
 
+router.get(
+  "/metadata",
+  asyncHandler(async (req: Request, res: Response) => {
+    validateRequest(UrlSchema, req.query, res);
+    const result = await getLinkMetadata(req.query.url as string);
+    sendResponse(result, res);
+  })
+);
 export default router;

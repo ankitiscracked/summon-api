@@ -36,6 +36,10 @@ export const GetSchema = z.object({
   offset: OffsetSchema(0),
 });
 
+export const UrlSchema = z.object({
+  url: z.string().url({ message: "Provided string is not a valid URL" }),
+});
+
 export const LinkSchema = z.object({
   title: z.string(),
   url: z.string(),
@@ -89,6 +93,40 @@ export const UserPreferenceSchema = z.object({
     message: "User prefereence name can't be less than 2 characters.",
   }),
   value: z.any(),
+});
+
+export const ActionTypeSchema = z.enum([
+  "OPENED",
+  "UPDATED",
+  "DELETED",
+  "INBOXED",
+  "PINNED",
+]);
+
+export const AppComponentSchema = z.enum([
+  "COMMAD_BAR",
+  "ADVANCED_SEARCH",
+  "RECENTS_TAB",
+  "INBOX_TAB",
+  "LINKS_TAB",
+]);
+
+export const ItemActionSchema = z.object({
+  itemId: z.string(),
+  itemType: ItemTypeSchema,
+  actionType: ActionTypeSchema,
+  appComponent: AppComponentSchema,
+  userId: z.string(),
+});
+
+export const TimeRangeSchema = z.enum(["DAY", "WEEK", "MONTH", "YEAR"]);
+
+export const ItemActionsQuerySchema = z.object({
+  itemType: ItemTypeSchema,
+  actionType: ActionTypeSchema,
+  appComponent: AppComponentSchema.optional(),
+  timeRange: TimeRangeSchema,
+  userId: z.string(),
 });
 
 export const validateRequest = async (

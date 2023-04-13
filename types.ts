@@ -1,8 +1,13 @@
 import { z } from "zod";
 import {
+  ActionTypeSchema,
+  AppComponentSchema,
+  ItemActionSchema,
+  ItemActionsQuerySchema,
   LinkSchema,
   SessionSchema,
   TabGroupSchema,
+  TimeRangeSchema,
   UserPreferenceSchema,
 } from "./src/validation/validation";
 
@@ -33,6 +38,7 @@ export interface LinkMetadata {
   video?: string;
   audio?: string;
   lang?: string;
+  title?: string;
 }
 
 export type Link = Omit<z.infer<typeof LinkSchema>, "topic" | "tags"> & {
@@ -258,3 +264,13 @@ export const fieldNameFilterTypeMap: Record<string, FilterType> = {
 };
 
 export type UserPreferencePayload = z.infer<typeof UserPreferenceSchema>;
+
+export type ItemAction = z.infer<typeof ItemActionSchema>;
+
+export type ActionType = z.infer<typeof ActionTypeSchema>;
+
+export type AppComponent = z.infer<typeof AppComponentSchema>;
+
+export type TimeRange = z.infer<typeof TimeRangeSchema>;
+
+export type ItemActionsQuery = z.infer<typeof ItemActionsQuerySchema>;
