@@ -1,7 +1,7 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { ItemAction, ItemActionsQuery } from "../../types";
-import { recordItemAction } from "../services/analyticsService";
+import { getItemActions, recordItemAction } from "../services/analyticsService";
 import { sendResponse } from "../utils/routerUtils";
 import {
   ItemActionSchema,

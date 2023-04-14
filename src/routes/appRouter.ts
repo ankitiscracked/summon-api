@@ -4,16 +4,19 @@ import { Timestamp } from "firebase-admin/firestore";
 import {
   DeletePinItem,
   InboxItem,
+  InboxPayload,
   ItemType,
   LinkBundle,
   PinItem,
 } from "../../types";
 import {
+  addItemsToInbox,
   addToInbox,
   getInboxItems,
   getPins,
   pinItem,
   removeFromInbox,
+  removeItemsFromInbox,
   unPinItem,
 } from "../services/appService";
 import {
@@ -34,6 +37,8 @@ import {
 import { LINK } from "../utils/constants";
 import { sendResponse } from "../utils/routerUtils";
 import {
+  BulkInboxItemIdsSchema,
+  BulkInboxSchema,
   GetSchema,
   InboxSchema,
   PinSchema,
@@ -50,6 +55,20 @@ router.post(
     const inboxObject = req.body as InboxItem;
     inboxObject.addedOn = Timestamp.now().toMillis();
     const result = await addToInbox(inboxObject);
+    sendResponse(result, res);
+  })
+);
+
+router.post(
+  "/inbox/bulk",
+  asyncHandler(async (req: Request, res: Response) => {
+    await validateRequest(BulkInboxSchema, req.body, res);
+    const payload = req.body.items as InboxPayload[];
+    const items = payload.map((p) => ({
+      ...p,
+      addedOn: Timestamp.now().toMillis(),
+    }));
+    const result = await addItemsToInbox(items, req.body.userId);
     sendResponse(result, res);
   })
 );
@@ -74,8 +93,18 @@ router.delete(
   "/inbox",
   asyncHandler(async (req: Request, res: Response) => {
     await validateRequest(StringLengthSchema(25), req.query.itemId, res);
-    const itemId = req.query.itemId as any;
+    const itemId = req.query.itemId as string;
     const result = await removeFromInbox(itemId);
+    sendResponse(result, res);
+  })
+);
+
+router.delete(
+  "/inbox/bulk",
+  asyncHandler(async (req: Request, res: Response) => {
+    // await validateRequest(BulkInboxItemIdsSchema, req.body.itemIds, res);
+    console.log("item ids in router: ", req.body.itemIds);
+    const result = await removeItemsFromInbox(req.body.itemIds as string[]);
     sendResponse(result, res);
   })
 );

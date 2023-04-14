@@ -7,6 +7,7 @@ import { sessionsEmitter } from "../events/events";
 import { getTagColors, SESSION, SESSION_SAVED_EVENT } from "../utils/constants";
 
 const getSession = (payload: SessionPaylaod) => {
+  const sessionColors = getTagColors();
   const session: Session = {
     title: payload.title,
     createdOn: Timestamp.now().toMillis(),
@@ -14,6 +15,8 @@ const getSession = (payload: SessionPaylaod) => {
     openCount: 0,
     itemType: SESSION,
     userId: payload.userId,
+    bgColor: sessionColors.bg,
+    fgColor: sessionColors.fg,
   };
   if (payload.tags) {
     session.tags = payload.tags.map((tag) => {

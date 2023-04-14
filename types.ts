@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   ActionTypeSchema,
   AppComponentSchema,
+  InboxSchema,
   ItemActionSchema,
   ItemActionsQuerySchema,
   LinkSchema,
@@ -86,6 +87,8 @@ export type Session = Omit<z.infer<typeof SessionSchema>, "tags"> & {
   itemType: ItemType;
   userId: string;
   tags?: ColoredTag[];
+  bgColor: string;
+  fgColor: string;
 };
 
 export interface Project {
@@ -172,14 +175,12 @@ export interface FetchParams {
   userId: string;
 }
 
-export interface InboxItem {
-  itemId: string;
+export type InboxPayload = z.infer<typeof InboxSchema>;
+
+export interface InboxItem extends z.infer<typeof InboxSchema> {
   addedOn: number;
-  itemType: ItemType;
   remindOn?: number;
-  unread: boolean;
   item?: Link | Session;
-  userId: string;
 }
 
 export interface PinItem {

@@ -1,5 +1,11 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { DeletePinItem, InboxItem, PinItem, QueryResult } from "../../types";
+import {
+  DeletePinItem,
+  InboxItem,
+  ItemType,
+  PinItem,
+  QueryResult,
+} from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
 import {
@@ -9,6 +15,7 @@ import {
   PIN_COLLECTION,
   SESSION_COLLECTION,
 } from "../utils/constants";
+import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 export const addToInbox = async (item: InboxItem) => {
   let result = <QueryResult>{};
@@ -30,6 +37,26 @@ export const addToInbox = async (item: InboxItem) => {
   return result;
 };
 
+export const addItemsToInbox = async (items: InboxItem[], userId: string) => {
+  let result = <QueryResult>{};
+  try {
+    const batch = db.batch();
+
+    items.forEach((item) => {
+      const docRef = db.collection(INBOX_COLLECTION).doc();
+      batch.set(docRef, { ...item, userId: userId });
+    });
+
+    await batch.commit();
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(error, "Error occured while adding items to the inbox", items);
+    result.errorMessage = INTERNAL_SERVER_ERROR;
+    result.errorCode = 500;
+  }
+  return result;
+};
+
 export const removeFromInbox = async (itemId: string) => {
   let result = <QueryResult>{};
   try {
@@ -42,6 +69,31 @@ export const removeFromInbox = async (itemId: string) => {
     );
     result.errorMessage =
       "Inbox object could not be saved due to an internal server error. Please contact customer support.";
+    result.errorCode = 500;
+  }
+  return result;
+};
+
+export const removeItemsFromInbox = async (itemIds: string[]) => {
+  console.log("item ids: ", itemIds);
+  let result = <QueryResult>{};
+  try {
+    const batch = db.batch();
+
+    itemIds.forEach((id) => {
+      const docRef = db.collection(INBOX_COLLECTION).doc(id);
+      batch.delete(docRef);
+    });
+
+    await batch.commit();
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(
+      error,
+      "Error occured while deleting inbox object from the inbox",
+      itemIds
+    );
+    result.errorMessage = INTERNAL_SERVER_ERROR;
     result.errorCode = 500;
   }
   return result;
@@ -197,4 +249,49 @@ export const unPinItem = async (item: DeletePinItem) => {
     result.errorCode = 500;
   }
   return result;
+};
+
+export const deleteItems = async (
+  items: Array<{ id: string; type: ItemType }>
+) => {
+  let result = <QueryResult>{};
+  try {
+    const batch = db.batch();
+
+    items.forEach((item) => {
+      const collection =
+        item.type == LINK ? LINK_COLLECTION : SESSION_COLLECTION;
+      const docRef = db.collection(collection).doc(item.id);
+      batch.delete(docRef);
+    });
+
+    addRelatedBatchItemsForDelete(batch, INBOX_COLLECTION, items);
+    addRelatedBatchItemsForDelete(batch, PIN_COLLECTION, items);
+
+    batch.commit();
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(error, "Error occured while deleting items", items);
+    result.errorMessage = INTERNAL_SERVER_ERROR;
+    result.errorCode = 500;
+  }
+  return result;
+};
+
+const addRelatedBatchItemsForDelete = (
+  batch: FirebaseFirestore.WriteBatch,
+  collection: string,
+  items: Array<{ id: string; type: ItemType }>
+) => {
+  const snapshots = items.map((item) =>
+    db.collection(collection).where("itemId", "==", item.id).get()
+  );
+
+  Promise.all(snapshots).then((snapshots) => {
+    snapshots.forEach((snapshot) => {
+      if (!snapshot.empty) {
+        batch.delete(snapshot.docs[0].ref);
+      }
+    });
+  });
 };
