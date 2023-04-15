@@ -266,7 +266,9 @@ export const fieldNameFilterTypeMap: Record<string, FilterType> = {
 
 export type UserPreferencePayload = z.infer<typeof UserPreferenceSchema>;
 
-export type ItemAction = z.infer<typeof ItemActionSchema>;
+export interface ItemAction extends z.infer<typeof ItemActionSchema> {
+  createdOn: number;
+}
 
 export type ActionType = z.infer<typeof ActionTypeSchema>;
 

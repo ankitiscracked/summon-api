@@ -1,9 +1,11 @@
 import { Response } from "express";
 import { string, z, ZodError, ZodTypeAny } from "zod";
-import { LINK, SESSION } from "../utils/constants";
+import { LINK, SESSION, TAG, TOPIC } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
-const ItemTypeSchema = z.enum([LINK, SESSION]).refine(async (val) => ({}));
+const ItemTypeSchema = z
+  .enum([LINK, SESSION, TAG, TOPIC])
+  .refine(async (val) => ({}));
 const CountSchema = (count: number) =>
   z.string().refine(
     async (val) => parseInt(val) <= count,
@@ -136,8 +138,8 @@ export const ItemActionsQuerySchema = z.object({
   itemType: ItemTypeSchema,
   actionType: ActionTypeSchema,
   appComponent: AppComponentSchema.optional(),
-  timeRange: TimeRangeSchema,
-  userId: z.string(),
+  timeRange: TimeRangeSchema.optional(),
+  timeRanges: z.array(TimeRangeSchema).optional(),
 });
 
 export const validateRequest = async (
