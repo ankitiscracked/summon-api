@@ -9,6 +9,8 @@ import {
   SessionSchema,
   TabGroupSchema,
   TimeRangeSchema,
+  UpdateLinkSchema,
+  UpdateSessionSchema,
   UserPreferenceSchema,
 } from "./src/validation/validation";
 
@@ -22,6 +24,15 @@ export type ColoredTag = {
 };
 
 export interface LinkPayload extends z.infer<typeof LinkSchema> {
+  userId: string;
+}
+
+export interface UpdateLinkPayload extends z.infer<typeof UpdateLinkSchema> {
+  userId: string;
+}
+
+export interface UpdateSessionPayload
+  extends z.infer<typeof UpdateSessionSchema> {
   userId: string;
 }
 
@@ -47,6 +58,7 @@ export type Link = Omit<z.infer<typeof LinkSchema>, "topic" | "tags"> & {
   openCount: number;
   sharedCount?: number;
   createdOn: number;
+  updatedOn?: number;
   lastOpenedOn: number;
   itemType: ItemType;
   metadata?: LinkMetadata;

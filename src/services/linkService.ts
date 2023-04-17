@@ -1,18 +1,24 @@
 import dayjs from "dayjs";
-import { Link, LinkBundle, LinkPayload, QueryResult, Tag } from "../../types";
+import { Timestamp } from "firebase-admin/firestore";
+import {
+  Link,
+  LinkBundle,
+  LinkPayload,
+  QueryResult,
+  UpdateLinkPayload,
+} from "../../types";
 import { getObjects, saveLink, saveLinkBundle } from "../database/database";
 import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
-import { Timestamp } from "firebase-admin/firestore";
 import {
   getTagColors,
   LINK,
   LINK_COLLECTION,
   LINK_SAVED_EVENT,
 } from "../utils/constants";
-import { fetchLinkMetadata } from "./metadataService";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { fetchLinkMetadata } from "./metadataService";
 
 const getLink = (payload: LinkPayload) => {
   const link: Link = {
@@ -23,6 +29,37 @@ const getLink = (payload: LinkPayload) => {
     openCount: 0,
     itemType: LINK,
     userId: payload.userId,
+  };
+
+  if (payload.topic) {
+    const colors = getTagColors();
+
+    link.topic = {
+      name: payload.topic,
+      bgColor: colors.bg,
+      fgColor: colors.fg,
+    };
+  }
+
+  if (payload.tags) {
+    link.tags = payload.tags.map((tag) => {
+      const colors = getTagColors();
+
+      return {
+        name: tag,
+        bgColor: colors.bg,
+        fgColor: colors.fg,
+      };
+    });
+  }
+
+  return link;
+};
+
+const getPartialLink = (payload: UpdateLinkPayload) => {
+  const link: Partial<Link> = {
+    title: payload.title,
+    updatedOn: Timestamp.now().toMillis(),
   };
 
   if (payload.topic) {
@@ -149,6 +186,21 @@ export const saveStandaloneLink = async (payload: LinkPayload) => {
   if (!result.errorCode) {
     linksEmitter.emit(LINK_SAVED_EVENT, result.data);
   }
+  return result;
+};
+
+export const updateStandaloneLink = async (payload: UpdateLinkPayload) => {
+  const result = <QueryResult>{};
+  try {
+    const link = getPartialLink(payload);
+    await db.collection(LINK_COLLECTION).doc(payload.id).update(link);
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(error, "Error occured while updating link", payload);
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
+  }
+
   return result;
 };
 

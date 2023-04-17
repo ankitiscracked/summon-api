@@ -4,6 +4,7 @@ import { getPins } from "../services/appService";
 import {
   createSession,
   getTimeGroupedSessions,
+  updateSession,
 } from "../services/sessionService";
 import { SESSION } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
@@ -11,6 +12,7 @@ import { sendResponse } from "../utils/routerUtils";
 import {
   GetSchema,
   SessionSchema,
+  UpdateSessionSchema,
   validateRequest,
 } from "../validation/validation";
 
@@ -46,6 +48,17 @@ router.post(
     validateRequest(SessionSchema, req.body, res);
     const payload = req.body;
     const result = await createSession(payload);
+
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/",
+  asyncHandler(async (req: Request, res: Response) => {
+    validateRequest(UpdateSessionSchema, req.body, res);
+    const payload = req.body;
+    const result = await updateSession(payload);
 
     sendResponse(result, res);
   })

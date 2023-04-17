@@ -1,10 +1,23 @@
 import dayjs from "dayjs";
 import { Timestamp } from "firebase-admin/firestore";
-import { QueryResult, Session, SessionPaylaod } from "../../types";
+import {
+  QueryResult,
+  Session,
+  SessionPaylaod,
+  UpdateLinkPayload,
+  UpdateSessionPayload,
+} from "../../types";
 import { getObjects, saveSession } from "../database/database";
 import { db } from "../database/firebase";
 import { sessionsEmitter } from "../events/events";
-import { getTagColors, SESSION, SESSION_SAVED_EVENT } from "../utils/constants";
+import { logger } from "../logger";
+import {
+  getTagColors,
+  SESSION,
+  SESSION_COLLECTION,
+  SESSION_SAVED_EVENT,
+} from "../utils/constants";
+import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 const getSession = (payload: SessionPaylaod) => {
   const sessionColors = getTagColors();
@@ -117,6 +130,34 @@ export const createSession = async (payload: SessionPaylaod) => {
 
   if (!result.errorCode) {
     sessionsEmitter.emit(SESSION_SAVED_EVENT, result.data);
+  }
+
+  return result;
+};
+
+export const updateSession = async (payload: UpdateSessionPayload) => {
+  const result = <QueryResult>{};
+  try {
+    const session: Partial<Session> = {
+      title: payload.title,
+    };
+    if (payload.tags) {
+      session.tags = payload.tags.map((tag) => {
+        const colors = getTagColors();
+
+        return {
+          name: tag,
+          bgColor: colors.bg,
+          fgColor: colors.fg,
+        };
+      });
+    }
+    await db.collection(SESSION_COLLECTION).doc(payload.id).update(session);
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(error, "Error occured while updating session", payload);
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
   }
 
   return result;

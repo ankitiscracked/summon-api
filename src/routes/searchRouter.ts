@@ -14,11 +14,11 @@ router.post("/", async (req: Request, res: Response) => {
   sendResponse(result, res);
 });
 
-router.post(
+router.get(
   "/commandbar",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(StringLengthSchema(50), req.body.query, res);
-    const searchString = req.body.query;
+    await validateRequest(StringLengthSchema(50), req.query.query, res);
+    const searchString = req.query.query as string;
     const result = await getFuzzySearchResults(searchString);
     sendResponse(result, res);
   })

@@ -50,6 +50,19 @@ export const LinkSchema = z.object({
   note: StringLengthSchema(200).optional(),
 });
 
+export const UpdateLinkSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  topic: StringLengthSchema(25).optional(),
+  tags: StringArrayLengthSchema(5).optional(),
+});
+
+export const UpdateSessionSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  tags: StringArrayLengthSchema(5).optional(),
+});
+
 export const TabGroupSchema = z.object({
   id: z.number(),
   title: StringLengthSchema(25),

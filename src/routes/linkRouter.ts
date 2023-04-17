@@ -5,6 +5,7 @@ import {
   getLinkMetadata,
   getTimeGroupedLinks,
   saveStandaloneLink,
+  updateStandaloneLink,
 } from "../services/linkService";
 import { LINK } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
@@ -12,6 +13,7 @@ import { sendResponse } from "../utils/routerUtils";
 import {
   GetSchema,
   LinkSchema,
+  UpdateLinkSchema,
   UrlSchema,
   validateRequest,
 } from "../validation/validation";
@@ -48,6 +50,16 @@ router.post(
     validateRequest(LinkSchema, req.body, res);
     const payload = req.body;
     const result = await saveStandaloneLink(payload);
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/",
+  asyncHandler(async (req: Request, res: Response) => {
+    validateRequest(UpdateLinkSchema, req.body, res);
+    const payload = req.body;
+    const result = await updateStandaloneLink(payload);
     sendResponse(result, res);
   })
 );

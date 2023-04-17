@@ -53,9 +53,6 @@ router.get(
     } else {
       result = await getItemActions(query, req.body.userId);
     }
-
-    console.log("result", result.data);
-
     sendResponse(result, res);
   })
 );
