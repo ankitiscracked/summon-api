@@ -1,6 +1,8 @@
 import dayjs from "dayjs";
-import { Timestamp } from "firebase-admin/firestore";
+import { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import {
+  CopiedLinkIds,
+  CopiedLinks,
   Link,
   LinkBundle,
   LinkPayload,
@@ -12,6 +14,7 @@ import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
 import {
+  COPIED_LINKS_COLLECTION,
   getTagColors,
   LINK,
   LINK_COLLECTION,
@@ -257,6 +260,61 @@ export const getLinkMetadata = async (url: string) => {
     result.successCode = 200;
   } catch (error) {
     logger.error("Error occured while fetching link bundles. ", error);
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
+  }
+
+  return result;
+};
+
+export const logLinksCopied = async (linkIds: string[], userId: string) => {
+  const result = <QueryResult>{};
+
+  try {
+    const copiedLinksLog = {
+      linkIds: linkIds,
+      createdOn: Timestamp.now().toMillis(),
+      userId: userId,
+    };
+    await db.collection(COPIED_LINKS_COLLECTION).add(copiedLinksLog);
+    result.successCode = 200;
+  } catch (error) {
+    console.log(error);
+    logger.error("Error occured while logging copied links. ", error);
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
+  }
+
+  return result;
+};
+
+export const getCopiedLinks = async (userId: string) => {
+  const result = <QueryResult>{};
+
+  try {
+    const snapshot = await db
+      .collection(COPIED_LINKS_COLLECTION)
+      .orderBy("createdOn", "desc")
+      .get();
+    const docs = snapshot.docs.map((doc) => doc.data() as CopiedLinkIds);
+
+    const linkPromises = docs.map((doc) =>
+      doc.linkIds.map((linkId) =>
+        db.collection(LINK_COLLECTION).doc(linkId).get()
+      )
+    );
+    // https://stackoverflow.com/questions/36094865/how-to-do-promise-all-for-array-of-array-of-promises
+    const linksArrArr = (await Promise.all(
+      linkPromises.map(Promise.all, Promise)
+    )) as Array<Array<DocumentSnapshot>>;
+    result.data = linksArrArr.map((linksArr, i) => ({
+      timestamp: docs[i].createdOn,
+      links: linksArr.map((snapshot) => snapshot.data()),
+    }));
+    result.successCode = 200;
+  } catch (error) {
+    logger.error("Error occured while getting the copied links. ", error);
+    result.errorCode = 500;
     result.errorMessage = INTERNAL_SERVER_ERROR;
   }
 

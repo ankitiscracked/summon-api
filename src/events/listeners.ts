@@ -70,7 +70,7 @@ const createAndIndexTopic = async (link: Link) => {
       const snapshot = await topicRef.get();
       const topic = snapshot.data() as Topic;
 
-      addTopicToAlphabetGroup(topicRef.id, topic.title as string, link.userId);
+      addTopicToAlphabetGroup({ topicId: topicRef.id, ...topic }, link.userId);
       indexTopic(topicRef.id, topic);
     }
   }
@@ -127,7 +127,7 @@ async function performTagOperations(tag: ColoredTag, userId: string) {
     const tagRef = result.data as DocumentReference;
     const snapshot = await tagRef.get();
     const tag = snapshot.data() as Tag;
-    addTagToAlphabetGroup(tagRef.id, tag.title as string, userId);
+    addTagToAlphabetGroup({ tagId: tagRef.id, ...tag }, userId);
     indexTag(tagRef.id, tag);
   }
 }

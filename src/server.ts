@@ -1,5 +1,6 @@
 import express, { Express } from "express";
 import { authMiddleware } from "./middlewares/authMiddleware";
+import analyticsRouter from "./routes/analyticsRouter";
 import appRouter from "./routes/appRouter";
 import integrationRouter from "./routes/integrationRouter";
 import linkRouter from "./routes/linkRouter";
@@ -9,10 +10,8 @@ import searchRouter from "./routes/searchRouter";
 import sessRouter from "./routes/sessRouter";
 import slackAppRouter from "./routes/slackAppRouter";
 import userRouter from "./routes/userRouter";
-import analyticsRouter from "./routes/analyticsRouter";
 import {
   createLinksCollection,
-  createProjectsCollection,
   createSessionsCollection,
   createTagsCollection,
   createTopicsCollection,
@@ -29,11 +28,13 @@ const app: Express = express();
 const port = 3001;
 
 const typesenseClient = getTypesenseClient();
-createLinksCollection(typesenseClient);
-createSessionsCollection(typesenseClient);
-createProjectsCollection(typesenseClient);
-createTopicsCollection(typesenseClient);
-createTagsCollection(typesenseClient);
+if (typesenseClient) {
+  console.log("typesense client created");
+  createLinksCollection(typesenseClient);
+  createSessionsCollection(typesenseClient);
+  createTopicsCollection(typesenseClient);
+  createTagsCollection(typesenseClient);
+}
 
 // register middlewares
 app.use(express.json());

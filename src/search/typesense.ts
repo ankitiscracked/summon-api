@@ -1,4 +1,5 @@
 import Typesense, { Client } from "typesense";
+import { logger } from "../logger";
 import {
   linkSchema,
   projectSchema,
@@ -11,17 +12,21 @@ let client: Client;
 
 export const getTypesenseClient = () => {
   if (!client) {
-    client = new Typesense.Client({
-      nodes: [
-        {
-          host: process.env.TYPESENSE_HOST as string,
-          port: process.env.TYPESENSE_PORT as unknown as number,
-          protocol: process.env.TYPESENSE_PROTOCOL as string,
-        },
-      ],
-      apiKey: "gbQpA7SRlW0a4fzDn5Pl2lch7haTiN0M9aWXouX0mimauDfU",
-      connectionTimeoutSeconds: 2,
-    });
+    try {
+      client = new Typesense.Client({
+        nodes: [
+          {
+            host: process.env.TYPESENSE_HOST as string,
+            port: process.env.TYPESENSE_PORT as unknown as number,
+            protocol: process.env.TYPESENSE_PROTOCOL as string,
+          },
+        ],
+        apiKey: "gbQpA7SRlW0a4fzDn5Pl2lch7haTiN0M9aWXouX0mimauDfU",
+        connectionTimeoutSeconds: 60,
+      });
+    } catch (err) {
+      logger.error(err, "Couldn't connect to the Typesense server.");
+    }
   }
 
   return client;
@@ -44,16 +49,6 @@ export const createSessionsCollection = async (client: Client) => {
     console.log("Creating the Sessions collection in Typesense");
     await client.collections().create(sessionSchema);
     console.log("Sessions collection created in Typesense");
-  }
-};
-
-export const createProjectsCollection = async (client: Client) => {
-  try {
-    await client.collections("projects").retrieve();
-  } catch (err) {
-    console.log("Creating the Projects collection in Typesense");
-    await client.collections().create(projectSchema);
-    console.log("Projects collection created in Typesense");
   }
 };
 

@@ -1,3 +1,4 @@
+import { link } from "fs";
 import {
   SearchParams,
   SearchResponse,
@@ -193,8 +194,8 @@ export const getLinksForTopics = async (topics: string[], userId: string) => {
   const searchParams = {
     q: "*",
     query_by: "topic",
-    filter_by: `topic:[${topics.join(",")}]&&userId:=${userId}`,
-    group_by: "topic",
+    filter_by: `topic.name:[${topics.join(",")}]&&userId:=${userId}`,
+    group_by: "topic.name",
     group_limit: 10,
   };
 
@@ -218,41 +219,60 @@ export const getLinksForTopics = async (topics: string[], userId: string) => {
   return result;
 };
 
-export const getDocumentsForTags = async (tags: string[], userId) => {
+export const getDocumentsForTags = async (tags: string[], userId: string) => {
   let result = <QueryResult>{};
-
   const searchRequests = getSearchRequests(tags, userId);
 
   try {
     const response = await typesenseClient.multiSearch.perform(searchRequests);
-    const linkGroupedHits = response.results[0].grouped_hits;
 
-    const linkTagMap =
-      linkGroupedHits?.reduce((acc, obj) => {
-        return {
-          ...acc,
-          [obj.group_key[0]]: obj.hits.map((hit) => hit.document),
-        };
-      }, {}) ?? {};
+    let links: Record<string, Link[]> = {};
+    let sessions: Record<string, Session[]> = {};
 
-    const sessionGroupedHits = response.results[1].grouped_hits;
-    const sessionTagsMap =
-      sessionGroupedHits?.reduce((acc, obj) => {
-        return {
-          ...acc,
-          [obj.group_key[0]]: obj.hits.map((hit) => hit.document),
-        };
-      }, {}) ?? {};
+    const linkGroupHits = response.results[0].grouped_hits;
+    const sessionGroupHits = response.results[1].grouped_hits;
 
-    result.data = tags.map(
-      (tag) =>
-        ({
-          title: tag,
-          links: linkTagMap[tag] ?? [],
-          sessions: sessionTagsMap[tag] ?? [],
-        } ?? [])
-    );
+    if (linkGroupHits) {
+      const taggedLinks = linkGroupHits
+        .map((groupHit) => {
+          return groupHit.group_key.map((key) => ({
+            key: key,
+            documents: groupHit.hits.map((hit) => hit.document as Link),
+          }));
+        })
+        .flat();
+
+      links = taggedLinks.reduce((acc, obj) => {
+        const key = obj.key;
+        const documents = acc[key] ?? ([] as Link[]);
+        return { ...acc, [key]: [...documents, obj.documents] };
+      }, {});
+    }
+
+    if (sessionGroupHits) {
+      const taggedSessions = sessionGroupHits
+        .map((groupHit) => {
+          return groupHit.group_key.map((key) => ({
+            key: key,
+            documents: groupHit.hits.map((hit) => hit.document as Session),
+          }));
+        })
+        .flat();
+
+      sessions = taggedSessions.reduce((acc, obj) => {
+        const key = obj.key;
+        const documents = acc[key] ?? ([] as Session[]);
+        return { ...acc, [key]: [...documents, obj.documents] };
+      }, {});
+    }
+
+    result.data = tags.map((tag) => ({
+      title: tag,
+      links: links[tag] ?? [],
+      sessions: sessions[tag] ?? [],
+    }));
   } catch (error) {
+    console.log(error);
     result.errorCode = 500;
     result.errorMessage = INTERNAL_SERVER_ERROR;
   }
@@ -267,16 +287,16 @@ function getSearchRequests(tags: string[], userId: string) {
         collection: "links",
         q: "*",
         query_by: "tags",
-        filter_by: `tags:[${tags.join(",")}]&&userId:=${userId}`,
-        group_by: "tags",
+        filter_by: `tags.name:[${tags.join(",")}]&&userId:=${userId}`,
+        group_by: "tags.name",
         group_limit: 5,
       },
       {
         collection: "sessions",
         q: "*",
         query_by: "tags",
-        filter_by: `tags:[${tags.join(",")}]&&userId:=${userId}`,
-        group_by: "tags",
+        filter_by: `tags.name:[${tags.join(",")}]&&userId:=${userId}`,
+        group_by: "tags.name",
         group_limit: 5,
       },
     ],

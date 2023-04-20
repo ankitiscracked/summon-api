@@ -2,8 +2,10 @@ import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { getPins } from "../services/appService";
 import {
+  getCopiedLinks,
   getLinkMetadata,
   getTimeGroupedLinks,
+  logLinksCopied,
   saveStandaloneLink,
   updateStandaloneLink,
 } from "../services/linkService";
@@ -12,6 +14,7 @@ import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { sendResponse } from "../utils/routerUtils";
 import {
   GetSchema,
+  LinkIdsSchema,
   LinkSchema,
   UpdateLinkSchema,
   UrlSchema,
@@ -72,4 +75,25 @@ router.get(
     sendResponse(result, res);
   })
 );
+
+router.post(
+  "/copied",
+  asyncHandler(async (req: Request, res: Response) => {
+    validateRequest(LinkIdsSchema, req.body, res);
+    const result = await logLinksCopied(
+      req.body.linkIds as string[],
+      req.body.userId
+    );
+    sendResponse(result, res);
+  })
+);
+
+router.get(
+  "/copied",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await getCopiedLinks(req.body.userId);
+    sendResponse(result, res);
+  })
+);
+
 export default router;

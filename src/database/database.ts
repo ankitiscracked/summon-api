@@ -198,9 +198,7 @@ export const addLinksToBundle = async (
 export const getAllTagsGroupedByAlphabets = async (userId: string) => {
   let result = <QueryResult>{};
   try {
-    const userRef = await db
-      .collection(TAGS_BY_ALPHABETS_COLLECTION)
-      .doc(userId);
+    const userRef = db.collection(TAGS_BY_ALPHABETS_COLLECTION).doc(userId);
 
     if ((await userRef.get()).exists) {
       const alphabetRefs = await userRef.listCollections();
@@ -237,7 +235,7 @@ export const getAllTopicsGroupedByAlphabets = async (userId: string) => {
       const snapshots = await Promise.all(groupedTopicsPromises);
       const groupedTopics = alphabetRefs.map((alphabet, index) => ({
         alphabet: alphabet.id,
-        tags: snapshots[index].docs.map((doc) => doc.data()),
+        topics: snapshots[index].docs.map((doc) => doc.data()),
       }));
       result.data = groupedTopics;
     }

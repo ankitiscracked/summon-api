@@ -12,6 +12,17 @@ const CountSchema = (count: number) =>
     (val) => ({ message: `count can't be more than 50 😔. provided: ${val}` })
   );
 
+export const LinkIdsSchema = z.object({
+  linkIds: z
+    .string()
+    .array()
+    .refine(
+      async (val) => val.length > 1,
+      (val) => ({ message: "Links ids must not be empty" })
+    ),
+  userId: z.string().min(10),
+});
+
 const OffsetSchema = (offset: number) =>
   z.string().refine(
     async (val) => parseInt(val) >= offset,

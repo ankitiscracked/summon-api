@@ -7,7 +7,7 @@ export const linkSchema = {
     { name: "id", type: "string" as FieldType },
     { name: "title", type: "string" as FieldType },
     { name: "url", type: "string" as FieldType },
-    { name: "topic", type: "object" as FieldType, optional: true, facet: true },
+    { name: "topic", type: "object" as FieldType, optional: true },
     {
       name: "tags",
       type: "object[]" as FieldType,

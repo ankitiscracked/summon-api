@@ -56,16 +56,12 @@ export const saveTag = async (tag: Tag) => {
   return result;
 };
 
-export const addTagToAlphabetGroup = async (
-  tagId: string,
-  tagName: string,
-  userId: string
-) => {
+export const addTagToAlphabetGroup = async (tag: Tag, userId: string) => {
   try {
-    const alphabet = tagName.charAt(0).toUpperCase();
+    const alphabet = tag.title.charAt(0).toUpperCase();
     const userRef = db.collection(TAGS_BY_ALPHABETS_COLLECTION).doc(userId);
     const alphabetRef = userRef.collection(alphabet);
-    const tagExistsQuery = alphabetRef.where("title", "==", tagName);
+    const tagExistsQuery = alphabetRef.where("title", "==", tag.title);
 
     if (!(await userRef.get()).exists) {
       await userRef.set({ createdOn: Timestamp.now().toMillis() });
@@ -73,11 +69,19 @@ export const addTagToAlphabetGroup = async (
       return;
     }
 
-    await alphabetRef.add({ tagId: tagId, title: tagName });
+    await alphabetRef.add({
+      tagId: tag.tagId,
+      title: tag.title,
+      bgColor: tag.bgColor,
+      fgColor: tag.fgColor,
+    });
     logger.info("Tag has been added to the alphabet group");
   } catch (error) {
-    console.log("Error occured while adding tag to alphabet group", error);
-    // logger.error("Error occured while adding tag to alphabet group");
+    logger.error(
+      error,
+      "Error occured while adding tag to alphabet group",
+      tag
+    );
   }
 };
 

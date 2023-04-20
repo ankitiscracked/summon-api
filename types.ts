@@ -289,3 +289,13 @@ export type AppComponent = z.infer<typeof AppComponentSchema>;
 export type TimeRange = z.infer<typeof TimeRangeSchema>;
 
 export type ItemActionsQuery = z.infer<typeof ItemActionsQuerySchema>;
+
+export interface CopiedLinkIds {
+  createdOn: number;
+  linkIds: string[];
+}
+
+export interface CopiedLinks {
+  createdOn: number;
+  links: Link[];
+}

@@ -34,16 +34,12 @@ export const saveTopic = async (topic: Topic) => {
   return result;
 };
 
-export const addTopicToAlphabetGroup = async (
-  topicId: string,
-  topicName: string,
-  userId: string
-) => {
+export const addTopicToAlphabetGroup = async (topic: Topic, userId: string) => {
   try {
-    const alphabet = topicName.charAt(0).toUpperCase();
+    const alphabet = topic.title.charAt(0).toUpperCase();
     const userRef = db.collection(TOPICS_BY_ALPHABETS_COLLECTION).doc(userId);
     const alphabetRef = userRef.collection(alphabet);
-    const topicExistsQuery = alphabetRef.where("title", "==", topicName);
+    const topicExistsQuery = alphabetRef.where("title", "==", topic.title);
 
     if (!(await userRef.get()).exists) {
       await userRef.set({ createdOn: Timestamp.now().toMillis() });
@@ -51,13 +47,18 @@ export const addTopicToAlphabetGroup = async (
       return;
     }
 
-    await alphabetRef.add({ topicId: topicId, title: topicName });
+    await alphabetRef.add({
+      topicId: topic.topicId,
+      title: topic.title,
+      bgColor: topic.bgColor,
+      fgColor: topic.fgColor,
+    });
     logger.info("Topic has been added to the alphabet group");
   } catch (error) {
     logger.error(
-      topicName,
+      error,
       "Error occured while adding topic to alphabet group",
-      topicId
+      topic
     );
   }
 };
