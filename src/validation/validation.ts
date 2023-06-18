@@ -1,4 +1,4 @@
-import { Response } from "express";
+import { Request, Response } from "express";
 import { string, z, ZodError, ZodTypeAny } from "zod";
 import { LINK, SESSION, TAG, TOPIC } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
@@ -169,6 +169,7 @@ export const ItemActionsQuerySchema = z.object({
 export const validateRequest = async (
   schema: ZodTypeAny,
   data: unknown,
+  req: Request,
   res: Response
 ) => {
   try {
@@ -176,7 +177,15 @@ export const validateRequest = async (
   } catch (err) {
     console.log("validation error:\n", err);
     if (err instanceof ZodError) {
-      res.status(400).send(err.errors.map((e) => e.message).join("\n"));
+      res.status(400).send({
+        timestamp: Date.now(),
+        path: req.originalUrl,
+        errors: err.errors.map((e) => {
+          if (e.code == "invalid_type") {
+            return `${e.path} contains an invalid value: ${e.received}`;
+          }
+        }),
+      });
     } else {
       res.status(500).send(INTERNAL_SERVER_ERROR);
     }

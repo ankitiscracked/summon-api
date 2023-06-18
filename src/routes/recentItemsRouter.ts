@@ -10,7 +10,7 @@ import { sendResponse } from "../utils/routerUtils";
 const router: Router = express.Router();
 
 router.get(
-  "/objects",
+  "/items",
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const userId = req.body.userId;

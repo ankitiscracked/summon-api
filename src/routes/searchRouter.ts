@@ -9,6 +9,7 @@ import { StringLengthSchema, validateRequest } from "../validation/validation";
 const router = express.Router();
 
 router.post("/", async (req: Request, res: Response) => {
+  console.log("req body: ", req.body);
   const filters = req.body.filters;
   const result = await getSearchResults(filters);
   sendResponse(result, res);
@@ -17,7 +18,7 @@ router.post("/", async (req: Request, res: Response) => {
 router.get(
   "/commandbar",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(StringLengthSchema(50), req.query.query, res);
+    await validateRequest(StringLengthSchema(50), req.query.query, req, res);
     const searchString = req.query.query as string;
     const result = await getFuzzySearchResults(searchString);
     sendResponse(result, res);

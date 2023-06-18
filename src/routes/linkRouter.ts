@@ -25,7 +25,7 @@ const router: Router = express.Router();
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(GetSchema, req.query, res);
+    validateRequest(GetSchema, req.query, req, res);
 
     try {
       const result = await Promise.all([
@@ -50,7 +50,7 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(LinkSchema, req.body, res);
+    await validateRequest(LinkSchema, req.body, req, res);
     const payload = req.body;
     const result = await saveStandaloneLink(payload);
     sendResponse(result, res);
@@ -60,7 +60,7 @@ router.post(
 router.put(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(UpdateLinkSchema, req.body, res);
+    validateRequest(UpdateLinkSchema, req.body, req, res);
     const payload = req.body;
     const result = await updateStandaloneLink(payload);
     sendResponse(result, res);
@@ -70,7 +70,7 @@ router.put(
 router.get(
   "/metadata",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(UrlSchema, req.query, res);
+    validateRequest(UrlSchema, req.query, req, res);
     const result = await getLinkMetadata(req.query.url as string);
     sendResponse(result, res);
   })
@@ -79,7 +79,7 @@ router.get(
 router.post(
   "/copied",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(LinkIdsSchema, req.body, res);
+    validateRequest(LinkIdsSchema, req.body, req, res);
     const result = await logLinksCopied(
       req.body.linkIds as string[],
       req.body.userId

@@ -29,7 +29,6 @@ const port = 3001;
 
 const typesenseClient = getTypesenseClient();
 if (typesenseClient) {
-  console.log("typesense client created");
   createLinksCollection(typesenseClient);
   createSessionsCollection(typesenseClient);
   createTopicsCollection(typesenseClient);

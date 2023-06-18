@@ -51,7 +51,7 @@ const router: Router = express.Router();
 router.post(
   "/inbox",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(InboxSchema, req.body, res);
+    await validateRequest(InboxSchema, req.body, req, res);
     const inboxObject = req.body as InboxItem;
     inboxObject.addedOn = Timestamp.now().toMillis();
     const result = await addToInbox(inboxObject);
@@ -62,7 +62,7 @@ router.post(
 router.post(
   "/inbox/bulk",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(BulkInboxSchema, req.body, res);
+    await validateRequest(BulkInboxSchema, req.body, req, res);
     const payload = req.body.items as InboxPayload[];
     const items = payload.map((p) => ({
       ...p,
@@ -76,7 +76,7 @@ router.post(
 router.get(
   "/inbox",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(GetSchema, req.query, res);
+    await validateRequest(GetSchema, req.query, req, res);
     const offset = req.query.offset as any;
     const count = req.query.count as any;
     const userId = req.body.userId;
@@ -92,7 +92,7 @@ router.get(
 router.delete(
   "/inbox",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(StringLengthSchema(25), req.query.itemId, res);
+    await validateRequest(StringLengthSchema(25), req.query.itemId, req, res);
     const itemId = req.query.itemId as string;
     const result = await removeFromInbox(itemId);
     sendResponse(result, res);
@@ -164,7 +164,7 @@ router.get(
 router.post(
   "/pins",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(PinSchema, req.body, res);
+    await validateRequest(PinSchema, req.body, req, res);
     const payload = req.body as PinItem;
     console.log("pin item:", payload);
     const result = await pinItem(payload);
@@ -180,7 +180,7 @@ router.post(
 router.delete(
   "/pins",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(PinSchema, req.query, res);
+    await validateRequest(PinSchema, req.query, req, res);
     const payload: DeletePinItem = {
       pinId: req.query.itemId as string,
       type: req.query.itemType as ItemType,
@@ -199,7 +199,7 @@ router.delete(
 router.get(
   "/topics",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(StringLengthSchema(25), req.query.query, res);
+    await validateRequest(StringLengthSchema(25), req.query.query, req, res);
     const query = req.query.query as any;
     const result = await getAllTopics(req.body.userId, query);
     sendResponse(result, res);
@@ -209,7 +209,7 @@ router.get(
 router.get(
   "/tags",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(StringLengthSchema(25), req.query.query, res);
+    await validateRequest(StringLengthSchema(25), req.query.query, req, res);
     const query = req.query.query as any;
     const result = await getAllTags(req.body.userId, query);
     sendResponse(result, res);

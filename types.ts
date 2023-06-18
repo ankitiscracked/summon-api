@@ -299,3 +299,9 @@ export interface CopiedLinks {
   createdOn: number;
   links: Link[];
 }
+
+export interface ApiErrorResponse {
+  timestamp: number;
+  path: string;
+  errors: string[];
+}

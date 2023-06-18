@@ -27,7 +27,7 @@ const router: Router = express.Router();
 router.post(
   "/actions",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(ItemActionSchema, req.body, res);
+    await validateRequest(ItemActionSchema, req.body, req, res);
     const action = req.body as ItemAction;
     action.createdOn = Timestamp.now().toMillis();
     const result = await recordItemAction(action);
@@ -39,7 +39,7 @@ router.get(
   "/actions",
   asyncHandler(async (req: Request, res: Response) => {
     let result = <QueryResult>{};
-    await validateRequest(ItemActionsQuerySchema, req.query, res);
+    await validateRequest(ItemActionsQuerySchema, req.query, req, res);
     const query: ItemActionsQuery = {
       itemType: req.query.itemType as ItemType,
       actionType: req.query.actionType as ActionType,

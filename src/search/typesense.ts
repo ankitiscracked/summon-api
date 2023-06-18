@@ -21,7 +21,7 @@ export const getTypesenseClient = () => {
             protocol: process.env.TYPESENSE_PROTOCOL as string,
           },
         ],
-        apiKey: "gbQpA7SRlW0a4fzDn5Pl2lch7haTiN0M9aWXouX0mimauDfU",
+
         connectionTimeoutSeconds: 60,
       });
     } catch (err) {

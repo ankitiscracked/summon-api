@@ -170,7 +170,7 @@ export const getSearchResults = async (filters: Filter[]) => {
       console.log("session related tags: ", sessionRelatedTags);
 
       filterMetadata.relatedTags = linkRelatedTags
-        .concat(sessionRelatedTags)
+        ?.concat(sessionRelatedTags)
         .filter(Boolean)
         .sort((a, b) => (a.count! > b.count! ? -1 : 1));
 

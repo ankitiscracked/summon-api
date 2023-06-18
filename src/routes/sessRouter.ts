@@ -21,7 +21,7 @@ const router: Router = express.Router();
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(GetSchema, req.query, res);
+    validateRequest(GetSchema, req.query, req, res);
     try {
       const result = await Promise.all([
         getPins(SESSION, 10, req.body.userId),
@@ -45,7 +45,7 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(SessionSchema, req.body, res);
+    validateRequest(SessionSchema, req.body, req, res);
     const payload = req.body;
     const result = await createSession(payload);
 
@@ -56,7 +56,7 @@ router.post(
 router.put(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(UpdateSessionSchema, req.body, res);
+    validateRequest(UpdateSessionSchema, req.body, req, res);
     const payload = req.body;
     const result = await updateSession(payload);
 

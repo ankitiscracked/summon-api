@@ -24,7 +24,7 @@ router.get(
 router.post(
   "/preferences",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(UserPreferenceSchema, req.body, res);
+    await validateRequest(UserPreferenceSchema, req.body, req, res);
     const result = await saveUserPreference(req.body as UserPreferencePayload);
     sendResponse(result, res);
   })

@@ -36,7 +36,7 @@ export const getRecentTags = async (count: number, userId: string) => {
 
     tagDocuments.data
       ? (result.data = tagDocuments.data)
-      : populateError(tagDocuments, result);
+      : (result.data = recentTags.data.map((tag) => tag.title));
   } else {
     populateError(recentTags, result);
   }

@@ -85,7 +85,11 @@ export const getRecentTopics = async (count: number, userId: string) => {
 
     topicLinks.data
       ? (result.data = topicLinks.data)
-      : populateError(topicLinks, result);
+      : (result.data = topics.data.map((topic) => ({
+          title: topic.title,
+          links: [],
+          sessions: [],
+        })));
   } else {
     populateError(topics, result);
   }
