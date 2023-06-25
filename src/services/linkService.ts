@@ -45,6 +45,7 @@ const getLink = (payload: LinkPayload) => {
   }
 
   if (payload.tags) {
+    link.tagTitles = payload.tags;
     link.tags = payload.tags.map((tag) => {
       const colors = getTagColors();
 
@@ -57,6 +58,27 @@ const getLink = (payload: LinkPayload) => {
   }
 
   return link;
+};
+
+export const getLinks = async (userId: string) => {
+  let result = <QueryResult>{};
+  try {
+    const snapshots = await db
+      .collection(LINK_COLLECTION)
+      .where("userId", "==", userId)
+      .get();
+    result.successCode = 200;
+    if (!snapshots.empty) {
+      result.data = snapshots.docs.map((doc) => doc.data());
+    } else {
+      result.data = [];
+    }
+  } catch (err) {
+    logger.error(err, "Error occurred while fetching links");
+    result.errorCode = 500;
+    result.errorMessage = "Error occurred while fetching links";
+  }
+  return result;
 };
 
 const getPartialLink = (payload: UpdateLinkPayload) => {
@@ -279,7 +301,6 @@ export const logLinksCopied = async (linkIds: string[], userId: string) => {
     await db.collection(COPIED_LINKS_COLLECTION).add(copiedLinksLog);
     result.successCode = 200;
   } catch (error) {
-    console.log(error);
     logger.error("Error occured while logging copied links. ", error);
     result.errorCode = 500;
     result.errorMessage = INTERNAL_SERVER_ERROR;

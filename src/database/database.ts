@@ -127,7 +127,6 @@ export const getObjects = async (
       Object.assign({}, doc.data(), { id: doc.id })
     );
   } catch (err) {
-    console.log(err);
     logger.error(
       `Error occurred while fetching ${fetchParams.collection} with the following parameters.\n`,
       JSON.stringify(fetchParams),
@@ -154,7 +153,6 @@ export const saveLinkBundle = async (linkBundle: LinkBundle) => {
       lastOpenedOn: Timestamp.now().toMillis(),
     });
   } catch (error) {
-    console.log(error);
     logger.error("Error occured while creating link bundle.", error);
     result.errorMessage =
       "Link bundle could not be saved due to an internal server error. Please contact customer support.";

@@ -101,6 +101,27 @@ export const indexTag = async (tagId: string, tag: Tag) => {
   }
 };
 
+export const getTags = async (userId: string) => {
+  let result = <QueryResult>{};
+  try {
+    const snapshots = await db
+      .collection(TAG_COLLECTION)
+      .where("userId", "==", userId)
+      .get();
+    result.successCode = 200;
+    if (!snapshots.empty) {
+      result.data = snapshots.docs.map((doc) => doc.data());
+    } else {
+      result.data = [];
+    }
+  } catch (err) {
+    logger.error(err, "Error occurred while fetching tags");
+    result.errorCode = 500;
+    result.errorMessage = "Error occurred while fetching tags";
+  }
+  return result;
+};
+
 export const getAllTags = async (userId: string, query?: string) => {
   const result = <QueryResult>{};
   const q = query ?? "*";

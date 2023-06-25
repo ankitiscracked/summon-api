@@ -23,7 +23,6 @@ export const addToInbox = async (item: InboxItem) => {
     await db.collection(INBOX_COLLECTION).add(item);
     result.successCode = 200;
   } catch (error) {
-    console.log(error);
     logger.error(
       `Error occured while adding ${
         item.itemType === LINK ? "Link" : "Session"
@@ -75,7 +74,6 @@ export const removeFromInbox = async (itemId: string) => {
 };
 
 export const removeItemsFromInbox = async (itemIds: string[]) => {
-  console.log("item ids: ", itemIds);
   let result = <QueryResult>{};
   try {
     const batch = db.batch();
@@ -183,7 +181,6 @@ export const getPins = async (
       })
     );
   } catch (error) {
-    console.log(error);
     logger.error(
       `Error occured while fetching ${
         itemType == LINK ? "link" : "session"
@@ -213,7 +210,6 @@ export const pinItem = async (item: PinItem) => {
 
     result.successCode = 200;
   } catch (error) {
-    console.log(error);
     result.errorCode = 500;
     logger.error(
       `Error occured while pinning ${
@@ -228,7 +224,6 @@ export const pinItem = async (item: PinItem) => {
 };
 
 export const unPinItem = async (item: DeletePinItem) => {
-  console.log("unpin item: ", item);
   let result = <QueryResult>{};
   try {
     const userRef = db.collection(PIN_COLLECTION).doc(item.userId);
@@ -239,7 +234,6 @@ export const unPinItem = async (item: DeletePinItem) => {
     }
     result.successCode = 200;
   } catch (error) {
-    console.log(error);
     logger.error(
       `Error occured while unpinning ${item.type === LINK ? "Link" : "Session"}`
     );

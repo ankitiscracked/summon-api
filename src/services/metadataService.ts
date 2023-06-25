@@ -20,7 +20,6 @@ const scraper = require("metascraper")([
   require("metascraper-spotify")(),
   require("metascraper-youtube")(),
   require("metascraper-video")(),
-  require("metascraper-audio")(),
 ]);
 
 const typesenseClient = getTypesenseClient();

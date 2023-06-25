@@ -3,15 +3,16 @@ import asyncHandler from "express-async-handler";
 import {
   getFuzzySearchResults,
   getSearchResults,
+  getSimpleSearchResults,
 } from "../services/searchService";
 import { sendResponse } from "../utils/routerUtils";
 import { StringLengthSchema, validateRequest } from "../validation/validation";
 const router = express.Router();
 
 router.post("/", async (req: Request, res: Response) => {
-  console.log("req body: ", req.body);
   const filters = req.body.filters;
-  const result = await getSearchResults(filters);
+  // const result = await getSearchResults(filters);
+  const result = await getSimpleSearchResults(filters);
   sendResponse(result, res);
 });
 

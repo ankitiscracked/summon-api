@@ -65,6 +65,7 @@ export type Link = Omit<z.infer<typeof LinkSchema>, "topic" | "tags"> & {
   userId: string;
   topic?: ColoredTag;
   tags?: ColoredTag[];
+  tagTitles?: string[];
 };
 
 export interface Topic {
@@ -101,6 +102,7 @@ export type Session = Omit<z.infer<typeof SessionSchema>, "tags"> & {
   tags?: ColoredTag[];
   bgColor: string;
   fgColor: string;
+  tagTitles?: string[];
 };
 
 export interface Project {

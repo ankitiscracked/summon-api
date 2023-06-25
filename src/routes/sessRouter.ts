@@ -3,6 +3,7 @@ import asyncHandler from "express-async-handler";
 import { getPins } from "../services/appService";
 import {
   createSession,
+  getSessions,
   getTimeGroupedSessions,
   updateSession,
 } from "../services/sessionService";
@@ -17,6 +18,14 @@ import {
 } from "../validation/validation";
 
 const router: Router = express.Router();
+
+router.get(
+  "/",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await getSessions(req.body.userId);
+    sendResponse(result, res);
+  })
+);
 
 router.get(
   "/homepage",

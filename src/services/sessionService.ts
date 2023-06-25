@@ -4,7 +4,6 @@ import {
   QueryResult,
   Session,
   SessionPaylaod,
-  UpdateLinkPayload,
   UpdateSessionPayload,
 } from "../../types";
 import { getObjects, saveSession } from "../database/database";
@@ -12,12 +11,33 @@ import { db } from "../database/firebase";
 import { sessionsEmitter } from "../events/events";
 import { logger } from "../logger";
 import {
-  getTagColors,
   SESSION,
   SESSION_COLLECTION,
   SESSION_SAVED_EVENT,
+  getTagColors,
 } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+
+export const getSessions = async (userId: string) => {
+  let result = <QueryResult>{};
+  try {
+    const snapshots = await db
+      .collection(SESSION_COLLECTION)
+      .where("userId", "==", userId)
+      .get();
+    result.successCode = 200;
+    if (!snapshots.empty) {
+      result.data = snapshots.docs.map((doc) => doc.data());
+    } else {
+      result.data = [];
+    }
+  } catch (err) {
+    logger.error(err, "Error occurred while fetching sessions");
+    result.errorCode = 500;
+    result.errorMessage = "Error occurred while fetching sessions";
+  }
+  return result;
+};
 
 const getSession = (payload: SessionPaylaod) => {
   const sessionColors = getTagColors();
@@ -32,6 +52,7 @@ const getSession = (payload: SessionPaylaod) => {
     fgColor: sessionColors.fg,
   };
   if (payload.tags) {
+    session.tagTitles = payload.tags;
     session.tags = payload.tags.map((tag) => {
       const colors = getTagColors();
       return {

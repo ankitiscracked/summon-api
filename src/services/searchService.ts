@@ -23,12 +23,21 @@ import {
 } from "../../types";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
-import { LINK, SESSION, TAG, TOPIC } from "../utils/constants";
+import {
+  LINK,
+  LINK_COLLECTION,
+  SESSION,
+  SESSION_COLLECTION,
+  TAG,
+  TOPIC,
+} from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import {
   fuzzyMultiSearchParams,
   multiSearchParams,
 } from "../utils/searchUtils";
+import { db } from "../database/firebase";
+import { json } from "stream/consumers";
 
 const typesenseClient = getTypesenseClient();
 
@@ -107,6 +116,63 @@ const getRelatedFilters = (
     .sort((a, b) => (a.count > b.count ? -1 : 1));
 };
 
+export const getSimpleSearchResults = async (filters: Filter[]) => {
+  const result = <QueryResult>{};
+
+  try {
+    if (filters[0].type === "Topic") {
+      const topic = filters[0].value.title;
+
+      const snapshot = await db
+        .collection(LINK_COLLECTION)
+        .where("topic.name", "==", topic)
+        .get();
+
+      result.data = snapshot.empty
+        ? []
+        : snapshot.docs.map((doc) => doc.data() as Link);
+    } else if (filters[0].type === "Tag") {
+      const tag = filters[0].value.title;
+
+      console.log("tag received: ", tag);
+
+      const snapshots = await Promise.all([
+        db
+          .collection(LINK_COLLECTION)
+          .where("tagTitles", "array-contains", tag)
+          .get(),
+        db
+          .collection(SESSION_COLLECTION)
+          .where("tagtitles", "array-contains", tag)
+          .get(),
+      ]);
+
+      console.log(JSON.stringify(snapshots[0]));
+
+      const links = snapshots[0].empty
+        ? []
+        : snapshots[0].docs.map((doc) => doc.data() as Link);
+
+      const sessions = snapshots[1].empty
+        ? []
+        : snapshots[0].docs.map((doc) => doc.data() as Session);
+
+      result.data = [...links, ...sessions];
+    }
+    result.successCode = 200;
+  } catch (err) {
+    logger.error(
+      err,
+      "Error occured while searching by topic or tags",
+      filters
+    );
+    result.errorCode = 500;
+    result.errorMessage = "Error occured while searching by topic or tags";
+  }
+
+  return result;
+};
+
 export const getSearchResults = async (filters: Filter[]) => {
   const topicFilters = getFilters(filters, "Topic");
   const tagFilters = getFilters(filters, "Tag");
@@ -161,26 +227,22 @@ export const getSearchResults = async (filters: Filter[]) => {
         "tags",
         tagFilters
       ) as Filter[];
-      console.log("link related tags: ", linkRelatedTags);
       const sessionRelatedTags = getRelatedFilters(
         results[1],
         "tags",
         tagFilters
       ) as Filter[];
-      console.log("session related tags: ", sessionRelatedTags);
 
       filterMetadata.relatedTags = linkRelatedTags
         ?.concat(sessionRelatedTags)
         .filter(Boolean)
         .sort((a, b) => (a.count! > b.count! ? -1 : 1));
 
-      console.log("related tags: ", filterMetadata.relatedTags);
       multiSearchResult.filterMetadata = filterMetadata;
       result.data = multiSearchResult;
       result.successCode = 200;
     }
   } catch (error) {
-    console.log("Error occured while performing advanced search", error);
     result.errorCode = 500;
     result.errorMessage = "Error occured while performing advanced search";
   }
@@ -272,7 +334,6 @@ export const getDocumentsForTags = async (tags: string[], userId: string) => {
       sessions: sessions[tag] ?? [],
     }));
   } catch (error) {
-    console.log(error);
     result.errorCode = 500;
     result.errorMessage = INTERNAL_SERVER_ERROR;
   }

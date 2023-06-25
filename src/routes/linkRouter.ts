@@ -4,6 +4,7 @@ import { getPins } from "../services/appService";
 import {
   getCopiedLinks,
   getLinkMetadata,
+  getLinks,
   getTimeGroupedLinks,
   logLinksCopied,
   saveStandaloneLink,
@@ -21,6 +22,14 @@ import {
   validateRequest,
 } from "../validation/validation";
 const router: Router = express.Router();
+
+router.get(
+  "/",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await getLinks(req.body.userId);
+    sendResponse(result, res);
+  })
+);
 
 router.get(
   "/homepage",

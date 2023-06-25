@@ -113,6 +113,27 @@ export const indexTopic = async (topicId: string, topic: Topic) => {
   }
 };
 
+export const getTopics = async (userId: string) => {
+  let result = <QueryResult>{};
+  try {
+    const snapshots = await db
+      .collection(TOPIC_COLLECTION)
+      .where("userId", "==", userId)
+      .get();
+    result.successCode = 200;
+    if (!snapshots.empty) {
+      result.data = snapshots.docs.map((doc) => doc.data());
+    } else {
+      result.data = [];
+    }
+  } catch (err) {
+    logger.error(err, "Error occurred while fetching topics");
+    result.errorCode = 500;
+    result.errorMessage = "Error occurred while fetching topics";
+  }
+  return result;
+};
+
 export const getAllTopics = async (userId: string, query?: string) => {
   const result = <QueryResult>{};
   const q = query ?? "*";

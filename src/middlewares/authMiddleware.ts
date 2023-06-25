@@ -24,7 +24,6 @@ export const authMiddleware = (
       }
     })
     .catch((error) => {
-      console.log(error);
       res.status(500).send(INTERNAL_SERVER_ERROR);
     });
 };

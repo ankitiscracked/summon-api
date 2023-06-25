@@ -8,6 +8,7 @@ import {
   ItemType,
   LinkBundle,
   PinItem,
+  QueryResult,
 } from "../../types";
 import {
   addItemsToInbox,
@@ -27,12 +28,14 @@ import {
 import {
   getAllTags,
   getAllTagsByAlphabets,
+  getTags,
   getTopTags,
 } from "../services/tagService";
 import {
   getAllTopics,
   getAllTopicsByAlphabets,
   getTopTopics,
+  getTopics,
 } from "../services/topicService";
 import { LINK } from "../utils/constants";
 import { sendResponse } from "../utils/routerUtils";
@@ -103,7 +106,6 @@ router.delete(
   "/inbox/bulk",
   asyncHandler(async (req: Request, res: Response) => {
     // await validateRequest(BulkInboxItemIdsSchema, req.body.itemIds, res);
-    console.log("item ids in router: ", req.body.itemIds);
     const result = await removeItemsFromInbox(req.body.itemIds as string[]);
     sendResponse(result, res);
   })
@@ -166,7 +168,6 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     await validateRequest(PinSchema, req.body, req, res);
     const payload = req.body as PinItem;
-    console.log("pin item:", payload);
     const result = await pinItem(payload);
 
     sendResponse(
@@ -199,9 +200,13 @@ router.delete(
 router.get(
   "/topics",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(StringLengthSchema(25), req.query.query, req, res);
     const query = req.query.query as any;
-    const result = await getAllTopics(req.body.userId, query);
+    let result: QueryResult;
+    if (!query) {
+      result = await getTopics(req.body.userId);
+    } else {
+      result = await getAllTopics(req.body.userId, query);
+    }
     sendResponse(result, res);
   })
 );
@@ -209,9 +214,13 @@ router.get(
 router.get(
   "/tags",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(StringLengthSchema(25), req.query.query, req, res);
     const query = req.query.query as any;
-    const result = await getAllTags(req.body.userId, query);
+    let result: QueryResult;
+    if (!query) {
+      result = await getTags(req.body.userId);
+    } else {
+      result = await getAllTags(req.body.userId, query);
+    }
     sendResponse(result, res);
   })
 );
