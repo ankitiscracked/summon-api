@@ -14,6 +14,7 @@ export const PIN_COLLECTION = "pins";
 export const USER_PREFRENCE_COLLECTION = "userPreferences";
 export const ITEM_ACTION_COLLECTION = "itemActions";
 export const COPIED_LINKS_COLLECTION = "copiedLinks";
+export const NOTES_COLLECTION = "notes";
 
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";

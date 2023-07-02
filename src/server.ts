@@ -10,6 +10,7 @@ import searchRouter from "./routes/searchRouter";
 import sessRouter from "./routes/sessRouter";
 import slackAppRouter from "./routes/slackAppRouter";
 import userRouter from "./routes/userRouter";
+import notesRouter from "./routes/notesRouter";
 import {
   createLinksCollection,
   createSessionsCollection,
@@ -53,6 +54,7 @@ app.use("/search", searchRouter);
 app.use("/user", userRouter);
 app.use("/analytics", analyticsRouter);
 app.use("/slack/events", slackAppRouter);
+app.use("/notes", notesRouter);
 
 let hostname = "127.0.0.1";
 if (process.env.NODE_ENV === "production") {
