@@ -130,7 +130,7 @@ export const getSimpleSearchResults = async (filters: Filter[]) => {
 
       result.data = snapshot.empty
         ? []
-        : snapshot.docs.map((doc) => doc.data() as Link);
+        : snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Link));
     } else if (filters[0].type === "Tag") {
       const tag = filters[0].value.title;
 
@@ -147,15 +147,17 @@ export const getSimpleSearchResults = async (filters: Filter[]) => {
           .get(),
       ]);
 
-      console.log(JSON.stringify(snapshots[0]));
-
       const links = snapshots[0].empty
         ? []
-        : snapshots[0].docs.map((doc) => doc.data() as Link);
+        : snapshots[0].docs.map(
+            (doc) => ({ id: doc.id, ...doc.data() } as Link)
+          );
 
       const sessions = snapshots[1].empty
         ? []
-        : snapshots[0].docs.map((doc) => doc.data() as Session);
+        : snapshots[0].docs.map(
+            (doc) => ({ id: doc.id, ...doc.data() } as Link)
+          );
 
       result.data = [...links, ...sessions];
     }

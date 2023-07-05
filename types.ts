@@ -307,3 +307,15 @@ export interface ApiErrorResponse {
   path: string;
   errors: string[];
 }
+
+export interface LinkMix {
+  title: string;
+  description: string;
+  links: Link[];
+  createdOn: number;
+  updatedOn: number;
+  released: boolean;
+  releasedOn: number;
+  views: number;
+  hearts: number;
+}
