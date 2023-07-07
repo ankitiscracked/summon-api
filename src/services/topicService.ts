@@ -145,14 +145,22 @@ export const getAllTopics = async (userId: string, query?: string) => {
   };
 
   try {
-    const response = await typesenseClient
-      .collections("topics")
-      .documents()
-      .search(searchParams);
-    const topics = response.hits
-      ?.map((hit) => hit.document as Topic)
+    // const response = await typesenseClient
+    //   .collections("topics")
+    //   .documents()
+    //   .search(searchParams);
+    // const topics = response.hits
+    //   ?.map((hit) => hit.document as Topic)
+    //   .map((topic) => topic.title);
+
+    const snapshot = await db
+      .collection(TOPIC_COLLECTION)
+      .where("title", ">=", query)
+      .where("title", "<=", query + "\uf8ff")
+      .get();
+    result.data = snapshot.docs
+      ?.map((doc) => doc.data() as Topic)
       .map((topic) => topic.title);
-    result.data = topics;
     result.successCode = 200;
   } catch (error) {
     result.errorCode = 500;

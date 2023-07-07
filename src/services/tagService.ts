@@ -133,14 +133,14 @@ export const getAllTags = async (userId: string, query?: string) => {
   };
 
   try {
-    const response = await typesenseClient
-      .collections("tags")
-      .documents()
-      .search(searchParams);
-    const topics = response.hits
-      ?.map((hit) => hit.document as Tag)
+    const snapshot = await db
+      .collection(TAG_COLLECTION)
+      .where("title", ">=", query)
+      .where("title", "<=", query + "\uf8ff")
+      .get();
+    result.data = snapshot.docs
+      ?.map((doc) => doc.data() as Tag)
       .map((tag) => tag.title);
-    result.data = topics;
     result.successCode = 200;
   } catch (error) {
     result.errorCode = 500;

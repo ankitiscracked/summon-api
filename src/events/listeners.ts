@@ -44,7 +44,7 @@ const createAndIndexTopic = async (link: Link) => {
     const snapshot = await db
       .collection(TOPIC_COLLECTION)
       .where("userId", "==", link.userId)
-      .where("title", "==", link.topic)
+      .where("title", "==", link.topic.name)
       .get();
     if (!snapshot.empty) {
       await db
@@ -102,7 +102,7 @@ async function performTagOperations(tag: ColoredTag, userId: string) {
   const snapshot = await db
     .collection(TAG_COLLECTION)
     .where("userId", "==", userId)
-    .where("title", "==", tag)
+    .where("title", "==", tag.name)
     .get();
   if (!snapshot.empty) {
     await db
