@@ -308,14 +308,19 @@ export interface ApiErrorResponse {
   errors: string[];
 }
 
-export interface LinkMix {
+export interface LinkMixPayload {
   title: string;
   description: string;
-  links: Link[];
-  createdOn: number;
-  updatedOn: number;
+  linkIds: string[];
   released: boolean;
-  releasedOn: number;
+}
+export interface LinkMix extends LinkMixPayload {
+  links?: Link[];
+  createdOn: number;
+  updatedOn?: number;
+  releasedOn?: number;
   views: number;
   hearts: number;
+  bgColor: string;
+  fgColor: string;
 }
