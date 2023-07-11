@@ -13,6 +13,23 @@ export const getLinkMixes = async (userId: string) => {
   let finalRest;
   try {
     const linkMixRef = db.collection(LINK_MIX_COLLECTION);
+    const linkMixes = await linkMixRef.where("userId", "==", userId).get();
+    const linkMixesWithLinks = await linkMixesWithLinksData(linkMixes);
+
+    result.data = linkMixesWithLinks ?? [];
+    result.successCode = 200;
+  } catch (error) {
+    console.log(error);
+  }
+  return result;
+};
+
+export const getLinkMixesBySections = async (userId: string) => {
+  const result = <QueryResult>{};
+  let finalRecent;
+  let finalRest;
+  try {
+    const linkMixRef = db.collection(LINK_MIX_COLLECTION);
     let recent = await linkMixRef.where("userId", "==", userId).limit(5).get();
     finalRecent = await linkMixesWithLinksData(recent);
 
@@ -33,7 +50,16 @@ export const getLinkMix = async (mixId: string) => {
   const result = <QueryResult>{};
   try {
     const doc = await db.collection(LINK_MIX_COLLECTION).doc(mixId).get();
-    result.data = doc.data();
+    const linkIds = (doc.data() as LinkMix).linkIds;
+
+    const linkPromises = linkIds.map((linkId) =>
+      db.collection(LINK_COLLECTION).doc(linkId).get()
+    );
+
+    const linkSnapshots = await Promise.all(linkPromises);
+    const links = linkSnapshots.map((doc) => ({ id: doc.id, ...doc.data() }));
+
+    result.data = { id: doc.id, ...doc.data(), links: links };
     result.successCode = 200;
   } catch (error) {
     console.log(error);
@@ -51,6 +77,7 @@ export const saveLinkMix = async (payload: LinkMixPayload) => {
       hearts: 0,
       bgColor: getTagColors().bg,
       fgColor: getTagColors().fg,
+      itemType: "LINKMIX",
     };
     await db.collection(LINK_MIX_COLLECTION).add(linkMix);
     result.successCode = 200;

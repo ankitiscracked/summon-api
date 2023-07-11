@@ -29,6 +29,7 @@ router.get(
         res.status(200).json(recentObjects);
       });
     } catch (error) {
+      console.log(error);
       res.status(500).send(INTERNAL_SERVER_ERROR);
     }
   })

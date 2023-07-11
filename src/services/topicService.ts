@@ -188,6 +188,7 @@ export const getTopTopics = async (userId: string) => {
       result.successCode = 200;
     }
   } catch (error) {
+    console.log(error);
     logger.error("Error occured while fetching top topics");
     result.errorCode = 500;
   }

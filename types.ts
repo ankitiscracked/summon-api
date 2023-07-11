@@ -14,7 +14,7 @@ import {
   UserPreferenceSchema,
 } from "./src/validation/validation";
 
-export type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC";
+export type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC" | "LINKMIX";
 export type FilterType = "Tag" | "Topic" | "Publisher" | "Author";
 
 export type ColoredTag = {
@@ -323,4 +323,5 @@ export interface LinkMix extends LinkMixPayload {
   hearts: number;
   bgColor: string;
   fgColor: string;
+  itemType: ItemType;
 }

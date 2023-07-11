@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
 import { string, z, ZodError, ZodTypeAny } from "zod";
-import { LINK, SESSION, TAG, TOPIC } from "../utils/constants";
+import { LINK, LINKMIX, SESSION, TAG, TOPIC } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 const ItemTypeSchema = z
-  .enum([LINK, SESSION, TAG, TOPIC])
+  .enum([LINK, SESSION, TAG, TOPIC, LINKMIX])
   .refine(async (val) => ({}));
 const CountSchema = (count: number) =>
   z.string().refine(

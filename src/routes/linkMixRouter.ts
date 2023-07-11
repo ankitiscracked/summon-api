@@ -4,6 +4,7 @@ import { sendResponse } from "../utils/routerUtils";
 import {
   getLinkMix,
   getLinkMixes,
+  getLinkMixesBySections,
   saveLinkMix,
 } from "../services/linkMixService";
 
@@ -13,6 +14,14 @@ router.get(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
     const result = await getLinkMixes(req.body.userId);
+    sendResponse(result, res);
+  })
+);
+
+router.get(
+  "/sections",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await getLinkMixesBySections(req.body.userId);
     sendResponse(result, res);
   })
 );

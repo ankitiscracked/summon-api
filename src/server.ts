@@ -54,7 +54,7 @@ app.use("/integrations", integrationRouter);
 app.use("/search", searchRouter);
 app.use("/user", userRouter);
 app.use("/analytics", analyticsRouter);
-app.use("/slack/events", slackAppRouter);
+// app.use("/slack/events", slackAppRouter);
 app.use("/notes", notesRouter);
 app.use("/linkmixes", linkMixRouter);
 
