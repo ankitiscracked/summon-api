@@ -56,6 +56,7 @@ const getLink = (payload: LinkPayload) => {
       };
     });
   }
+  if (payload.linkMixId) link.linkMixId = payload.linkMixId;
 
   return link;
 };

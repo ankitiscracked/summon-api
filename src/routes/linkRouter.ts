@@ -34,6 +34,7 @@ router.get(
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
+    console.log("running in homepage");
     validateRequest(GetSchema, req.query, req, res);
 
     try {

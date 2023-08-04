@@ -6,6 +6,7 @@ import {
   LINK_MIX_COLLECTION,
   getTagColors,
 } from "../utils/constants";
+import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 export const getLinkMixes = async (userId: string) => {
   const result = <QueryResult>{};
@@ -20,6 +21,29 @@ export const getLinkMixes = async (userId: string) => {
     result.successCode = 200;
   } catch (error) {
     console.log(error);
+  }
+  return result;
+};
+
+export const getAllLinkMixes = async (userId: string, query?: string) => {
+  const result = <QueryResult>{};
+  try {
+    const snapshot = await db
+      .collection(LINK_MIX_COLLECTION)
+      .where("title", ">=", query)
+      .where("title", "<=", query + "\uf8ff")
+      .get();
+    result.data = snapshot.docs
+      ?.map((doc) => ({ id: doc.id, ...doc.data() } as LinkMix))
+      .map((linkMix) => ({
+        id: linkMix.id,
+        label: linkMix.title,
+        value: linkMix.title,
+      }));
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
   }
   return result;
 };

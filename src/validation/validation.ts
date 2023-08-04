@@ -59,6 +59,7 @@ export const LinkSchema = z.object({
   topic: StringLengthSchema(25).optional(),
   tags: StringArrayLengthSchema(5).optional(),
   note: StringLengthSchema(200).optional(),
+  linkMixId: z.string().optional(),
 });
 
 export const UpdateLinkSchema = z.object({

@@ -66,6 +66,7 @@ export type Link = Omit<z.infer<typeof LinkSchema>, "topic" | "tags"> & {
   topic?: ColoredTag;
   tags?: ColoredTag[];
   tagTitles?: string[];
+  linkMixId?: string;
 };
 
 export interface Topic {
@@ -315,6 +316,7 @@ export interface LinkMixPayload {
   released: boolean;
 }
 export interface LinkMix extends LinkMixPayload {
+  id?: string;
   links?: Link[];
   createdOn: number;
   updatedOn?: number;

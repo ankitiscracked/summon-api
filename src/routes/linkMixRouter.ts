@@ -2,18 +2,26 @@ import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { sendResponse } from "../utils/routerUtils";
 import {
+  getAllLinkMixes,
   getLinkMix,
   getLinkMixes,
   getLinkMixesBySections,
   saveLinkMix,
 } from "../services/linkMixService";
+import { QueryResult } from "../../types";
 
 const router = express.Router();
 
 router.get(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getLinkMixes(req.body.userId);
+    let result: QueryResult;
+    const query = req.query.query as any;
+    if (!query) {
+      result = await getLinkMixes(req.body.userId);
+    } else {
+      result = await getAllLinkMixes(req.body.userId, query);
+    }
     sendResponse(result, res);
   })
 );

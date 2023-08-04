@@ -177,7 +177,7 @@ export const getTopTopics = async (userId: string) => {
       .collection(TOPIC_COLLECTION)
       .where("userId", "==", userId)
       .orderBy("createdOn", "desc")
-      .limit(5)
+      .limit(7)
       .get();
     if (snapshot.empty) {
       result.data = [];

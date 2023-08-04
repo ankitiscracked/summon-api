@@ -157,7 +157,7 @@ export const getTopTags = async (userId: string) => {
       .collection(TAG_COLLECTION)
       .where("userId", "==", userId)
       .orderBy("createdOn", "desc")
-      .limit(5)
+      .limit(7)
       .get();
     if (snapshot.empty) {
       result.data = [];

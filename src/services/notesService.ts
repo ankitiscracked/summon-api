@@ -36,3 +36,21 @@ export const getNote = async (linkId: string) => {
 
   return result;
 };
+
+export const getNotes = async (userId: string) => {
+  const result = <QueryResult>{};
+  try {
+    const snapshot = await db
+      .collection(NOTES_COLLECTION)
+      .where("userId", "==", userId)
+      .get();
+    result.data = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(error, "Error occured while getting all notes for user id: ", userId);
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
+  }
+
+  return result;
+};
