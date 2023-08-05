@@ -315,6 +315,11 @@ export interface LinkMixPayload {
   linkIds: string[];
   released: boolean;
 }
+
+export interface LinkMixUpdataPayload {
+  linkMixId: string;
+  released?: boolean;
+}
 export interface LinkMix extends LinkMixPayload {
   id?: string;
   links?: Link[];

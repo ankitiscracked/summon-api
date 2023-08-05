@@ -7,6 +7,7 @@ import {
   getLinkMixes,
   getLinkMixesBySections,
   saveLinkMix,
+  updateLinkMix,
 } from "../services/linkMixService";
 import { QueryResult } from "../../types";
 
@@ -46,6 +47,17 @@ router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
     const result = await saveLinkMix(req.body);
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/:id",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await updateLinkMix({
+      linkMixId: req.params.id,
+      ...req.body,
+    });
     sendResponse(result, res);
   })
 );

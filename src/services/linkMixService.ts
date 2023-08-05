@@ -1,5 +1,10 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { LinkMix, LinkMixPayload, QueryResult } from "../../types";
+import {
+  LinkMix,
+  LinkMixPayload,
+  LinkMixUpdataPayload,
+  QueryResult,
+} from "../../types";
 import { db } from "../database/firebase";
 import {
   LINK_COLLECTION,
@@ -110,6 +115,22 @@ export const saveLinkMix = async (payload: LinkMixPayload) => {
   }
   return result;
 };
+
+export const updateLinkMix = async (payload: LinkMixUpdataPayload) => {
+  const result = <QueryResult>{};
+  const updateParams = payload as Partial<LinkMixUpdataPayload>;
+  try {
+    await db
+      .collection(LINK_MIX_COLLECTION)
+      .doc(payload.linkMixId!)
+      .update(updateParams);
+    result.successCode = 200;
+  } catch (error) {
+    console.log(error);
+  }
+  return result;
+};
+
 async function linkMixesWithLinksData(
   recent: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData>
 ) {
