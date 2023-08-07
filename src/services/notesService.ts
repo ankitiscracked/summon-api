@@ -8,8 +8,9 @@ export const addNote = async (note: any) => {
   const result = <QueryResult>{};
 
   try {
-    await db.collection(NOTES_COLLECTION).add(note);
+    const docRef = await db.collection(NOTES_COLLECTION).add(note);
     result.successCode = 200;
+    result.data = docRef;
   } catch (error) {
     logger.error(error, "Error occured while adding a note.", note);
     result.errorCode = 500;
@@ -44,10 +45,14 @@ export const getNotes = async (userId: string) => {
       .collection(NOTES_COLLECTION)
       .where("userId", "==", userId)
       .get();
-    result.data = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+    result.data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     result.successCode = 200;
   } catch (error) {
-    logger.error(error, "Error occured while getting all notes for user id: ", userId);
+    logger.error(
+      error,
+      "Error occured while getting all notes for user id: ",
+      userId
+    );
     result.errorCode = 500;
     result.errorMessage = INTERNAL_SERVER_ERROR;
   }

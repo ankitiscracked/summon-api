@@ -12,6 +12,8 @@ import slackAppRouter from "./routes/slackAppRouter";
 import userRouter from "./routes/userRouter";
 import notesRouter from "./routes/notesRouter";
 import linkMixRouter from "./routes/linkMixRouter";
+import streamRouter from "./routes/streamsRouter";
+
 import {
   createLinksCollection,
   createSessionsCollection,
@@ -57,6 +59,7 @@ app.use("/analytics", analyticsRouter);
 // app.use("/slack/events", slackAppRouter);
 app.use("/notes", notesRouter);
 app.use("/linkmixes", linkMixRouter);
+app.use("/streams", streamRouter);
 
 let hostname = "127.0.0.1";
 if (process.env.NODE_ENV === "production") {

@@ -332,3 +332,34 @@ export interface LinkMix extends LinkMixPayload {
   fgColor: string;
   itemType: ItemType;
 }
+
+export interface Note {
+  note: string;
+}
+
+export interface SaveStreamPayload {
+  title: string;
+  linkIds?: string[];
+  note?: string;
+  userId: string;
+}
+
+export interface UpdateStreamPayload {
+  id: string;
+  linkIds?: string[];
+  note?: string;
+}
+
+export interface Stream {
+  id?: string;
+  title: string;
+  linkIds?: string[];
+  noteIds?: string[];
+  userId: string;
+}
+export interface StreamResult {
+  id?: string;
+  title: string;
+  links: Link[];
+  notes: Note[];
+}

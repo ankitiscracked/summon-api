@@ -5,11 +5,14 @@ import { sendResponse } from "../utils/routerUtils";
 
 const router: Router = express.Router();
 
-router.get('/', asyncHandler(async (req, res) => {
-  const userId = req.body.userId;
-  const result = await getNotes(userId);
-  sendResponse(result, res);
-}))
+router.get(
+  "/",
+  asyncHandler(async (req, res) => {
+    const userId = req.body.userId;
+    const result = await getNotes(userId);
+    sendResponse(result, res);
+  })
+);
 
 router.get(
   "/:linkId",

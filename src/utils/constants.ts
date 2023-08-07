@@ -17,6 +17,7 @@ export const ITEM_ACTION_COLLECTION = "itemActions";
 export const COPIED_LINKS_COLLECTION = "copiedLinks";
 export const NOTES_COLLECTION = "notes";
 export const LINK_MIX_COLLECTION = "linkMixes";
+export const STREAMS_COLLECTION = "streams";
 
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";

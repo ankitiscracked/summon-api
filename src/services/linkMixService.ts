@@ -15,8 +15,6 @@ import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 export const getLinkMixes = async (userId: string) => {
   const result = <QueryResult>{};
-  let finalRecent;
-  let finalRest;
   try {
     const linkMixRef = db.collection(LINK_MIX_COLLECTION);
     const linkMixes = await linkMixRef.where("userId", "==", userId).get();
