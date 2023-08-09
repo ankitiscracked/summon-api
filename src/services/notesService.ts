@@ -1,14 +1,17 @@
 import { QueryResult } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
-import { NOTES_COLLECTION } from "../utils/constants";
+import { NOTES_COLLECTION, getTagColors } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 export const addNote = async (note: any) => {
   const result = <QueryResult>{};
+  const { bg, fg } = getTagColors();
 
   try {
-    const docRef = await db.collection(NOTES_COLLECTION).add(note);
+    const docRef = await db
+      .collection(NOTES_COLLECTION)
+      .add({ ...note, bgColor: bg, fgColor: fg });
     result.successCode = 200;
     result.data = docRef;
   } catch (error) {

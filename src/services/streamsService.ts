@@ -1,3 +1,4 @@
+import { set } from "lodash";
 import {
   Link,
   Note,
@@ -5,6 +6,7 @@ import {
   SaveStreamPayload,
   Stream,
   StreamResult,
+  UpdateStream,
   UpdateStreamPayload,
 } from "../../types";
 import { db } from "../database/firebase";
@@ -16,6 +18,7 @@ import {
 } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { addNote } from "./notesService";
+import { FieldValue } from "firebase-admin/firestore";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
@@ -44,15 +47,41 @@ export const saveStream = async (payload: SaveStreamPayload) => {
   return result;
 };
 
-export const updateStream = async (payload: UpdateStreamPayload) => {};
+export const updateStream = async (payload: UpdateStreamPayload) => {
+  const result = <QueryResult>{};
+  let noteId: string | undefined;
+  try {
+    const stream = db.collection(STREAMS_COLLECTION).doc(payload.id);
+    if (payload.note) {
+      const doc = await addNote({ note: payload.note });
+      noteId = doc.data.id;
+    }
+
+    const updateStream = {} as any;
+    if (noteId) updateStream.noteIds = FieldValue.arrayUnion(noteId);
+    if (payload.linkIds) updateStream.linkIds = payload.linkIds;
+
+    await stream.update(updateStream);
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(error, "Error occured while saving a stream.", payload);
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
+  }
+
+  return result;
+};
 
 export const getStream = async (streamId: string) => {
   const result = <QueryResult>{};
   try {
-    const snapshot = await db.collection(NOTES_COLLECTION).doc(streamId).get();
+    const snapshot = await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .get();
     const stream = snapshot.data() as Stream;
 
-    let streamResult = <StreamResult>{};
+    let streamResult = <StreamResult>{ title: stream.title };
     if (stream.linkIds) {
       const linkPromises = stream.linkIds.map((linkId) =>
         db.collection(LINK_COLLECTION).doc(linkId).get()

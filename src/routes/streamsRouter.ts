@@ -6,8 +6,11 @@ import {
   getStream,
   getStreams,
   saveStream,
+  updateStream,
 } from "../services/streamsService";
 import { QueryResult } from "../../types";
+import { update } from "lodash";
+import { updateSession } from "../database/database";
 
 const router: Router = express.Router();
 
@@ -28,7 +31,7 @@ router.get(
 router.get(
   "/:streamId",
   asyncHandler(async (req, res) => {
-    const streamId = req.params.linkId;
+    const streamId = req.params.streamId;
     const result = await getStream(streamId);
     sendResponse(result, res);
   })
@@ -43,4 +46,12 @@ router.post(
   })
 );
 
+router.put(
+  "/",
+  asyncHandler(async (req, res) => {
+    const stream = req.body;
+    const result = await updateStream(stream);
+    sendResponse(result, res);
+  })
+);
 export default router;

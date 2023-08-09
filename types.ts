@@ -350,6 +350,11 @@ export interface UpdateStreamPayload {
   note?: string;
 }
 
+export interface UpdateStream {
+  noteIds: any;
+  linkIds: any;
+}
+
 export interface Stream {
   id?: string;
   title: string;
