@@ -25,7 +25,6 @@ import { fetchLinkMetadata } from "./metadataService";
 
 const getLink = (payload: LinkPayload) => {
   const link: Link = {
-    title: payload.title,
     url: payload.url,
     createdOn: Timestamp.now().toMillis(),
     lastOpenedOn: Timestamp.now().toMillis(),
@@ -33,6 +32,8 @@ const getLink = (payload: LinkPayload) => {
     itemType: LINK,
     userId: payload.userId,
   };
+
+  if (payload.title) link.title = payload.title;
 
   if (payload.topic) {
     const colors = getTagColors();

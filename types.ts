@@ -334,20 +334,22 @@ export interface LinkMix extends LinkMixPayload {
 }
 
 export interface Note {
-  note: string;
+  chunks: string[];
 }
 
 export interface SaveStreamPayload {
   title: string;
   linkIds?: string[];
-  note?: string;
+  note?: Note;
   userId: string;
 }
 
 export interface UpdateStreamPayload {
   id: string;
+  link?: { title: string; url: string };
   linkIds?: string[];
   note?: string;
+  userId: string;
 }
 
 export interface UpdateStream {

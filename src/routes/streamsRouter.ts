@@ -47,7 +47,7 @@ router.post(
 );
 
 router.put(
-  "/",
+  "/:streamId",
   asyncHandler(async (req, res) => {
     const stream = req.body;
     const result = await updateStream(stream);

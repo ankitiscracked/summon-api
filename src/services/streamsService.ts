@@ -19,13 +19,14 @@ import {
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { addNote } from "./notesService";
 import { FieldValue } from "firebase-admin/firestore";
+import { saveStandaloneLink } from "./linkService";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
   let noteId: string | undefined;
   try {
     if (payload.note) {
-      const doc = await addNote({ note: payload.note });
+      const doc = await addNote(payload.note);
       noteId = doc.data.id;
     }
 
@@ -50,16 +51,26 @@ export const saveStream = async (payload: SaveStreamPayload) => {
 export const updateStream = async (payload: UpdateStreamPayload) => {
   const result = <QueryResult>{};
   let noteId: string | undefined;
+  let linkId: string | undefined;
+
   try {
     const stream = db.collection(STREAMS_COLLECTION).doc(payload.id);
     if (payload.note) {
-      const doc = await addNote({ note: payload.note });
+      const doc = await addNote(payload.note);
       noteId = doc.data.id;
+    }
+
+    if (payload.link) {
+      const link = { ...payload.link, userId: payload.userId };
+      const doc = await saveStandaloneLink(link);
+      linkId = doc.data.id;
     }
 
     const updateStream = {} as any;
     if (noteId) updateStream.noteIds = FieldValue.arrayUnion(noteId);
-    if (payload.linkIds) updateStream.linkIds = payload.linkIds;
+    if (linkId) updateStream.linkIds = FieldValue.arrayUnion(linkId);
+    if (payload.linkIds)
+      updateStream.linkIds = FieldValue.arrayUnion(payload.linkIds);
 
     await stream.update(updateStream);
     result.successCode = 200;

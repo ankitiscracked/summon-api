@@ -54,7 +54,7 @@ export const UrlSchema = z.object({
 });
 
 export const LinkSchema = z.object({
-  title: z.string(),
+  title: z.string().optional(),
   url: z.string(),
   topic: StringLengthSchema(25).optional(),
   tags: StringArrayLengthSchema(5).optional(),
