@@ -363,6 +363,8 @@ export interface Stream {
   linkIds?: string[];
   noteIds?: string[];
   userId: string;
+  createdOn: number;
+  updatedOn: number;
 }
 export interface StreamResult {
   id?: string;

@@ -18,7 +18,7 @@ import {
 } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { addNote } from "./notesService";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { saveStandaloneLink } from "./linkService";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
@@ -30,7 +30,12 @@ export const saveStream = async (payload: SaveStreamPayload) => {
       noteId = doc.data.id;
     }
 
-    let stream: Stream = { title: payload.title, userId: payload.userId };
+    let stream: Stream = {
+      title: payload.title,
+      userId: payload.userId,
+      createdOn: Timestamp.now().toMillis(),
+      updatedOn: Timestamp.now().toMillis(),
+    };
     if (payload.linkIds) stream.linkIds = payload.linkIds;
 
     if (noteId) {
@@ -71,6 +76,7 @@ export const updateStream = async (payload: UpdateStreamPayload) => {
     if (linkId) updateStream.linkIds = FieldValue.arrayUnion(linkId);
     if (payload.linkIds)
       updateStream.linkIds = FieldValue.arrayUnion(payload.linkIds);
+    updateStream.updatedOn = Timestamp.now().toMillis();
 
     await stream.update(updateStream);
     result.successCode = 200;

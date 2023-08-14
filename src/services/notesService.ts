@@ -1,3 +1,4 @@
+import { Timestamp } from "firebase-admin/firestore";
 import { QueryResult } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
@@ -9,9 +10,13 @@ export const addNote = async (note: any) => {
   const { bg, fg } = getTagColors();
 
   try {
-    const docRef = await db
-      .collection(NOTES_COLLECTION)
-      .add({ ...note, bgColor: bg, fgColor: fg });
+    const docRef = await db.collection(NOTES_COLLECTION).add({
+      ...note,
+      bgColor: bg,
+      fgColor: fg,
+      createdOn: Timestamp.now().toMillis(),
+      itemType: "NOTE",
+    });
     result.successCode = 200;
     result.data = docRef;
   } catch (error) {
