@@ -6,6 +6,11 @@ import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 const ItemTypeSchema = z
   .enum([LINK, SESSION, TAG, TOPIC, LINKMIX])
   .refine(async (val) => ({}));
+
+const MediaTypeSchema = z
+  .enum(["IMAGE", "VIDEO", "AUDIO"])
+  .refine(async (val) => ({}));
+
 const CountSchema = (count: number) =>
   z.string().refine(
     async (val) => parseInt(val) <= count,
@@ -60,6 +65,7 @@ export const LinkSchema = z.object({
   tags: StringArrayLengthSchema(5).optional(),
   note: StringLengthSchema(200).optional(),
   linkMixId: z.string().optional(),
+  mediaType: MediaTypeSchema.optional(),
 });
 
 export const UpdateLinkSchema = z.object({
