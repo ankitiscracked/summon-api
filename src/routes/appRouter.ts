@@ -11,8 +11,10 @@ import {
   QueryResult,
 } from "../../types";
 import {
+  addEmailToWaitlist,
   addItemsToInbox,
   addToInbox,
+  emailExistsInWaitlist,
   getInboxItems,
   getPins,
   pinItem,
@@ -237,6 +239,24 @@ router.get(
   "/tags/top",
   asyncHandler(async (req: Request, res: Response) => {
     const result = await getTopTags(req.body.userId);
+    sendResponse(result, res);
+  })
+);
+
+router.get(
+  "/waitlist",
+  asyncHandler(async (req: Request, res: Response) => {
+    const userEmail = req.query.email as string;
+    const result = await emailExistsInWaitlist(userEmail);
+    sendResponse(result, res);
+  })
+);
+
+router.post(
+  "/waitlist",
+  asyncHandler(async (req: Request, res: Response) => {
+    const userEmail = req.body.email as string;
+    const result = await addEmailToWaitlist(userEmail);
     sendResponse(result, res);
   })
 );

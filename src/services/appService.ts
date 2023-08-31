@@ -14,6 +14,7 @@ import {
   LINK_COLLECTION,
   PIN_COLLECTION,
   SESSION_COLLECTION,
+  WAITLIST_COLLECTION,
 } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
@@ -288,4 +289,38 @@ const addRelatedBatchItemsForDelete = (
       }
     });
   });
+};
+
+export const emailExistsInWaitlist = async (email: string) => {
+  const result = <QueryResult>{};
+
+  const document = await db.collection(WAITLIST_COLLECTION).doc(email).get();
+  if (!document.exists) {
+    result.errorCode = 404;
+    result.errorMessage = "User does not exist in the waitlist";
+    return result;
+  }
+
+  const userData = document.data() as any;
+  if (!userData.enabled) {
+    result.errorCode = 403;
+    result.errorMessage = "User is not enabled to access the app";
+  }
+
+  result.successCode = 200;
+  return result;
+};
+
+export const addEmailToWaitlist = async (email: string) => {
+  const result = <QueryResult>{};
+
+  try {
+    await db.collection(WAITLIST_COLLECTION).doc(email).set({ enabled: true });
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 404;
+    result.errorMessage = "Failed to add the email to the waitlist";
+  }
+
+  return result;
 };
