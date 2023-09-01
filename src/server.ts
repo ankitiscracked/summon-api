@@ -13,6 +13,7 @@ import userRouter from "./routes/userRouter";
 import notesRouter from "./routes/notesRouter";
 import linkMixRouter from "./routes/linkMixRouter";
 import streamRouter from "./routes/streamsRouter";
+import publicRouter from "./routes/publicRouter";
 
 import {
   createLinksCollection,
@@ -43,6 +44,7 @@ if (typesenseClient) {
 app.use(express.json());
 app.use(cors());
 app.use(cookieParser());
+app.use("/public", publicRouter);
 // app.use(csrfMiddleware);
 app.use(authMiddleware);
 

@@ -315,7 +315,7 @@ export const addEmailToWaitlist = async (email: string) => {
   const result = <QueryResult>{};
 
   try {
-    await db.collection(WAITLIST_COLLECTION).doc(email).set({ enabled: true });
+    await db.collection(WAITLIST_COLLECTION).doc(email).set({ enabled: false });
     result.successCode = 200;
   } catch (error) {
     result.errorCode = 404;
