@@ -8,7 +8,7 @@ import {
   saveStream,
   updateStream,
 } from "../services/streamsService";
-import { QueryResult } from "../../types";
+import { QueryResult, UpdateStreamPayload } from "../../types";
 import { update } from "lodash";
 import { updateSession } from "../database/database";
 
@@ -49,9 +49,11 @@ router.post(
 router.put(
   "/:streamId",
   asyncHandler(async (req, res) => {
-    const stream = req.body;
-    const result = await updateStream(stream);
+    const streamId = req.params.streamId;
+    const stream = req.body as UpdateStreamPayload;
+    const result = await updateStream(streamId, stream);
     sendResponse(result, res);
   })
 );
+
 export default router;

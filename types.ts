@@ -40,6 +40,10 @@ export interface SessionPaylaod extends z.infer<typeof SessionSchema> {
   userId: string;
 }
 
+export interface NotePayload {
+  chunks: string[];
+  userId: string;
+}
 export interface LinkMetadata {
   author?: string;
   data?: string;
@@ -339,16 +343,18 @@ export interface Note {
 
 export interface SaveStreamPayload {
   title: string;
+  link?: LinkPayload;
   linkIds?: string[];
+  noteIds?: string[];
   note?: Note;
   userId: string;
 }
 
 export interface UpdateStreamPayload {
-  id: string;
-  link?: { title: string; url: string };
+  link?: LinkPayload;
   linkIds?: string[];
-  note?: string;
+  noteIds?: string[];
+  note?: Note;
   userId: string;
 }
 

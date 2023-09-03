@@ -1,4 +1,4 @@
-import { set } from "lodash";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import {
   Link,
   Note,
@@ -6,7 +6,6 @@ import {
   SaveStreamPayload,
   Stream,
   StreamResult,
-  UpdateStream,
   UpdateStreamPayload,
 } from "../../types";
 import { db } from "../database/firebase";
@@ -17,31 +16,29 @@ import {
   STREAMS_COLLECTION,
 } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
-import { addNote } from "./notesService";
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { saveStandaloneLink } from "./linkService";
+import { addNote } from "./notesService";
+import { string } from "zod";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
-  let noteId: string | undefined;
+
+  let addedNoteId: string | undefined;
+  let addedLinkId: string | undefined;
+
   try {
     if (payload.note) {
-      const doc = await addNote(payload.note);
-      noteId = doc.data.id;
+      const note = { ...payload.note, userId: payload.userId };
+      const doc = await addNote(note);
+      addedNoteId = doc.data.id;
     }
 
-    let stream: Stream = {
-      title: payload.title,
-      userId: payload.userId,
-      createdOn: Timestamp.now().toMillis(),
-      updatedOn: Timestamp.now().toMillis(),
-    };
-    if (payload.linkIds) stream.linkIds = payload.linkIds;
-
-    if (noteId) {
-      stream.noteIds = Array.of(noteId);
+    if (payload.link) {
+      const doc = await saveStandaloneLink(payload.link);
+      addedLinkId = doc.data.id;
     }
 
+    const stream = getSaveStreamPayload(payload, addedNoteId, addedLinkId);
     await db.collection(STREAMS_COLLECTION).add(stream);
     result.successCode = 200;
   } catch (error) {
@@ -53,15 +50,21 @@ export const saveStream = async (payload: SaveStreamPayload) => {
   return result;
 };
 
-export const updateStream = async (payload: UpdateStreamPayload) => {
+export const updateStream = async (
+  streamId: string,
+  payload: UpdateStreamPayload
+) => {
   const result = <QueryResult>{};
+
   let noteId: string | undefined;
   let linkId: string | undefined;
 
   try {
-    const stream = db.collection(STREAMS_COLLECTION).doc(payload.id);
+    const stream = db.collection(STREAMS_COLLECTION).doc(streamId);
+
     if (payload.note) {
-      const doc = await addNote(payload.note);
+      const note = { ...payload.note, userId: payload.userId };
+      const doc = await addNote(note);
       noteId = doc.data.id;
     }
 
@@ -71,13 +74,7 @@ export const updateStream = async (payload: UpdateStreamPayload) => {
       linkId = doc.data.id;
     }
 
-    const updateStream = {} as any;
-    if (noteId) updateStream.noteIds = FieldValue.arrayUnion(noteId);
-    if (linkId) updateStream.linkIds = FieldValue.arrayUnion(linkId);
-    if (payload.linkIds)
-      updateStream.linkIds = FieldValue.arrayUnion(payload.linkIds);
-    updateStream.updatedOn = Timestamp.now().toMillis();
-
+    const updateStream = getUpdateStreamPayload(noteId, linkId, payload);
     await stream.update(updateStream);
     result.successCode = 200;
   } catch (error) {
@@ -176,3 +173,44 @@ export const getStreams = async (userId: string) => {
 
   return result;
 };
+
+function getUpdateStreamPayload(
+  noteId: string | undefined,
+  linkId: string | undefined,
+  payload: UpdateStreamPayload
+) {
+  const updateStream = {} as any;
+  if (noteId) updateStream.noteIds = FieldValue.arrayUnion(noteId);
+  if (linkId) updateStream.linkIds = FieldValue.arrayUnion(linkId);
+  if (payload.linkIds)
+    updateStream.linkIds = FieldValue.arrayUnion(payload.linkIds);
+  if (payload.noteIds)
+    updateStream.noteIds = FieldValue.arrayUnion(payload.noteIds);
+  updateStream.updatedOn = Timestamp.now().toMillis();
+  return updateStream;
+}
+
+function getSaveStreamPayload(
+  payload: SaveStreamPayload,
+  addedNoteId: string | undefined,
+  addedLinkId: string | undefined
+) {
+  let stream: Stream = {
+    title: payload.title,
+    userId: payload.userId,
+    createdOn: Timestamp.now().toMillis(),
+    updatedOn: Timestamp.now().toMillis(),
+  };
+
+  if (payload.linkIds) stream.linkIds = payload.linkIds;
+  if (payload.noteIds) stream.noteIds = payload.noteIds;
+
+  if (addedNoteId) {
+    stream.noteIds = Array.of(addedNoteId);
+  }
+
+  if (addedLinkId) {
+    stream.linkIds = Array.of(addedLinkId);
+  }
+  return stream;
+}
