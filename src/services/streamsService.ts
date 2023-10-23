@@ -1,45 +1,40 @@
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import {
-  Link,
-  Note,
+  DocumentReference,
+  FieldValue,
+  Timestamp,
+} from "firebase-admin/firestore";
+import _ from "lodash";
+import {
   QueryResult,
   SaveStreamPayload,
   Stream,
+  StreamItem,
+  StreamItemType,
+  StreamPayload,
   StreamResult,
   UpdateStreamPayload,
 } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
-import {
-  LINK_COLLECTION,
-  NOTES_COLLECTION,
-  STREAMS_COLLECTION,
-} from "../utils/constants";
+import { STREAMS_COLLECTION, getTagColors } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
-import { saveStandaloneLink } from "./linkService";
-import { addNote } from "./notesService";
-import { string } from "zod";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
 
-  let addedNoteId: string | undefined;
-  let addedLinkId: string | undefined;
-
   try {
-    if (payload.note) {
-      const note = { ...payload.note, userId: payload.userId };
-      const doc = await addNote(note);
-      addedNoteId = doc.data.id;
-    }
+    const stream = db.collection(STREAMS_COLLECTION).doc();
+    await stream.create({
+      title: payload.title,
+      createdOn: Timestamp.now().toMillis(),
+      userId: payload.userId,
+    });
 
-    if (payload.link) {
-      const doc = await saveStandaloneLink(payload.link);
-      addedLinkId = doc.data.id;
+    if (payload.link || payload.image || payload.note || payload.snippet) {
+      addStreamItem(payload, stream);
+    } else {
+      await stream.update(getStreamPayload(payload));
     }
-
-    const stream = getSaveStreamPayload(payload, addedNoteId, addedLinkId);
-    await db.collection(STREAMS_COLLECTION).add(stream);
     result.successCode = 200;
   } catch (error) {
     logger.error(error, "Error occured while saving a stream.", payload);
@@ -55,27 +50,14 @@ export const updateStream = async (
   payload: UpdateStreamPayload
 ) => {
   const result = <QueryResult>{};
-
-  let noteId: string | undefined;
-  let linkId: string | undefined;
-
   try {
     const stream = db.collection(STREAMS_COLLECTION).doc(streamId);
 
-    if (payload.note) {
-      const note = { ...payload.note, userId: payload.userId };
-      const doc = await addNote(note);
-      noteId = doc.data.id;
+    if (payload.link || payload.image || payload.note || payload.snippet) {
+      addStreamItem(payload, stream);
+    } else {
+      await stream.update(getStreamPayload(payload));
     }
-
-    if (payload.link) {
-      const link = { ...payload.link, userId: payload.userId };
-      const doc = await saveStandaloneLink(link);
-      linkId = doc.data.id;
-    }
-
-    const updateStream = getUpdateStreamPayload(noteId, linkId, payload);
-    await stream.update(updateStream);
     result.successCode = 200;
   } catch (error) {
     logger.error(error, "Error occured while saving a stream.", payload);
@@ -86,39 +68,59 @@ export const updateStream = async (
   return result;
 };
 
+const addStreamItem = async (
+  payload: SaveStreamPayload | UpdateStreamPayload,
+  stream: DocumentReference
+) => {
+  const createdOn = Timestamp.now().toMillis();
+  const { bg, fg } = getTagColors();
+  let itemsCountToIncrement = 0;
+
+  if (payload.link) {
+    await stream
+      .collection("links")
+      .add({ ...payload.link, createdOn: createdOn });
+    itemsCountToIncrement++;
+  } else if (payload.image) {
+    stream.collection("images").add({ ...payload.image, createdOn: createdOn });
+    itemsCountToIncrement++;
+  } else if (payload.note) {
+    stream
+      .collection("notes")
+      .add({ ...payload.note, createdOn: createdOn, bgColor: bg, fgColor: fg });
+    itemsCountToIncrement++;
+  } else if (payload.snippet) {
+    stream
+      .collection("snippets")
+      .add({ ...payload.snippet, createdOn: createdOn });
+    itemsCountToIncrement++;
+  }
+
+  await stream.update({
+    updatedOn: Timestamp.now().toMillis(),
+    totalItems: FieldValue.increment(itemsCountToIncrement),
+  });
+};
+
 export const getStream = async (streamId: string) => {
   const result = <QueryResult>{};
   try {
-    const snapshot = await db
-      .collection(STREAMS_COLLECTION)
-      .doc(streamId)
-      .get();
-    const stream = snapshot.data() as Stream;
+    const docRef = db.collection(STREAMS_COLLECTION).doc(streamId);
+    const stream = (await docRef.get()).data() as StreamResult;
 
-    let streamResult = <StreamResult>{ title: stream.title };
-    if (stream.linkIds) {
-      const linkPromises = stream.linkIds.map((linkId) =>
-        db.collection(LINK_COLLECTION).doc(linkId).get()
-      );
-      const snapshots = await Promise.all(linkPromises);
-      streamResult.links = snapshots.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Link[];
-    }
+    const images = (await getStreamItems(streamId, "images")) as StreamItem[];
+    const snippets = (await getStreamItems(
+      streamId,
+      "snippets"
+    )) as StreamItem[];
+    const links = (await getStreamItems(streamId, "snippets")) as StreamItem[];
+    const notes = (await getStreamItems(streamId, "notes")) as StreamItem[];
 
-    if (stream.noteIds) {
-      const notePromises = stream.noteIds.map((noteId) =>
-        db.collection(NOTES_COLLECTION).doc(noteId).get()
-      );
-      const snapshots = await Promise.all(notePromises);
-      streamResult.notes = snapshots.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as unknown as Note[];
-    }
+    const items: StreamItem[] = [...images, ...snippets, ...links, ...notes];
+    const sortedItems = _.sortBy(items, "createdOn");
+    stream.items = sortedItems;
 
-    result.data = streamResult;
+    result.data = stream;
     result.successCode = 200;
   } catch (error) {
     logger.error(error, "Error occured while getting a note.", streamId);
@@ -129,13 +131,14 @@ export const getStream = async (streamId: string) => {
   return result;
 };
 
-export const getAllStreams = async (userId: string, query?: string) => {
+export const getAllStreamOptions = async (userId: string, query?: string) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection(STREAMS_COLLECTION)
       .where("title", ">=", query)
       .where("title", "<=", query + "\uf8ff")
+      .where("userId", "==", userId)
       .get();
     result.data = snapshot.docs
       ?.map((doc) => ({ id: doc.id, ...doc.data() } as Stream))
@@ -146,6 +149,7 @@ export const getAllStreams = async (userId: string, query?: string) => {
       }));
     result.successCode = 200;
   } catch (error) {
+    console.log(error);
     result.errorCode = 500;
     result.errorMessage = INTERNAL_SERVER_ERROR;
   }
@@ -158,6 +162,7 @@ export const getStreams = async (userId: string) => {
     const snapshot = await db
       .collection(STREAMS_COLLECTION)
       .where("userId", "==", userId)
+      .orderBy("createdOn", "desc")
       .get();
     result.data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     result.successCode = 200;
@@ -174,43 +179,60 @@ export const getStreams = async (userId: string) => {
   return result;
 };
 
-function getUpdateStreamPayload(
-  noteId: string | undefined,
-  linkId: string | undefined,
-  payload: UpdateStreamPayload
-) {
-  const updateStream = {} as any;
-  if (noteId) updateStream.noteIds = FieldValue.arrayUnion(noteId);
-  if (linkId) updateStream.linkIds = FieldValue.arrayUnion(linkId);
-  if (payload.linkIds)
-    updateStream.linkIds = FieldValue.arrayUnion(payload.linkIds);
-  if (payload.noteIds)
-    updateStream.noteIds = FieldValue.arrayUnion(payload.noteIds);
-  updateStream.updatedOn = Timestamp.now().toMillis();
-  return updateStream;
-}
-
-function getSaveStreamPayload(
-  payload: SaveStreamPayload,
-  addedNoteId: string | undefined,
-  addedLinkId: string | undefined
-) {
-  let stream: Stream = {
-    title: payload.title,
-    userId: payload.userId,
-    createdOn: Timestamp.now().toMillis(),
+const getStreamPayload = (payload: StreamPayload) => {
+  const finalPayload: any = {
     updatedOn: Timestamp.now().toMillis(),
   };
 
-  if (payload.linkIds) stream.linkIds = payload.linkIds;
-  if (payload.noteIds) stream.noteIds = payload.noteIds;
-
-  if (addedNoteId) {
-    stream.noteIds = Array.of(addedNoteId);
+  if (payload.linkIds) {
+    finalPayload.linkIds = FieldValue.arrayUnion(payload.linkIds);
   }
 
-  if (addedLinkId) {
-    stream.linkIds = Array.of(addedLinkId);
+  if (payload.noteIds) {
+    finalPayload.noteIds = FieldValue.arrayUnion(payload.noteIds);
   }
-  return stream;
+
+  return finalPayload;
+};
+
+async function getStreamItems(streamId: string, collection: string) {
+  const docRef = db.collection(STREAMS_COLLECTION).doc(streamId);
+  return (await docRef.collection(collection).get()).docs.map((doc) => ({
+    ...doc.data(),
+    type: mapStreamItemType(collection),
+  }));
 }
+
+function mapStreamItemType(collection: string): StreamItemType {
+  if (collection === "links") return "LINK";
+  else if (collection === "images") return "IMAGE";
+  else if (collection === "snippets") return "SNIPPET";
+  else if (collection === "notes") return "NOTE";
+  else throw new Error("Stream item type is not supported");
+}
+
+export const getTopStreams = async (userId: string) => {
+  const result = <QueryResult>{};
+
+  try {
+    const snapshot = await db
+      .collection("streams")
+      .orderBy("totalItems", "desc")
+      .limit(5)
+      .get();
+    result.data = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(
+      error,
+      "Error occured while getting top streams for user id: ",
+      userId
+    );
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
+  }
+  return result;
+};

@@ -339,42 +339,56 @@ export interface LinkMix extends LinkMixPayload {
 
 export interface Note {
   chunks: string[];
-}
-
-export interface SaveStreamPayload {
-  title: string;
-  link?: LinkPayload;
-  linkIds?: string[];
-  noteIds?: string[];
-  note?: Note;
-  userId: string;
-}
-
-export interface UpdateStreamPayload {
-  link?: LinkPayload;
-  linkIds?: string[];
-  noteIds?: string[];
-  note?: Note;
-  userId: string;
-}
-
-export interface UpdateStream {
-  noteIds: any;
-  linkIds: any;
-}
-
-export interface Stream {
-  id?: string;
-  title: string;
-  linkIds?: string[];
-  noteIds?: string[];
-  userId: string;
   createdOn: number;
   updatedOn: number;
 }
-export interface StreamResult {
-  id?: string;
+
+export interface Snippet {
+  chunks: string[];
+  note: Note;
+  createdOn: number;
+  sourceUrl: string;
+}
+
+export interface Image {
+  url: string;
+  sourceUrl: string;
+  note: Note;
+  createdOn: number;
+}
+
+export interface StreamPayload {
+  link?: Pick<Link, "title" | "url" | "note" | "createdOn">;
+  image?: Image;
+  snippet?: Snippet;
+  note?: Note;
+  linkIds?: string[];
+  noteIds?: string[];
+  userId: string;
+}
+export interface SaveStreamPayload extends StreamPayload {
   title: string;
-  links: Link[];
-  notes: Note[];
+}
+
+export interface UpdateStreamPayload extends StreamPayload {
+  streamId: string;
+}
+
+export interface Stream extends StreamPayload {
+  id?: string;
+  title?: string;
+  linkIds?: string[];
+  noteIds?: string[];
+  createdOn: number;
+  updatedOn: number;
+}
+export interface StreamResult
+  extends Omit<Stream, "linkIds" | "noteIds" | "userId"> {
+  items: StreamItem[];
+}
+
+export type StreamItemType = "LINK" | "SNIPPET" | "IMAGE" | "NOTE";
+export interface StreamItem {
+  createdOn: number;
+  type: StreamItemType;
 }

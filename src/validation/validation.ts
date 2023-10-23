@@ -65,7 +65,6 @@ export const LinkSchema = z.object({
   tags: StringArrayLengthSchema(5).optional(),
   note: z.string().optional(),
   linkMixId: z.string().optional(),
-  mediaType: MediaTypeSchema.optional(),
 });
 
 export const UpdateLinkSchema = z.object({

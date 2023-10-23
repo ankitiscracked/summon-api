@@ -1,16 +1,20 @@
-import express, { Router } from "express";
+import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
-import { sendResponse } from "../utils/routerUtils";
 import {
-  getAllStreams,
+  QueryResult,
+  SaveStreamPayload,
+  UpdateStreamPayload,
+} from "../../types";
+import {
+  getAllStreamOptions,
   getStream,
   getStreams,
+  getTopStreams,
   saveStream,
   updateStream,
 } from "../services/streamsService";
-import { QueryResult, UpdateStreamPayload } from "../../types";
-import { update } from "lodash";
-import { updateSession } from "../database/database";
+import { sendResponse } from "../utils/routerUtils";
+import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 const router: Router = express.Router();
 
@@ -22,9 +26,28 @@ router.get(
     if (!query) {
       result = await getStreams(req.body.userId);
     } else {
-      result = await getAllStreams(req.body.userId, query);
+      result = await getAllStreamOptions(req.body.userId, query);
     }
     sendResponse(result, res);
+  })
+);
+
+router.get(
+  "/homepage",
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const result = await Promise.all([
+        getTopStreams(req.body.userId),
+        getStreams(req.body.userId),
+      ]);
+      const homePageLinks = {
+        top: result[0].data,
+        recent: result[1].data,
+      };
+      res.status(200).json(homePageLinks);
+    } catch (error) {
+      res.status(500).send(INTERNAL_SERVER_ERROR);
+    }
   })
 );
 
@@ -40,7 +63,8 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req, res) => {
-    const stream = req.body;
+    const stream = req.body as SaveStreamPayload;
+    console.log("stream payload: ", stream);
     const result = await saveStream(stream);
     sendResponse(result, res);
   })
@@ -51,6 +75,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     const stream = req.body as UpdateStreamPayload;
+    console.log("stream paylaod: ", stream);
     const result = await updateStream(streamId, stream);
     sendResponse(result, res);
   })

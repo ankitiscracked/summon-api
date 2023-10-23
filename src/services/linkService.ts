@@ -58,7 +58,6 @@ const getLink = (payload: LinkPayload) => {
     });
   }
   if (payload.linkMixId) link.linkMixId = payload.linkMixId;
-  if (payload.mediaType) link.mediaType = payload.mediaType;
   if (payload.note) link.note = payload.note;
 
   return link;
