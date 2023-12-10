@@ -161,6 +161,7 @@ export interface QueryResult {
   errorCode: number;
   successCode: number;
   confirmationMessage: string;
+  nextPage?: number | null;
 }
 
 export interface TabGroup extends z.infer<typeof TabGroupSchema> {

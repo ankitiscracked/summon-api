@@ -22,6 +22,7 @@ import {
 } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { fetchLinkMetadata } from "./metadataService";
+import { off } from "process";
 
 const getLink = (payload: LinkPayload) => {
   const link: Link = {
@@ -201,6 +202,32 @@ export const getTimeGroupedLinks = async (
       earlierThisWeek: earlierThisWeek,
       earlierThisMonth: earlierThisMonth,
     };
+  } catch (error) {
+    console.log(error);
+  }
+  return result;
+};
+
+export const getPagedLinks = async (pageNumber: number, userId: number) => {
+  const result = <QueryResult>{};
+  try {
+    const offset = pageNumber * 20;
+    const totalLinks = (await db.collection("links").count().get()).data()
+      .count;
+    const snapshot = await db
+      .collection("links")
+      .where("userId", "==", userId)
+      .limit(20)
+      .offset(offset)
+      .orderBy("createdOn", "desc")
+      .get();
+
+    result.data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    if (snapshot.size < 20) result.nextPage = null;
+    else if (offset + snapshot.size === totalLinks) result.nextPage = null;
+    else result.nextPage = pageNumber + 1;
+
+    result.successCode = 200;
   } catch (error) {
     console.log(error);
   }

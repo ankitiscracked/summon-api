@@ -23,11 +23,14 @@ export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
 
   try {
+    const { bg, fg } = getTagColors();
     const stream = db.collection(STREAMS_COLLECTION).doc();
     await stream.create({
       title: payload.title,
       createdOn: Timestamp.now().toMillis(),
       userId: payload.userId,
+      bgColor: bg,
+      fgColor: fg,
     });
 
     if (payload.link || payload.image || payload.note || payload.snippet) {
@@ -164,7 +167,11 @@ export const getStreams = async (userId: string) => {
       .where("userId", "==", userId)
       .orderBy("createdOn", "desc")
       .get();
-    result.data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    result.data = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+      itemType: "STREAM",
+    }));
     result.successCode = 200;
   } catch (error) {
     logger.error(

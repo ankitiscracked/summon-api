@@ -3,6 +3,7 @@ import asyncHandler from "express-async-handler";
 import { getPins } from "../services/appService";
 import {
   createSession,
+  getPagedSessions,
   getSessions,
   getTimeGroupedSessions,
   updateSession,
@@ -27,24 +28,49 @@ router.get(
   })
 );
 
+// router.get(
+//   "/homepage",
+//   asyncHandler(async (req: Request, res: Response) => {
+//     validateRequest(GetSchema, req.query, req, res);
+//     try {
+//       const result = await Promise.all([
+//         getPins(SESSION, 10, req.body.userId),
+//         getTimeGroupedSessions(
+//           parseInt(req.query.count as any),
+//           parseInt(req.query.offset as any),
+//           req.body.userId
+//         ),
+//       ]);
+//       const homePageLinks = {
+//         pinned: result[0].data,
+//         timeGroupedSessions: result[1].data,
+//       };
+//       res.status(200).send(homePageLinks);
+//     } catch (error) {
+//       res.status(500).send(INTERNAL_SERVER_ERROR);
+//     }
+//   })
+// );
+
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(GetSchema, req.query, req, res);
+    // validateRequest(GetSchema, req.query, req, res);
+
     try {
       const result = await Promise.all([
         getPins(SESSION, 10, req.body.userId),
-        getTimeGroupedSessions(
-          parseInt(req.query.count as any),
-          parseInt(req.query.offset as any),
+        getPagedSessions(
+          parseInt(req.query.pageNumber as any),
           req.body.userId
         ),
       ]);
       const homePageLinks = {
         pinned: result[0].data,
-        timeGroupedSessions: result[1].data,
+        timed: result[1].data,
+        nextPage: result[1].nextPage,
       };
-      res.status(200).send(homePageLinks);
+      res.status(200).json(homePageLinks);
     } catch (error) {
       res.status(500).send(INTERNAL_SERVER_ERROR);
     }

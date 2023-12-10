@@ -5,6 +5,7 @@ import {
   getCopiedLinks,
   getLinkMetadata,
   getLinks,
+  getPagedLinks,
   getTimeGroupedLinks,
   logLinksCopied,
   saveStandaloneLink,
@@ -31,23 +32,45 @@ router.get(
   })
 );
 
+// router.get(
+//   "/homepage",
+//   asyncHandler(async (req: Request, res: Response) => {
+//     validateRequest(GetSchema, req.query, req, res);
+
+//     try {
+//       const result = await Promise.all([
+//         getPins(LINK, 10, req.body.userId),
+//         getTimeGroupedLinks(
+//           parseInt(req.query.count as any),
+//           parseInt(req.query.offset as any),
+//           req.body.userId
+//         ),
+//       ]);
+//       const homePageLinks = {
+//         pinned: result[0].data,
+//         timeGroupedLinks: result[1].data,
+//       };
+//       res.status(200).json(homePageLinks);
+//     } catch (error) {
+//       res.status(500).send(INTERNAL_SERVER_ERROR);
+//     }
+//   })
+// );
+
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(GetSchema, req.query, req, res);
+    // validateRequest(GetSchema, req.query, req, res);
 
     try {
       const result = await Promise.all([
         getPins(LINK, 10, req.body.userId),
-        getTimeGroupedLinks(
-          parseInt(req.query.count as any),
-          parseInt(req.query.offset as any),
-          req.body.userId
-        ),
+        getPagedLinks(parseInt(req.query.pageNumber as any), req.body.userId),
       ]);
       const homePageLinks = {
         pinned: result[0].data,
-        timeGroupedLinks: result[1].data,
+        timed: result[1].data,
+        nextPage: result[1].nextPage,
       };
       res.status(200).json(homePageLinks);
     } catch (error) {
