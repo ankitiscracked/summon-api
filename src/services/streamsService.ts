@@ -243,3 +243,14 @@ export const getTopStreams = async (userId: string) => {
   }
   return result;
 };
+
+export const deleteStream = async (streamId: string) => {
+  const result = <QueryResult>{};
+  try {
+    await db.collection(STREAMS_COLLECTION).doc(streamId);
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 500;
+  }
+  return result;
+};

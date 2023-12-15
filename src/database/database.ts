@@ -42,8 +42,6 @@ export const saveLink = async (link: Link) => {
 
 export const saveLinks = (links: Link[]) => {};
 
-export const deleteLink = (linkId: string) => {};
-
 export const getSession = (sessionId: string) => {};
 
 export const saveSession = async (session: Session) => {

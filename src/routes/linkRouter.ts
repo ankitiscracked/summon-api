@@ -2,6 +2,7 @@ import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { getPins } from "../services/appService";
 import {
+  deleteLink,
   getCopiedLinks,
   getLinkMetadata,
   getLinks,
@@ -124,6 +125,14 @@ router.get(
   "/copied",
   asyncHandler(async (req: Request, res: Response) => {
     const result = await getCopiedLinks(req.body.userId);
+    sendResponse(result, res);
+  })
+);
+
+router.delete(
+  "/:linkId",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await deleteLink(req.params.linkId);
     sendResponse(result, res);
   })
 );

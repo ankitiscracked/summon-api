@@ -2,7 +2,6 @@ import dayjs from "dayjs";
 import { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import {
   CopiedLinkIds,
-  CopiedLinks,
   Link,
   LinkBundle,
   LinkPayload,
@@ -15,14 +14,13 @@ import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
 import {
   COPIED_LINKS_COLLECTION,
-  getTagColors,
   LINK,
   LINK_COLLECTION,
   LINK_SAVED_EVENT,
+  getTagColors,
 } from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { fetchLinkMetadata } from "./metadataService";
-import { off } from "process";
 
 const getLink = (payload: LinkPayload) => {
   const link: Link = {
@@ -369,5 +367,16 @@ export const getCopiedLinks = async (userId: string) => {
     result.errorMessage = INTERNAL_SERVER_ERROR;
   }
 
+  return result;
+};
+
+export const deleteLink = async (linkId: string) => {
+  const result = <QueryResult>{};
+  try {
+    await db.collection(LINK_COLLECTION).doc(linkId).delete();
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 500;
+  }
   return result;
 };

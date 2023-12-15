@@ -6,6 +6,7 @@ import {
   UpdateStreamPayload,
 } from "../../types";
 import {
+  deleteStream,
   getAllStreamOptions,
   getStream,
   getStreams,
@@ -77,6 +78,15 @@ router.put(
     const stream = req.body as UpdateStreamPayload;
     console.log("stream paylaod: ", stream);
     const result = await updateStream(streamId, stream);
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/:streamId",
+  asyncHandler(async (req, res) => {
+    const streamId = req.params.streamId;
+    const result = await deleteStream(streamId);
     sendResponse(result, res);
   })
 );
