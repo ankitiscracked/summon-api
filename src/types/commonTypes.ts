@@ -1,0 +1,100 @@
+import { z } from "zod";
+import {
+  ActionTypeSchema,
+  AppComponentSchema,
+  ItemActionSchema,
+  ItemActionsQuerySchema,
+  TimeRangeSchema,
+} from "../validation/apiSchema";
+import { Link } from "./linkTypes";
+import { Session } from "inspector";
+
+export interface ItemAction extends z.infer<typeof ItemActionSchema> {
+  createdOn: number;
+}
+
+export type ActionType = z.infer<typeof ActionTypeSchema>;
+
+export type AppComponent = z.infer<typeof AppComponentSchema>;
+
+export type TimeRange = z.infer<typeof TimeRangeSchema>;
+
+export type ItemActionsQuery = z.infer<typeof ItemActionsQuerySchema>;
+
+export type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC" | "LINKMIX";
+export type FilterType = "Tag" | "Topic" | "Publisher" | "Author";
+
+export type ColoredTag = {
+  name: string;
+  bgColor: string;
+  fgColor: string;
+};
+
+export interface NotePayload {
+  chunks: string[];
+  userId: string;
+}
+
+export interface Topic {
+  topicId?: string;
+  title: string;
+  createdOn: number;
+  lastOpenedOn: number;
+  itemType: ItemType;
+  itemsCount: number;
+  userId: string;
+  bgColor: string;
+  fgColor: string;
+}
+
+export interface Tag {
+  tagId?: string;
+  title: string;
+  createdOn: number;
+  lastOpenedOn: number;
+  itemType: ItemType;
+  itemsCount: number;
+  userId: string;
+  bgColor: string;
+  fgColor: string;
+}
+
+export interface PinItem {
+  itemId: string;
+  pinnedOn?: number;
+  itemType: ItemType;
+  item?: Link | Session;
+  userId: string;
+}
+
+export interface DeletePinItem {
+  pinId: string;
+  type: ItemType;
+  userId: string;
+}
+
+type FilterValue = {
+  title: string;
+};
+
+export interface Filter {
+  type: FilterType;
+  value: FilterValue;
+  count?: number;
+}
+
+export type Facet = {
+  title: string;
+  count: number;
+};
+
+export const fieldNameFilterTypeMap: Record<string, FilterType> = {
+  tags: "Tag",
+  topic: "Topic",
+  "metadata.publisher": "Publisher",
+  "metadata.author": "Author",
+};
+
+export type ResourceCreateListeners = {
+  [event: string]: ((data: any) => void)[];
+};

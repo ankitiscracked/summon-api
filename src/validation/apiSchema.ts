@@ -1,7 +1,13 @@
 import { Request, Response } from "express";
-import { string, z, ZodError, ZodTypeAny } from "zod";
-import { LINK, LINKMIX, SESSION, TAG, TOPIC } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { ZodError, ZodTypeAny, z } from "zod";
+import {
+  INTERNAL_SERVER_ERROR,
+  LINK,
+  LINKMIX,
+  SESSION,
+  TAG,
+  TOPIC,
+} from "../utils/constants";
 
 const ItemTypeSchema = z
   .enum([LINK, SESSION, TAG, TOPIC, LINKMIX])

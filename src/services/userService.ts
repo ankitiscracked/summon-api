@@ -1,8 +1,9 @@
-import { QueryResult, UserPreferencePayload } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
+import { QueryResult } from "../types/apiTypes";
+import { UserPreferencePayload } from "../types/userTypes";
 import { USER_PREFRENCE_COLLECTION } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { INTERNAL_SERVER_ERROR } from "../utils/constants";
 
 export const getUserPreferences = async (userId: string) => {
   const result = <QueryResult>{};

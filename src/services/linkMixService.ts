@@ -1,17 +1,18 @@
 import { Timestamp } from "firebase-admin/firestore";
-import {
-  LinkMix,
-  LinkMixPayload,
-  LinkMixUpdataPayload,
-  QueryResult,
-} from "../../types";
+
 import { db } from "../database/firebase";
 import {
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
   getTagColors,
 } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { INTERNAL_SERVER_ERROR } from "../utils/constants";
+import { QueryResult } from "../types/apiTypes";
+import {
+  LinkMix,
+  LinkMixPayload,
+  LinkMixUpdataPayload,
+} from "../types/linkMixTypes";
 
 export const getLinkMixes = async (userId: string) => {
   const result = <QueryResult>{};

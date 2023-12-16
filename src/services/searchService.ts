@@ -1,26 +1,10 @@
-import { link } from "fs";
 import {
   SearchParams,
   SearchResponse,
 } from "typesense/lib/Typesense/Documents";
 import { MultiSearchResponse } from "typesense/lib/Typesense/MultiSearch";
-import {
-  Facet,
-  fieldNameFilterTypeMap,
-  Filter,
-  FilterMetadata,
-  FilterType,
-  FuzzyMultiSearchResult,
-  Link,
-  MultiSearchResult,
-  Project,
-  QueryResult,
-  SearchPayload,
-  SearchResult,
-  Session,
-  Tag,
-  Topic,
-} from "../../types";
+
+import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
 import {
@@ -31,20 +15,34 @@ import {
   TAG,
   TOPIC,
 } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { INTERNAL_SERVER_ERROR } from "../utils/constants";
 import {
   fuzzyMultiSearchParams,
   multiSearchParams,
 } from "../utils/searchUtils";
-import { db } from "../database/firebase";
-import { json } from "stream/consumers";
+import { Link } from "../types/linkTypes";
+import {
+  FilterMetadata,
+  FuzzyMultiSearchResult,
+  MultiSearchResult,
+  QueryResult,
+  SearchPayload,
+  SearchResult,
+} from "../types/apiTypes";
+import {
+  Filter,
+  FilterType,
+  Tag,
+  Topic,
+  fieldNameFilterTypeMap,
+} from "../types/commonTypes";
+import { Session } from "../types/sessionTypes";
 
 const typesenseClient = getTypesenseClient();
 
 class Result implements SearchResult {
   links: Link[];
   sessions: Session[];
-  projects: Project[];
   errorMessage?: string;
 }
 

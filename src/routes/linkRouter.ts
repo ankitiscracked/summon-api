@@ -7,22 +7,19 @@ import {
   getLinkMetadata,
   getLinks,
   getPagedLinks,
-  getTimeGroupedLinks,
   logLinksCopied,
   saveStandaloneLink,
   updateStandaloneLink,
 } from "../services/linkService";
-import { LINK } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
-import { sendResponse } from "../utils/routerUtils";
+import { sendResponse } from "../utils/apiUtils";
+import { INTERNAL_SERVER_ERROR, LINK } from "../utils/constants";
 import {
-  GetSchema,
   LinkIdsSchema,
   LinkSchema,
   UpdateLinkSchema,
   UrlSchema,
   validateRequest,
-} from "../validation/validation";
+} from "../validation/apiSchema";
 const router: Router = express.Router();
 
 router.get(
@@ -32,31 +29,6 @@ router.get(
     sendResponse(result, res);
   })
 );
-
-// router.get(
-//   "/homepage",
-//   asyncHandler(async (req: Request, res: Response) => {
-//     validateRequest(GetSchema, req.query, req, res);
-
-//     try {
-//       const result = await Promise.all([
-//         getPins(LINK, 10, req.body.userId),
-//         getTimeGroupedLinks(
-//           parseInt(req.query.count as any),
-//           parseInt(req.query.offset as any),
-//           req.body.userId
-//         ),
-//       ]);
-//       const homePageLinks = {
-//         pinned: result[0].data,
-//         timeGroupedLinks: result[1].data,
-//       };
-//       res.status(200).json(homePageLinks);
-//     } catch (error) {
-//       res.status(500).send(INTERNAL_SERVER_ERROR);
-//     }
-//   })
-// );
 
 router.get(
   "/homepage",

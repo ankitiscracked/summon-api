@@ -1,6 +1,6 @@
 import { SearchResponse } from "typesense/lib/Typesense/Documents";
 import { MultiSearchRequestSchema } from "typesense/lib/Typesense/MultiSearch";
-import { Filter, Link } from "../../types";
+import { Filter } from "../types/commonTypes";
 
 export const fuzzyMultiSearchParams = (searchString: string) => {
   return {

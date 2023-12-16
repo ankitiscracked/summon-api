@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { getAuth } from "firebase-admin/auth";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { INTERNAL_SERVER_ERROR } from "../utils/constants";
 
 export const authMiddleware = (
   req: Request,

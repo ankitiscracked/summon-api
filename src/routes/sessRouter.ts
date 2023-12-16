@@ -5,18 +5,15 @@ import {
   createSession,
   getPagedSessions,
   getSessions,
-  getTimeGroupedSessions,
   updateSession,
 } from "../services/sessionService";
-import { SESSION } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
-import { sendResponse } from "../utils/routerUtils";
+import { sendResponse } from "../utils/apiUtils";
+import { INTERNAL_SERVER_ERROR, SESSION } from "../utils/constants";
 import {
-  GetSchema,
   SessionSchema,
   UpdateSessionSchema,
   validateRequest,
-} from "../validation/validation";
+} from "../validation/apiSchema";
 
 const router: Router = express.Router();
 
@@ -27,30 +24,6 @@ router.get(
     sendResponse(result, res);
   })
 );
-
-// router.get(
-//   "/homepage",
-//   asyncHandler(async (req: Request, res: Response) => {
-//     validateRequest(GetSchema, req.query, req, res);
-//     try {
-//       const result = await Promise.all([
-//         getPins(SESSION, 10, req.body.userId),
-//         getTimeGroupedSessions(
-//           parseInt(req.query.count as any),
-//           parseInt(req.query.offset as any),
-//           req.body.userId
-//         ),
-//       ]);
-//       const homePageLinks = {
-//         pinned: result[0].data,
-//         timeGroupedSessions: result[1].data,
-//       };
-//       res.status(200).send(homePageLinks);
-//     } catch (error) {
-//       res.status(500).send(INTERNAL_SERVER_ERROR);
-//     }
-//   })
-// );
 
 router.get(
   "/homepage",

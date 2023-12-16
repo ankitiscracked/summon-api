@@ -5,8 +5,8 @@ import {
   getSearchResults,
   getSimpleSearchResults,
 } from "../services/searchService";
-import { sendResponse } from "../utils/routerUtils";
-import { StringLengthSchema, validateRequest } from "../validation/validation";
+import { sendResponse } from "../utils/apiUtils";
+import { StringLengthSchema, validateRequest } from "../validation/apiSchema";
 const router = express.Router();
 
 router.post("/", async (req: Request, res: Response) => {

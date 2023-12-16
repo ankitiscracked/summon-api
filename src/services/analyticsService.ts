@@ -1,17 +1,17 @@
 import dayjs from "dayjs";
 import { QueryDocumentSnapshot, Timestamp } from "firebase-admin/firestore";
-import { access } from "fs";
-import { ItemAction, ItemActionsQuery, QueryResult } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
+import { QueryResult } from "../types/apiTypes";
+import { ItemAction, ItemActionsQuery } from "../types/commonTypes";
 import { getTotalSecondsSaved } from "../utils/appUtils";
 import {
+  INTERNAL_SERVER_ERROR,
   ITEM_ACTION_COLLECTION,
   LINK,
   LINK_COLLECTION,
   SESSION_COLLECTION,
 } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 export const recordItemAction = async (action: ItemAction) => {
   const result = <QueryResult>{};

@@ -1,15 +1,12 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
-import { UserPreferencePayload } from "../../types";
 import {
   getUserPreferences,
   saveUserPreference,
 } from "../services/userService";
-import { sendResponse } from "../utils/routerUtils";
-import {
-  UserPreferenceSchema,
-  validateRequest,
-} from "../validation/validation";
+import { sendResponse } from "../utils/apiUtils";
+import { UserPreferenceSchema, validateRequest } from "../validation/apiSchema";
+import { UserPreferencePayload } from "../types/userTypes";
 
 const router: Router = express.Router();
 

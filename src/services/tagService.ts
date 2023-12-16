@@ -1,15 +1,16 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { QueryResult, Tag } from "../../types";
 import { getAllTagsGroupedByAlphabets, getObjects } from "../database/database";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
+import { QueryResult } from "../types/apiTypes";
+import { Tag } from "../types/commonTypes";
+import { populateError } from "../utils/apiUtils";
 import {
+  INTERNAL_SERVER_ERROR,
   TAGS_BY_ALPHABETS_COLLECTION,
   TAG_COLLECTION,
 } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
-import { populateError } from "../utils/routerUtils";
 import { getDocumentsForTags } from "./searchService";
 
 const typesenseClient = getTypesenseClient();
@@ -122,25 +123,19 @@ export const getTags = async (userId: string) => {
   return result;
 };
 
-export const getAllTags = async (userId: string, query?: string) => {
+export const getTagOptions = async (userId: string, query?: string) => {
   const result = <QueryResult>{};
-  const q = query ?? "*";
-
-  const searchParams = {
-    q: q,
-    query_by: "title",
-    filter_by: `userId:=${userId}`,
-  };
 
   try {
     const snapshot = await db
       .collection(TAG_COLLECTION)
       .where("title", ">=", query)
       .where("title", "<=", query + "\uf8ff")
+      .where("userId", "==", userId)
       .get();
     result.data = snapshot.docs
-      ?.map((doc) => doc.data() as Tag)
-      .map((tag) => tag.title);
+      ?.map((doc) => ({ tagId: doc.id, ...doc.data() } as Tag))
+      .map((tag) => ({ id: tag.tagId, label: tag.title, value: tag.title }));
     result.successCode = 200;
   } catch (error) {
     result.errorCode = 500;

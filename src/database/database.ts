@@ -1,31 +1,23 @@
-import { FieldValue, Query, Timestamp } from "firebase-admin/firestore";
-import {
-  FetchParams,
-  Link,
-  LinkBundle,
-  Project,
-  QueryResult,
-  Session,
-} from "../../types";
+import { Query } from "firebase-admin/firestore";
+
 import { logger } from "../logger";
+import { FetchParams, QueryResult } from "../types/apiTypes";
+import { Link } from "../types/linkTypes";
+import { Session } from "../types/sessionTypes";
+import {
+  logCreateError,
+  setCreateParams,
+  setErrorParams,
+} from "../utils/apiUtils";
 import {
   LINK,
   LINK_COLLECTION,
   SESSION,
   SESSION_COLLECTION,
   TAGS_BY_ALPHABETS_COLLECTION,
-  TAG_COLLECTION,
   TOPICS_BY_ALPHABETS_COLLECTION,
-  TOPIC_COLLECTION,
 } from "../utils/constants";
-import {
-  logCreateError,
-  setCreateParams,
-  setErrorParams,
-} from "../utils/routerUtils";
 import { db } from "./firebase";
-
-export const getLink = (linkId: string) => {};
 
 export const saveLink = async (link: Link) => {
   let result = <QueryResult>{};
@@ -40,10 +32,6 @@ export const saveLink = async (link: Link) => {
   return result;
 };
 
-export const saveLinks = (links: Link[]) => {};
-
-export const getSession = (sessionId: string) => {};
-
 export const saveSession = async (session: Session) => {
   let result: any = <QueryResult>{};
   try {
@@ -56,51 +44,6 @@ export const saveSession = async (session: Session) => {
   }
   return result;
 };
-
-export const updateSession = (sessionId: string, session: Session) => {};
-
-export const deleteSession = (sessionId: string) => {};
-
-export const getLinksInSession = (sessionId: string) => {};
-
-export const addLinkToSession = (sessionId: string, link: Link) => {};
-
-export const addLinksToSession = (sessionId: string, links: Link[]) => {};
-
-export const deleteLinkInSession = (sessionId: string, linkId: string) => {};
-
-export const deleteLinksInSession = (
-  sessionId: string,
-  linkIds: string[]
-) => {};
-
-export const getProject = (projectId: string) => {};
-
-export const saveProject = async (project: Project) => {
-  let result: any = {};
-  try {
-    await db.collection("projects").add(project);
-    result.success = true;
-  } catch (err) {
-    logger.error("Error occurred while saving project", err);
-    result.errorMessage =
-      "Project could not be saved due to an internal server error. Please contact customer support.";
-  }
-  return result;
-};
-
-export const getLinksInProject = (projectId: string) => {};
-
-export const addLinkToProject = (projectId: string, link: Link) => {};
-
-export const addLinksToProject = (projectId: string, links: Link[]) => {};
-
-export const deleteLinkInProject = (projectId: string, linkId: string) => {};
-
-export const deleteLinksInProject = (
-  projectId: string,
-  linkIds: string[]
-) => {};
 
 export const getObjects = async (
   fetchParams: FetchParams
@@ -137,57 +80,6 @@ export const getObjects = async (
     )} could not be fetched due to an internal server error. Please contact customer support.`;
   }
 
-  return result;
-};
-
-export const saveLinkBundle = async (linkBundle: LinkBundle) => {
-  let result = <QueryResult>{};
-  try {
-    await db.collection("linkBundles").add({
-      title: linkBundle.title,
-      description: linkBundle.description,
-      linkIds: linkBundle.linkIds,
-      createdOn: Timestamp.now().toMillis(),
-      lastOpenedOn: Timestamp.now().toMillis(),
-    });
-  } catch (error) {
-    logger.error("Error occured while creating link bundle.", error);
-    result.errorMessage =
-      "Link bundle could not be saved due to an internal server error. Please contact customer support.";
-  }
-  return result;
-};
-
-export const addLinkToBundle = async (linkBundleId: string, linkId: string) => {
-  let result = <QueryResult>{};
-  try {
-    const linkBundleRef = db.collection("linkBundles").doc(linkBundleId);
-    await linkBundleRef.update({
-      linkIds: FieldValue.arrayUnion(linkId),
-    });
-  } catch (error) {
-    logger.error("Error occured while adding link to link bundle.", linkId);
-    result.errorMessage =
-      "Link bundle could not be updated due to an internal server error. Please contact customer support.";
-  }
-  return result;
-};
-
-export const addLinksToBundle = async (
-  linkBundleId: string,
-  linkIds: string[]
-) => {
-  let result = <QueryResult>{};
-  try {
-    const linkBundleRef = db.collection("linkBundles").doc(linkBundleId);
-    await linkBundleRef.update({
-      linkIds: FieldValue.arrayUnion(...linkIds),
-    });
-  } catch (error) {
-    logger.error("Error occured while adding links to link bundle.", linkIds);
-    result.errorMessage =
-      "Link bundle could not be updated due to an internal server error. Please contact customer support.";
-  }
   return result;
 };
 

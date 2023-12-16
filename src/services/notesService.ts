@@ -1,9 +1,13 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { NotePayload, QueryResult } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
-import { NOTES_COLLECTION, getTagColors } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { QueryResult } from "../types/apiTypes";
+import { NotePayload } from "../types/commonTypes";
+import {
+  INTERNAL_SERVER_ERROR,
+  NOTES_COLLECTION,
+  getTagColors,
+} from "../utils/constants";
 
 export const addNote = async (note: NotePayload) => {
   const result = <QueryResult>{};

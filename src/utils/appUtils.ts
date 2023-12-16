@@ -1,5 +1,5 @@
 import { QueryDocumentSnapshot } from "firebase-admin/firestore";
-import { ItemAction, ItemType } from "../../types";
+import { ItemAction, ItemType } from "../types/commonTypes";
 
 export const getTotalSecondsSaved = (
   itemActions: Array<QueryDocumentSnapshot<ItemAction>>,

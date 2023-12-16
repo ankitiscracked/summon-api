@@ -1,21 +1,19 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
-import {
-  QueryResult,
-  SaveStreamPayload,
-  UpdateStreamPayload,
-} from "../../types";
+
 import {
   deleteStream,
-  getAllStreamOptions,
+  getStreamOptions,
   getStream,
   getStreams,
   getTopStreams,
   saveStream,
   updateStream,
 } from "../services/streamsService";
-import { sendResponse } from "../utils/routerUtils";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import { sendResponse } from "../utils/apiUtils";
+import { INTERNAL_SERVER_ERROR } from "../utils/constants";
+import { QueryResult } from "../types/apiTypes";
+import { SaveStreamPayload, UpdateStreamPayload } from "../types/streamTypes";
 
 const router: Router = express.Router();
 
@@ -27,7 +25,7 @@ router.get(
     if (!query) {
       result = await getStreams(req.body.userId);
     } else {
-      result = await getAllStreamOptions(req.body.userId, query);
+      result = await getStreamOptions(req.body.userId, query);
     }
     sendResponse(result, res);
   })

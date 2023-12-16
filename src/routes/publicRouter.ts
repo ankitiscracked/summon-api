@@ -1,6 +1,6 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
-import { sendResponse } from "../utils/routerUtils";
+import { sendResponse } from "../utils/apiUtils";
 import {
   addEmailToWaitlist,
   emailExistsInWaitlist,

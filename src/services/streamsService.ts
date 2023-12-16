@@ -4,8 +4,12 @@ import {
   Timestamp,
 } from "firebase-admin/firestore";
 import _ from "lodash";
+
+import { db } from "../database/firebase";
+import { logger } from "../logger";
+import { STREAMS_COLLECTION, getTagColors } from "../utils/constants";
+import { INTERNAL_SERVER_ERROR } from "../utils/constants";
 import {
-  QueryResult,
   SaveStreamPayload,
   Stream,
   StreamItem,
@@ -13,11 +17,8 @@ import {
   StreamPayload,
   StreamResult,
   UpdateStreamPayload,
-} from "../../types";
-import { db } from "../database/firebase";
-import { logger } from "../logger";
-import { STREAMS_COLLECTION, getTagColors } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+} from "../types/streamTypes";
+import { QueryResult } from "../types/apiTypes";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
@@ -134,7 +135,7 @@ export const getStream = async (streamId: string) => {
   return result;
 };
 
-export const getAllStreamOptions = async (userId: string, query?: string) => {
+export const getStreamOptions = async (userId: string, query?: string) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db

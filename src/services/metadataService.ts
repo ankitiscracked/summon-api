@@ -1,9 +1,9 @@
 import axios from "axios";
 import { TypesenseError } from "typesense/lib/Typesense/Errors";
-import { Link, LinkMetadata } from "../../types";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
+import { Link, LinkMetadata } from "../types/linkTypes";
 import { LINK_COLLECTION } from "../utils/constants";
 
 const scraper = require("metascraper")([

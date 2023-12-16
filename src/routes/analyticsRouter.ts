@@ -1,26 +1,27 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { Timestamp } from "firebase-admin/firestore";
+
+import {
+  getItemActions,
+  getTimeGroupedItemActions,
+  recordItemAction,
+} from "../services/analyticsService";
+import { sendResponse } from "../utils/apiUtils";
+import {
+  ItemActionSchema,
+  ItemActionsQuerySchema,
+  validateRequest,
+} from "../validation/apiSchema";
 import {
   ActionType,
   AppComponent,
   ItemAction,
   ItemActionsQuery,
   ItemType,
-  QueryResult,
   TimeRange,
-} from "../../types";
-import {
-  getItemActions,
-  getTimeGroupedItemActions,
-  recordItemAction,
-} from "../services/analyticsService";
-import { sendResponse } from "../utils/routerUtils";
-import {
-  ItemActionSchema,
-  ItemActionsQuerySchema,
-  validateRequest,
-} from "../validation/validation";
+} from "../types/commonTypes";
+import { QueryResult } from "../types/apiTypes";
 
 const router: Router = express.Router();
 

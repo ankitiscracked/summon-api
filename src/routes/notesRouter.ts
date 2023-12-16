@@ -1,7 +1,7 @@
 import express, { Router } from "express";
 import asyncHandler from "express-async-handler";
 import { addNote, getNote, getNotes } from "../services/notesService";
-import { sendResponse } from "../utils/routerUtils";
+import { sendResponse } from "../utils/apiUtils";
 
 const router: Router = express.Router();
 

@@ -1,22 +1,23 @@
 import dayjs from "dayjs";
 import { Timestamp } from "firebase-admin/firestore";
-import {
-  QueryResult,
-  Session,
-  SessionPaylaod,
-  UpdateSessionPayload,
-} from "../../types";
+
 import { getObjects, saveSession } from "../database/database";
 import { db } from "../database/firebase";
 import { sessionsEmitter } from "../events/events";
 import { logger } from "../logger";
+import { QueryResult } from "../types/apiTypes";
 import {
+  INTERNAL_SERVER_ERROR,
   SESSION,
   SESSION_COLLECTION,
   SESSION_SAVED_EVENT,
   getTagColors,
 } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
+import {
+  Session,
+  SessionPaylaod,
+  UpdateSessionPayload,
+} from "../types/sessionTypes";
 
 export const getSessions = async (userId: string) => {
   let result = <QueryResult>{};

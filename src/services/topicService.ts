@@ -1,5 +1,4 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { QueryResult, Topic } from "../../types";
 import {
   getAllTopicsGroupedByAlphabets,
   getObjects,
@@ -8,17 +7,19 @@ import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
 import {
+  INTERNAL_SERVER_ERROR,
   TOPIC,
   TOPICS_BY_ALPHABETS_COLLECTION,
   TOPIC_COLLECTION,
 } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import {
   logCreateError,
   populateError,
   setCreateParams,
-} from "../utils/routerUtils";
+} from "../utils/apiUtils";
 import { getLinksForTopics } from "./searchService";
+import { Topic } from "../types/commonTypes";
+import { QueryResult } from "../types/apiTypes";
 
 const typesenseClient = getTypesenseClient();
 
@@ -134,33 +135,23 @@ export const getTopics = async (userId: string) => {
   return result;
 };
 
-export const getAllTopics = async (userId: string, query?: string) => {
+export const getTopicOptions = async (userId: string, query?: string) => {
   const result = <QueryResult>{};
-  const q = query ?? "*";
-
-  const searchParams = {
-    q: q,
-    query_by: "title",
-    filter_by: `userId:=${userId}`,
-  };
 
   try {
-    // const response = await typesenseClient
-    //   .collections("topics")
-    //   .documents()
-    //   .search(searchParams);
-    // const topics = response.hits
-    //   ?.map((hit) => hit.document as Topic)
-    //   .map((topic) => topic.title);
-
     const snapshot = await db
       .collection(TOPIC_COLLECTION)
       .where("title", ">=", query)
       .where("title", "<=", query + "\uf8ff")
+      .where("userId", "==", userId)
       .get();
     result.data = snapshot.docs
-      ?.map((doc) => doc.data() as Topic)
-      .map((topic) => topic.title);
+      ?.map((doc) => ({ topicId: doc.id, ...doc.data() } as Topic))
+      .map((topic) => ({
+        id: topic.topicId,
+        label: topic.title,
+        value: topic.title,
+      }));
     result.successCode = 200;
   } catch (error) {
     result.errorCode = 500;

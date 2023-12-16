@@ -1,6 +1,6 @@
 import { Response } from "express";
-import { QueryResult } from "../../types";
 import { logger } from "../logger";
+import { QueryResult } from "../types/apiTypes";
 
 export const populateError = (incoming: QueryResult, outgoing: QueryResult) => {
   outgoing.errorCode = incoming.errorCode;

@@ -1,25 +1,25 @@
 import dayjs from "dayjs";
 import { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
-import {
-  CopiedLinkIds,
-  Link,
-  LinkBundle,
-  LinkPayload,
-  QueryResult,
-  UpdateLinkPayload,
-} from "../../types";
-import { getObjects, saveLink, saveLinkBundle } from "../database/database";
+
+import { getObjects, saveLink } from "../database/database";
 import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
+import { QueryResult } from "../types/apiTypes";
+import {
+  CopiedLinkIds,
+  Link,
+  LinkPayload,
+  UpdateLinkPayload,
+} from "../types/linkTypes";
 import {
   COPIED_LINKS_COLLECTION,
+  INTERNAL_SERVER_ERROR,
   LINK,
   LINK_COLLECTION,
   LINK_SAVED_EVENT,
   getTagColors,
 } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 import { fetchLinkMetadata } from "./metadataService";
 
 const getLink = (payload: LinkPayload) => {
@@ -255,10 +255,6 @@ export const updateStandaloneLink = async (payload: UpdateLinkPayload) => {
   }
 
   return result;
-};
-
-export const createLinkBundle = async (linkBundle: LinkBundle) => {
-  return saveLinkBundle(linkBundle);
 };
 
 export const getLinkBundles = async (): Promise<QueryResult> => {

@@ -1,20 +1,10 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 import { Timestamp } from "firebase-admin/firestore";
+
 import {
-  DeletePinItem,
-  InboxItem,
-  InboxPayload,
-  ItemType,
-  LinkBundle,
-  PinItem,
-  QueryResult,
-} from "../../types";
-import {
-  addEmailToWaitlist,
   addItemsToInbox,
   addToInbox,
-  emailExistsInWaitlist,
   getInboxItems,
   getPins,
   pinItem,
@@ -22,34 +12,32 @@ import {
   removeItemsFromInbox,
   unPinItem,
 } from "../services/appService";
+import { getLinkBundle, getLinkBundles } from "../services/linkService";
 import {
-  createLinkBundle,
-  getLinkBundle,
-  getLinkBundles,
-} from "../services/linkService";
-import {
-  getAllTags,
   getAllTagsByAlphabets,
+  getTagOptions,
   getTags,
   getTopTags,
 } from "../services/tagService";
 import {
-  getAllTopics,
   getAllTopicsByAlphabets,
   getTopTopics,
+  getTopicOptions,
   getTopics,
 } from "../services/topicService";
+import { QueryResult } from "../types/apiTypes";
+import { DeletePinItem, ItemType, PinItem } from "../types/commonTypes";
+import { InboxItem, InboxPayload } from "../types/inboxTypes";
+import { sendResponse } from "../utils/apiUtils";
 import { LINK } from "../utils/constants";
-import { sendResponse } from "../utils/routerUtils";
 import {
-  BulkInboxItemIdsSchema,
   BulkInboxSchema,
   GetSchema,
   InboxSchema,
   PinSchema,
   StringLengthSchema,
   validateRequest,
-} from "../validation/validation";
+} from "../validation/apiSchema";
 
 const router: Router = express.Router();
 
@@ -130,15 +118,6 @@ router.get(
   })
 );
 
-router.post(
-  "/link_bundles",
-  asyncHandler(async (req: Request, res: Response) => {
-    const linkBundle = req.body as LinkBundle;
-    const result = await createLinkBundle(linkBundle);
-    sendResponse(result, res);
-  })
-);
-
 router.get(
   "/tags/grouped",
   asyncHandler(async (req: Request, res: Response) => {
@@ -207,7 +186,7 @@ router.get(
     if (!query) {
       result = await getTopics(req.body.userId);
     } else {
-      result = await getAllTopics(req.body.userId, query);
+      result = await getTopicOptions(req.body.userId, query);
     }
     sendResponse(result, res);
   })
@@ -221,7 +200,7 @@ router.get(
     if (!query) {
       result = await getTags(req.body.userId);
     } else {
-      result = await getAllTags(req.body.userId, query);
+      result = await getTagOptions(req.body.userId, query);
     }
     sendResponse(result, res);
   })

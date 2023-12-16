@@ -1,13 +1,13 @@
 import {
-  Link,
-  Session,
-  ResourceCreateListeners,
-  Tag,
-  Topic,
-  ColoredTag,
-} from "../../types";
+  DocumentReference,
+  FieldValue,
+  Timestamp,
+} from "firebase-admin/firestore";
+import { Session } from "inspector";
 import { db } from "../database/firebase";
+import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
+import { updateAndIndexLinkMetadata } from "../services/metadataService";
 import {
   addTagToAlphabetGroup,
   indexTag,
@@ -19,6 +19,13 @@ import {
   saveTopic,
 } from "../services/topicService";
 import {
+  ColoredTag,
+  ResourceCreateListeners,
+  Tag,
+  Topic,
+} from "../types/commonTypes";
+import { Link } from "../types/linkTypes";
+import {
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
   SESSION_COLLECTION,
@@ -27,10 +34,6 @@ import {
   TOPIC,
   TOPIC_COLLECTION,
 } from "../utils/constants";
-import { DocumentReference, FieldValue } from "firebase-admin/firestore";
-import { Timestamp } from "firebase-admin/firestore";
-import { logger } from "../logger";
-import { updateAndIndexLinkMetadata } from "../services/metadataService";
 
 const indexLink = async (link: Link) => {
   await getTypesenseClient()

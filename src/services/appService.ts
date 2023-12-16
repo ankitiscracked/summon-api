@@ -1,22 +1,19 @@
 import { Timestamp } from "firebase-admin/firestore";
-import {
-  DeletePinItem,
-  InboxItem,
-  ItemType,
-  PinItem,
-  QueryResult,
-} from "../../types";
+
 import { db } from "../database/firebase";
 import { logger } from "../logger";
+import { QueryResult } from "../types/apiTypes";
+import { DeletePinItem, ItemType, PinItem } from "../types/commonTypes";
+import { InboxItem } from "../types/inboxTypes";
 import {
   INBOX_COLLECTION,
+  INTERNAL_SERVER_ERROR,
   LINK,
   LINK_COLLECTION,
   PIN_COLLECTION,
   SESSION_COLLECTION,
   WAITLIST_COLLECTION,
 } from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/errorMessages";
 
 export const addToInbox = async (item: InboxItem) => {
   let result = <QueryResult>{};

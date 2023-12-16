@@ -23,6 +23,8 @@ export const WAITLIST_COLLECTION = "waitlist";
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";
 
+export const INTERNAL_SERVER_ERROR = "Internal server error occured";
+
 const tagColors = [
   { bg: "#ffe6e2", fg: "#ca3214" },
 
