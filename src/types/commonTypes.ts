@@ -8,6 +8,15 @@ import {
 } from "../validation/apiSchema";
 import { Link } from "./linkTypes";
 import { Session } from "inspector";
+import { LINK_COLLECTION } from "../utils/constants";
+import { LinkMix, LinkMixLink } from "./linkMixTypes";
+import { Stream } from "stream";
+import {
+  StreamImage,
+  StreamLink,
+  StreamNote,
+  StreamSnippet,
+} from "./streamTypes";
 
 export interface ItemAction extends z.infer<typeof ItemActionSchema> {
   createdOn: number;
@@ -21,7 +30,14 @@ export type TimeRange = z.infer<typeof TimeRangeSchema>;
 
 export type ItemActionsQuery = z.infer<typeof ItemActionsQuerySchema>;
 
-export type ItemType = "LINK" | "SESSION" | "TAG" | "TOPIC" | "LINKMIX";
+export type ItemType =
+  | "LINK"
+  | "SESSION"
+  | "TAG"
+  | "TOPIC"
+  | "LINKMIX"
+  | "LINKMIXLINK"
+  | "STREAMLINK";
 export type FilterType = "Tag" | "Topic" | "Publisher" | "Author";
 
 export type ColoredTag = {
@@ -98,3 +114,34 @@ export const fieldNameFilterTypeMap: Record<string, FilterType> = {
 export type ResourceCreateListeners = {
   [event: string]: ((data: any) => void)[];
 };
+
+export type SummonItems =
+  | Link
+  | Session
+  | Topic
+  | Tag
+  | LinkMix
+  | Stream
+  | LinkMixLink;
+
+export type NestedSummonItems =
+  | StreamImage
+  | StreamSnippet
+  | StreamNote
+  | StreamLink
+  | LinkMixLink;
+
+export type SummonCollections =
+  | "links"
+  | "sessions"
+  | "topics"
+  | "tags"
+  | "inbox"
+  | "topicsByAlphabets"
+  | "tagsByAlphabets"
+  | "pins"
+  | "userPreferences"
+  | "itemActions"
+  | "linkMixes"
+  | "streams"
+  | "waitlist";

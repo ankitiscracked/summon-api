@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 
-import { getObjects, saveLink } from "../database/database";
+import { getObjects, saveItem, updateItem } from "../database/database";
 import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
 import { logger } from "../logger";
@@ -22,7 +22,7 @@ import {
 } from "../utils/constants";
 import { fetchLinkMetadata } from "./metadataService";
 
-const getLink = (payload: LinkPayload) => {
+const createLink = (payload: LinkPayload) => {
   const link: Link = {
     url: payload.url,
     createdOn: Timestamp.now().toMillis(),
@@ -45,7 +45,6 @@ const getLink = (payload: LinkPayload) => {
   }
 
   if (payload.tags) {
-    link.tagTitles = payload.tags;
     link.tags = payload.tags.map((tag) => {
       const colors = getTagColors();
 
@@ -56,7 +55,6 @@ const getLink = (payload: LinkPayload) => {
       };
     });
   }
-  if (payload.linkMixId) link.linkMixId = payload.linkMixId;
   if (payload.note) link.note = payload.note;
 
   return link;
@@ -232,21 +230,28 @@ export const getPagedLinks = async (pageNumber: number, userId: number) => {
   return result;
 };
 
-export const saveStandaloneLink = async (payload: LinkPayload) => {
-  const link = getLink(payload);
-  const result = await saveLink(link);
-
-  if (!result.errorCode) {
-    linksEmitter.emit(LINK_SAVED_EVENT, result.data);
+export const saveLink = async (payload: LinkPayload) => {
+  const result = <QueryResult>{};
+  try {
+    const link = createLink(payload);
+    const docRef = await saveItem(LINK_COLLECTION, link);
+    const savedLink = await docRef.get();
+    linksEmitter.emit(LINK_SAVED_EVENT, { id: docRef.id, ...savedLink.data() });
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(error, "Failed to save link", payload);
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
   }
+
   return result;
 };
 
-export const updateStandaloneLink = async (payload: UpdateLinkPayload) => {
+export const updateLink = async (payload: UpdateLinkPayload) => {
   const result = <QueryResult>{};
   try {
     const link = getPartialLink(payload);
-    await db.collection(LINK_COLLECTION).doc(payload.id).update(link);
+    await updateItem(LINK_COLLECTION, payload.id, payload);
     result.successCode = 200;
   } catch (error) {
     logger.error(error, "Error occured while updating link", payload);

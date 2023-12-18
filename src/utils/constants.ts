@@ -3,6 +3,8 @@ export const SESSION = "SESSION";
 export const TOPIC = "TOPIC";
 export const TAG = "TAG";
 export const LINKMIX = "LINKMIX";
+export const LINKMIXLINK = "LINKMIXLINK";
+export const STREALINK = "STREAMLINK";
 
 export const LINK_COLLECTION = "links";
 export const SESSION_COLLECTION = "sessions";
@@ -19,6 +21,7 @@ export const NOTES_COLLECTION = "notes";
 export const LINK_MIX_COLLECTION = "linkMixes";
 export const STREAMS_COLLECTION = "streams";
 export const WAITLIST_COLLECTION = "waitlist";
+export const SNIPPET_COLLECTION = "waitlist";
 
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";

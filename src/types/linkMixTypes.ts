@@ -1,25 +1,34 @@
+import {
+  SaveLinkMixSchema,
+  UpdateLinkMixSchema,
+} from "../validation/apiSchema";
 import { ItemType } from "./commonTypes";
 import { Link } from "./linkTypes";
+import { z } from "zod";
 
-export interface LinkMixPayload {
-  title: string;
-  description: string;
-  linkIds: string[];
-}
+export type LinkMixPayload = z.infer<typeof SaveLinkMixSchema>;
 
-export interface LinkMixUpdataPayload {
-  linkMixId: string;
-  released?: boolean;
-}
+export type UpdateLinkMixPayload = z.infer<typeof UpdateLinkMixSchema>;
 export interface LinkMix extends LinkMixPayload {
   id?: string;
-  links?: Link[];
-  createdOn: number;
-  updatedOn?: number;
+  links?: LinkMixLink[];
+  released: boolean;
   releasedOn?: number;
   views: number;
   hearts: number;
   bgColor: string;
   fgColor: string;
   itemType: ItemType;
+  createdOn: number;
+  updatedOn?: number;
+  userId: string;
+  totalLinks?: number;
+}
+
+export interface LinkMixLink
+  extends Omit<
+    Link,
+    "title" | "openCount" | "updatedOn" | "userId" | "topics" | "tags"
+  > {
+  title?: string;
 }

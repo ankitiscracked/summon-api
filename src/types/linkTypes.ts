@@ -26,7 +26,6 @@ export interface LinkMetadata {
 export type Link = Omit<z.infer<typeof LinkSchema>, "topic" | "tags"> & {
   id?: string;
   openCount: number;
-  sharedCount?: number;
   createdOn: number;
   updatedOn?: number;
   lastOpenedOn: number;
@@ -35,8 +34,6 @@ export type Link = Omit<z.infer<typeof LinkSchema>, "topic" | "tags"> & {
   userId: string;
   topic?: ColoredTag;
   tags?: ColoredTag[];
-  tagTitles?: string[];
-  linkMixId?: string;
 };
 
 export interface CopiedLinkIds {

@@ -1,15 +1,21 @@
-import express, { Request, Response, Router } from "express";
+import express, { Request, Response } from "express";
 import asyncHandler from "express-async-handler";
-import { sendResponse } from "../utils/apiUtils";
 import {
-  getAllLinkMixes,
+  getAllLinkMixeOptions,
   getLinkMix,
   getLinkMixes,
-  getLinkMixesBySections,
+  getTopLinkMixes,
   saveLinkMix,
   updateLinkMix,
 } from "../services/linkMixService";
 import { QueryResult } from "../types/apiTypes";
+import { sendResponse } from "../utils/apiUtils";
+import { INTERNAL_SERVER_ERROR } from "../utils/constants";
+import {
+  SaveLinkMixSchema,
+  UpdateLinkMixSchema,
+  validateRequest,
+} from "../validation/apiSchema";
 
 const router = express.Router();
 
@@ -21,7 +27,7 @@ router.get(
     if (!query) {
       result = await getLinkMixes(req.body.userId);
     } else {
-      result = await getAllLinkMixes(req.body.userId, query);
+      result = await getAllLinkMixeOptions(req.body.userId, query);
     }
     sendResponse(result, res);
   })
@@ -30,8 +36,20 @@ router.get(
 router.get(
   "/sections",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getLinkMixesBySections(req.body.userId);
-    sendResponse(result, res);
+    try {
+      const result = await Promise.all([
+        getTopLinkMixes(req.body.userId),
+        getLinkMixes(req.body.userId),
+      ]);
+
+      const linkMixesBySections = {
+        top: result[0].data,
+        recent: result[1].data,
+      };
+      res.status(200).json(linkMixesBySections);
+    } catch (error) {
+      res.status(500).send(INTERNAL_SERVER_ERROR);
+    }
   })
 );
 
@@ -46,18 +64,17 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
+    validateRequest(SaveLinkMixSchema, req.body, req, res);
     const result = await saveLinkMix(req.body);
     sendResponse(result, res);
   })
 );
 
 router.put(
-  "/:id",
+  "/:linkMixId",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await updateLinkMix({
-      linkMixId: req.params.id,
-      ...req.body,
-    });
+    validateRequest(UpdateLinkMixSchema, req.body, req, res);
+    const result = await updateLinkMix(req.params.linkMixId, req.body);
     sendResponse(result, res);
   })
 );

@@ -8,8 +8,8 @@ import {
   getLinks,
   getPagedLinks,
   logLinksCopied,
-  saveStandaloneLink,
-  updateStandaloneLink,
+  saveLink,
+  updateLink,
 } from "../services/linkService";
 import { sendResponse } from "../utils/apiUtils";
 import { INTERNAL_SERVER_ERROR, LINK } from "../utils/constants";
@@ -57,7 +57,7 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     await validateRequest(LinkSchema, req.body, req, res);
     const payload = req.body;
-    const result = await saveStandaloneLink(payload);
+    const result = await saveLink(payload);
     sendResponse(result, res);
   })
 );
@@ -67,7 +67,7 @@ router.put(
   asyncHandler(async (req: Request, res: Response) => {
     validateRequest(UpdateLinkSchema, req.body, req, res);
     const payload = req.body;
-    const result = await updateStandaloneLink(payload);
+    const result = await updateLink(payload);
     sendResponse(result, res);
   })
 );

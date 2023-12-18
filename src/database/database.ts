@@ -1,8 +1,12 @@
-import { Query } from "firebase-admin/firestore";
+import { DocumentReference, Query } from "firebase-admin/firestore";
 
 import { logger } from "../logger";
 import { FetchParams, QueryResult } from "../types/apiTypes";
-import { Link } from "../types/linkTypes";
+import {
+  NestedSummonItems,
+  SummonCollections,
+  SummonItems,
+} from "../types/commonTypes";
 import { Session } from "../types/sessionTypes";
 import {
   logCreateError,
@@ -10,7 +14,6 @@ import {
   setErrorParams,
 } from "../utils/apiUtils";
 import {
-  LINK,
   LINK_COLLECTION,
   SESSION,
   SESSION_COLLECTION,
@@ -18,19 +21,6 @@ import {
   TOPICS_BY_ALPHABETS_COLLECTION,
 } from "../utils/constants";
 import { db } from "./firebase";
-
-export const saveLink = async (link: Link) => {
-  let result = <QueryResult>{};
-  try {
-    const docRef = await db.collection(LINK_COLLECTION).add(link);
-    const doc = await docRef.get();
-    setCreateParams(result, LINK, { id: docRef.id, ...doc.data() });
-  } catch (error) {
-    logCreateError(error, LINK, link);
-    setErrorParams(result, LINK);
-  }
-  return result;
-};
 
 export const saveSession = async (session: Session) => {
   let result: any = <QueryResult>{};
@@ -135,4 +125,27 @@ export const getAllTopicsGroupedByAlphabets = async (userId: string) => {
       "All topics could not be updated due to an internal server error. Please contact customer support.";
   }
   return result;
+};
+
+export const saveItem = async (
+  collection: SummonCollections,
+  item: SummonItems
+) => {
+  return await db.collection(collection).add(item);
+};
+
+export const addNestedCollectionItem = async (
+  docRef: DocumentReference,
+  nestedCollection: string,
+  item: NestedSummonItems
+) => {
+  return docRef.collection(nestedCollection).add(item);
+};
+
+export const updateItem = async (
+  collection: SummonCollections,
+  itemId: string,
+  payload: any
+) => {
+  await db.collection(collection).doc(itemId).update(payload);
 };

@@ -4,17 +4,16 @@ import {
   INTERNAL_SERVER_ERROR,
   LINK,
   LINKMIX,
+  LINKMIXLINK,
   SESSION,
+  STREALINK,
   TAG,
   TOPIC,
 } from "../utils/constants";
+import { messaging } from "firebase-admin";
 
 const ItemTypeSchema = z
-  .enum([LINK, SESSION, TAG, TOPIC, LINKMIX])
-  .refine(async (val) => ({}));
-
-const MediaTypeSchema = z
-  .enum(["IMAGE", "VIDEO", "AUDIO"])
+  .enum([LINK, SESSION, TAG, TOPIC, LINKMIX, LINKMIXLINK, STREALINK])
   .refine(async (val) => ({}));
 
 const CountSchema = (count: number) =>
@@ -70,7 +69,12 @@ export const LinkSchema = z.object({
   topic: StringLengthSchema(25).optional(),
   tags: StringArrayLengthSchema(5).optional(),
   note: z.string().optional(),
-  linkMixId: z.string().optional(),
+});
+
+export const NonStandaloneLinKSchema = z.object({
+  title: z.string().optional(),
+  url: z.string(),
+  note: z.string().optional(),
 });
 
 export const UpdateLinkSchema = z.object({
@@ -176,6 +180,62 @@ export const ItemActionsQuerySchema = z.object({
   appComponent: AppComponentSchema.optional(),
   timeRange: TimeRangeSchema.optional(),
   timeRanges: z.array(TimeRangeSchema).optional(),
+});
+
+export const SaveLinkMixSchema = z.object({
+  title: z
+    .string()
+    .min(3, { message: "Link mix title must be less than 3 characters" }),
+  description: z
+    .string()
+    .max(400, {
+      message: "Link mix descripton must not be more that 400 characters",
+    })
+    .optional(),
+  link: NonStandaloneLinKSchema.optional(),
+  linkIds: z.string().array().nonempty().optional(),
+  userId: z.string(),
+});
+
+export const UpdateLinkMixSchema = SaveLinkMixSchema.extend({
+  released: z.boolean().optional(),
+});
+
+export const StreamNoteSchema = z.object({
+  chunks: StringArrayLengthSchema(1),
+  createdOn: z.number(),
+  updatedOn: z.number(),
+});
+export const StreamImageSchema = z.object({
+  url: z.string(),
+  sourceUrl: z.string(),
+  note: StreamNoteSchema,
+  createdOn: z.number(),
+});
+
+export const StreamSnippetSchema = z.object({
+  chunks: StringArrayLengthSchema(1),
+  note: StreamNoteSchema,
+  createdOn: z.number(),
+  sourceUrl: z.string(),
+});
+
+export const StreamSchema = z.object({
+  link: NonStandaloneLinKSchema.optional(),
+  image: StreamImageSchema.optional(),
+  snippet: StreamSnippetSchema.optional(),
+  note: StreamNoteSchema.optional(),
+  linkIds: z.string().array().optional(),
+  noteIds: z.string().array().optional(),
+  userId: z.string(),
+});
+
+export const SaveStreamSchema = StreamSchema.extend({
+  title: StringLengthSchema(3),
+});
+
+export const UpdateStreamSchema = StreamSchema.extend({
+  streamId: z.string(),
 });
 
 export const validateRequest = async (

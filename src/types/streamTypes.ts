@@ -1,47 +1,21 @@
+import { z } from "zod";
+import {
+  SaveStreamSchema,
+  StreamImageSchema,
+  StreamNoteSchema,
+  StreamSchema,
+  StreamSnippetSchema,
+  UpdateStreamSchema,
+} from "../validation/apiSchema";
 import { Link } from "./linkTypes";
 
-export interface Note {
-  chunks: string[];
-  createdOn: number;
-  updatedOn: number;
-}
-
-export interface Snippet {
-  chunks: string[];
-  note: Note;
-  createdOn: number;
-  sourceUrl: string;
-}
-
-export interface Image {
-  url: string;
-  sourceUrl: string;
-  note: Note;
-  createdOn: number;
-}
-
-export interface StreamPayload {
-  link?: Pick<Link, "title" | "url" | "note" | "createdOn">;
-  image?: Image;
-  snippet?: Snippet;
-  note?: Note;
-  linkIds?: string[];
-  noteIds?: string[];
-  userId: string;
-}
-export interface SaveStreamPayload extends StreamPayload {
-  title: string;
-}
-
-export interface UpdateStreamPayload extends StreamPayload {
-  streamId: string;
-}
+export type StreamPayload = z.infer<typeof StreamSchema>;
+export type SaveStreamPayload = z.infer<typeof SaveStreamSchema>;
+export type UpdateStreamPayload = z.infer<typeof UpdateStreamSchema>;
 
 export interface Stream extends StreamPayload {
   id?: string;
   title?: string;
-  linkIds?: string[];
-  noteIds?: string[];
   createdOn: number;
   updatedOn: number;
 }
@@ -55,3 +29,26 @@ export interface StreamItem {
   createdOn: number;
   type: StreamItemType;
 }
+
+export interface StreamLink
+  extends Omit<
+    Link,
+    "title" | "openCount" | "updatedOn" | "userId" | "topics" | "tags"
+  > {
+  title?: string;
+}
+
+export type StreamImage = z.infer<typeof StreamImageSchema> & {
+  createdOn: number;
+};
+
+export type StreamSnippet = z.infer<typeof StreamSnippetSchema> & {
+  createdOn: number;
+};
+
+export type StreamNote = z.infer<typeof StreamNoteSchema> & {
+  createdOn: number;
+  updatedOn: number;
+  bgColor: string;
+  fgColor: string;
+};

@@ -12,4 +12,6 @@ initializeApp({
   credential: credential,
 });
 
-export const db = getFirestore();
+const firestore = getFirestore();
+firestore.settings({ ignoreUndefinedProperties: true });
+export const db = firestore;

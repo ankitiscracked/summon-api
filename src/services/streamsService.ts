@@ -7,18 +7,26 @@ import _ from "lodash";
 
 import { db } from "../database/firebase";
 import { logger } from "../logger";
-import { STREAMS_COLLECTION, getTagColors } from "../utils/constants";
+import {
+  LINK_COLLECTION,
+  NOTES_COLLECTION,
+  SNIPPET_COLLECTION,
+  STREAMS_COLLECTION,
+  getTagColors,
+} from "../utils/constants";
 import { INTERNAL_SERVER_ERROR } from "../utils/constants";
 import {
   SaveStreamPayload,
   Stream,
   StreamItem,
   StreamItemType,
+  StreamLink,
   StreamPayload,
   StreamResult,
   UpdateStreamPayload,
 } from "../types/streamTypes";
 import { QueryResult } from "../types/apiTypes";
+import { addNestedCollectionItem } from "../database/database";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
@@ -81,22 +89,27 @@ const addStreamItem = async (
   let itemsCountToIncrement = 0;
 
   if (payload.link) {
-    await stream
-      .collection("links")
-      .add({ ...payload.link, createdOn: createdOn });
+    await addNestedCollectionItem(stream, LINK_COLLECTION, createLink(payload));
     itemsCountToIncrement++;
   } else if (payload.image) {
-    stream.collection("images").add({ ...payload.image, createdOn: createdOn });
+    await addNestedCollectionItem(stream, "images", {
+      ...payload.image,
+      createdOn: createdOn,
+    });
     itemsCountToIncrement++;
   } else if (payload.note) {
-    stream
-      .collection("notes")
-      .add({ ...payload.note, createdOn: createdOn, bgColor: bg, fgColor: fg });
-    itemsCountToIncrement++;
+    await addNestedCollectionItem(stream, NOTES_COLLECTION, {
+      ...payload.note,
+      createdOn: createdOn,
+      updatedOn: createdOn,
+      bgColor: bg,
+      fgColor: fg,
+    });
   } else if (payload.snippet) {
-    stream
-      .collection("snippets")
-      .add({ ...payload.snippet, createdOn: createdOn });
+    addNestedCollectionItem(stream, SNIPPET_COLLECTION, {
+      ...payload.snippet,
+      createdOn: createdOn,
+    });
     itemsCountToIncrement++;
   }
 
@@ -254,4 +267,18 @@ export const deleteStream = async (streamId: string) => {
     result.errorCode = 500;
   }
   return result;
+};
+
+const createLink = (payload: SaveStreamPayload | UpdateStreamPayload) => {
+  const link: StreamLink = {
+    url: payload.link!.url,
+    createdOn: Timestamp.now().toMillis(),
+    lastOpenedOn: Timestamp.now().toMillis(),
+    itemType: "STREAMLINK",
+  };
+
+  if (payload.link!.title) link.title = payload.link!.title;
+  if (payload.link!.note) link.note = payload.link!.note;
+
+  return link;
 };

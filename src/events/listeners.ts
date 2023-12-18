@@ -27,7 +27,6 @@ import {
 import { Link } from "../types/linkTypes";
 import {
   LINK_COLLECTION,
-  LINK_MIX_COLLECTION,
   SESSION_COLLECTION,
   TAG,
   TAG_COLLECTION,
@@ -41,25 +40,6 @@ const indexLink = async (link: Link) => {
     .documents()
     .create(link);
   logger.info("Link has been indexed");
-};
-
-const addToLinkMix = async (link: Link) => {
-  if (link.linkMixId) {
-    try {
-      await db
-        .collection(LINK_MIX_COLLECTION)
-        .doc(link.linkMixId)
-        .update({ linkIds: FieldValue.arrayUnion(link.id) });
-      logger.info(
-        `Link with id ${link.id} has been added to link mix with id ${link.linkMixId}`
-      );
-    } catch (error) {
-      logger.error(
-        error,
-        `Error occurred while adding link with id ${link.id} to link mix with id ${link.linkMixId} `
-      );
-    }
-  }
 };
 
 const createAndIndexTopic = async (link: Link) => {
@@ -117,7 +97,6 @@ export const resourceEventListeners: ResourceCreateListeners = {
     createAndIndexTopic,
     createAndIndexTags,
     updateAndIndexLinkMetadata,
-    addToLinkMix,
   ],
   sessionSaved: [indexSession, createAndIndexTags],
 };
