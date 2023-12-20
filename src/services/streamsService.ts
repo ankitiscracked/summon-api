@@ -86,17 +86,17 @@ const addStreamItem = async (
 ) => {
   const createdOn = Timestamp.now().toMillis();
   const { bg, fg } = getTagColors();
-  let itemsCountToIncrement = 0;
+  let incrementCount = 0;
 
   if (payload.link) {
     await addNestedCollectionItem(stream, LINK_COLLECTION, createLink(payload));
-    itemsCountToIncrement++;
+    incrementCount++;
   } else if (payload.image) {
     await addNestedCollectionItem(stream, "images", {
       ...payload.image,
       createdOn: createdOn,
     });
-    itemsCountToIncrement++;
+    incrementCount++;
   } else if (payload.note) {
     await addNestedCollectionItem(stream, NOTES_COLLECTION, {
       ...payload.note,
@@ -110,12 +110,12 @@ const addStreamItem = async (
       ...payload.snippet,
       createdOn: createdOn,
     });
-    itemsCountToIncrement++;
+    incrementCount++;
   }
 
   await stream.update({
     updatedOn: Timestamp.now().toMillis(),
-    totalItems: FieldValue.increment(itemsCountToIncrement),
+    totalItems: FieldValue.increment(incrementCount),
   });
 };
 

@@ -115,6 +115,10 @@ export type ResourceCreateListeners = {
   [event: string]: ((data: any) => void)[];
 };
 
+export type NestedResourceCreateListeners = {
+  [event: string]: ((docId: string, data: any) => void)[];
+};
+
 export type SummonItems =
   | Link
   | Session

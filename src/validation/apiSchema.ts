@@ -197,7 +197,9 @@ export const SaveLinkMixSchema = z.object({
   userId: z.string(),
 });
 
-export const UpdateLinkMixSchema = SaveLinkMixSchema.extend({
+export const UpdateLinkMixSchema = SaveLinkMixSchema.omit({
+  title: true,
+}).extend({
   released: z.boolean().optional(),
 });
 
@@ -247,7 +249,7 @@ export const validateRequest = async (
   try {
     await schema.parseAsync(data);
   } catch (err) {
-    console.log("validation error:\n", err);
+    console.log("Validation error:\n", err);
     if (err instanceof ZodError) {
       res.status(400).send({
         timestamp: Date.now(),

@@ -7,7 +7,10 @@ import { Session } from "inspector";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
-import { updateAndIndexLinkMetadata } from "../services/metadataService";
+import {
+  updateAndIndexLinkMetadata,
+  updateLinkMixLinkMetadata,
+} from "../services/metadataService";
 import {
   addTagToAlphabetGroup,
   indexTag,
@@ -20,19 +23,25 @@ import {
 } from "../services/topicService";
 import {
   ColoredTag,
+  NestedResourceCreateListeners,
   ResourceCreateListeners,
   Tag,
   Topic,
 } from "../types/commonTypes";
-import { Link } from "../types/linkTypes";
+import { Link, LinkMetadata } from "../types/linkTypes";
 import {
+  LINKMIX_LINK_SAVED_EVENT,
   LINK_COLLECTION,
+  LINK_SAVED_EVENT,
   SESSION_COLLECTION,
+  SESSION_SAVED_EVENT,
   TAG,
   TAG_COLLECTION,
   TOPIC,
   TOPIC_COLLECTION,
 } from "../utils/constants";
+import { LinkMixLink } from "../types/linkMixTypes";
+import axios from "axios";
 
 const indexLink = async (link: Link) => {
   await getTypesenseClient()
@@ -92,13 +101,17 @@ const indexSession = async (session: Session) => {
 };
 
 export const resourceEventListeners: ResourceCreateListeners = {
-  linkSaved: [
+  [LINK_SAVED_EVENT]: [
     indexLink,
     createAndIndexTopic,
     createAndIndexTags,
     updateAndIndexLinkMetadata,
   ],
-  sessionSaved: [indexSession, createAndIndexTags],
+  [SESSION_SAVED_EVENT]: [indexSession, createAndIndexTags],
+};
+
+export const nestedResourceEventListeners: NestedResourceCreateListeners = {
+  [LINKMIX_LINK_SAVED_EVENT]: [updateLinkMixLinkMetadata],
 };
 
 async function performTagOperations(tag: ColoredTag, userId: string) {

@@ -4,22 +4,15 @@ import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { getTypesenseClient } from "../search/typesense";
 import { Link, LinkMetadata } from "../types/linkTypes";
-import { LINK_COLLECTION } from "../utils/constants";
+import { LINK_COLLECTION, LINK_MIX_COLLECTION } from "../utils/constants";
+import { LinkMixLink } from "../types/linkMixTypes";
 
 const scraper = require("metascraper")([
-  require("metascraper-title")(),
-  require("metascraper-author")(),
-  require("metascraper-date")(),
   require("metascraper-description")(),
   require("metascraper-image")(),
   require("metascraper-logo")(),
   require("metascraper-logo-favicon")(),
-  require("metascraper-publisher")(),
   require("metascraper-twitter")(),
-  require("metascraper-amazon")(),
-  require("metascraper-spotify")(),
-  require("metascraper-youtube")(),
-  require("metascraper-video")(),
 ]);
 
 const typesenseClient = getTypesenseClient();
@@ -54,6 +47,22 @@ export const updateAndIndexLinkMetadata = async (link: Link) => {
       );
     }
   }
+};
+
+export const updateLinkMixLinkMetadata = async (
+  linkMixId: string,
+  link: LinkMixLink
+) => {
+  const response = await axios.get(link.url);
+  const html = response.data;
+  const metadata: LinkMetadata = await scraper({ url: link.url, html: html });
+  await db
+    .collection(LINK_MIX_COLLECTION)
+    .doc(linkMixId)
+    .collection(LINK_COLLECTION)
+    .doc(link.id as string)
+    .update({ metadata: metadata });
+  console.log("Link mix link metadata has been updated.");
 };
 
 export const fetchLinkMetadata = async (url: string) => {

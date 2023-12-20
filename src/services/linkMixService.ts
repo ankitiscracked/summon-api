@@ -13,11 +13,15 @@ import {
 import {
   INTERNAL_SERVER_ERROR,
   LINK,
+  LINKMIX_LINK_SAVED_EVENT,
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
   getTagColors,
 } from "../utils/constants";
 import { Link } from "../types/linkTypes";
+import { linkMixEmitter } from "../events/events";
+import _ from "lodash";
+import { ItemType } from "../types/commonTypes";
 
 export const getLinkMixes = async (userId: string) => {
   const result = <QueryResult>{};
@@ -81,7 +85,13 @@ export const getLinkMix = async (linkMixId: string) => {
       finalLinks = [...finalLinks, ...links];
     }
 
-    if (linkMix.links) finalLinks = [...finalLinks, ...linkMix.links];
+    const snapshot = await docRef.collection(LINK_COLLECTION).get();
+    const links = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as LinkMixLink[];
+
+    finalLinks = _.orderBy([...finalLinks, ...links], "createdOn", "desc");
 
     result.data = { id: docRef.id, ...linkMix, links: finalLinks };
     result.successCode = 200;
@@ -122,12 +132,17 @@ export const updateLinkMix = async (
     let incrementCount = 0;
     const docRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
     if (payload.link) {
-      await addNestedCollectionItem(
+      const savedDocRef = await addNestedCollectionItem(
         docRef,
         LINK_COLLECTION,
         createLink(payload)
       );
       incrementCount++;
+      const linkmixLink = {
+        id: savedDocRef.id,
+        ...(await savedDocRef.get()).data(),
+      };
+      linkMixEmitter.emit(LINKMIX_LINK_SAVED_EVENT, linkMixId, linkmixLink);
     }
     delete payload.link;
 
@@ -215,6 +230,7 @@ export const getTopLinkMixes = async (userId: string) => {
       .get();
 
     const coverImageUrls = getCoverImageUrls(snapshot);
+    console.log(coverImageUrls);
 
     result.data = createLinkMixResponse(snapshot, coverImageUrls);
     result.successCode = 200;
@@ -244,8 +260,29 @@ function getCoverImageUrls(
     ) as string[];
 
     return getRandomLinkId([
-      ...linkMix.linkIds!,
+      ...(linkMix.linkIds ? linkMix.linkIds : []),
       ...(imageUrls ? imageUrls : []),
     ]);
   });
 }
+
+export const deleteLinkMixLink = async (
+  mixId: string,
+  linkId: string,
+  itemType: ItemType
+) => {
+  const result = <QueryResult>{};
+
+  try {
+    const docRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
+    if (itemType === "LINK") {
+      await docRef.update({ linkids: FieldValue.arrayRemove(linkId) });
+    } else if (itemType === "LINKMIXLINK") {
+      await docRef.collection(LINK_COLLECTION).doc(linkId).delete();
+    } else throw new Error("Item type is not supported");
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 500;
+  }
+  return result;
+};

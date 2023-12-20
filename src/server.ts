@@ -1,5 +1,6 @@
 import express, { Express } from "express";
-import { authMiddleware } from "./middlewares/authMiddleware";
+
+import { requestUrlLogger } from "./middlewares/requestInfoMiddlewares";
 import analyticsRouter from "./routes/analyticsRouter";
 import appRouter from "./routes/appRouter";
 import linkRouter from "./routes/linkRouter";
@@ -24,6 +25,7 @@ import {
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import csurf from "csurf";
+import { registerEventListeners } from "./events/events";
 
 const csrfMiddleware = csurf({ cookie: true });
 
@@ -38,13 +40,15 @@ if (typesenseClient) {
   createTagsCollection(typesenseClient);
 }
 
+registerEventListeners();
 // register middlewares
 app.use(express.json());
 app.use(cors());
 app.use(cookieParser());
 app.use("/public", publicRouter);
 // app.use(csrfMiddleware);
-app.use(authMiddleware);
+app.use(requestUrlLogger);
+
 
 // register routers
 app.use("/", appRouter);

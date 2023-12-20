@@ -1,6 +1,7 @@
-import express, { Request, Response } from "express";
+import express, { Request, Response, response } from "express";
 import asyncHandler from "express-async-handler";
 import {
+  deleteLinkMixLink,
   getAllLinkMixeOptions,
   getLinkMix,
   getLinkMixes,
@@ -16,6 +17,7 @@ import {
   UpdateLinkMixSchema,
   validateRequest,
 } from "../validation/apiSchema";
+import { ItemType } from "../types/commonTypes";
 
 const router = express.Router();
 
@@ -75,6 +77,19 @@ router.put(
   asyncHandler(async (req: Request, res: Response) => {
     validateRequest(UpdateLinkMixSchema, req.body, req, res);
     const result = await updateLinkMix(req.params.linkMixId, req.body);
+    sendResponse(result, res);
+  })
+);
+
+router.delete(
+  "/:linkMixId/links/:linkId",
+  asyncHandler(async (req: Request, res: Response) => {
+    const itemType = req.query.itemType as ItemType;
+    const result = await deleteLinkMixLink(
+      req.params.linkMixId,
+      req.params.linkId,
+      itemType
+    );
     sendResponse(result, res);
   })
 );
