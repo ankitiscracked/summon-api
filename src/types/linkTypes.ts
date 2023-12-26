@@ -25,10 +25,8 @@ export interface LinkMetadata {
 
 export type Link = Omit<z.infer<typeof LinkSchema>, "topic" | "tags"> & {
   id?: string;
-  openCount: number;
   createdOn: number;
   updatedOn?: number;
-  lastOpenedOn: number;
   itemType: ItemType;
   metadata?: LinkMetadata;
   userId: string;

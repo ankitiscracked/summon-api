@@ -1,27 +1,27 @@
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
+import _ from "lodash";
 import { addNestedCollectionItem, saveItem } from "../database/database";
 import { db } from "../database/firebase";
+import { linkMixEmitter } from "../events/events";
 import { logger } from "../logger";
 import { QueryResult } from "../types/apiTypes";
+import { ItemType } from "../types/commonTypes";
 import {
   LinkMix,
   LinkMixLink,
   LinkMixPayload,
   UpdateLinkMixPayload,
 } from "../types/linkMixTypes";
+import { Link } from "../types/linkTypes";
 import {
   INTERNAL_SERVER_ERROR,
-  LINK,
+  LINKMIX_LINK,
   LINKMIX_LINK_SAVED_EVENT,
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
   getTagColors,
 } from "../utils/constants";
-import { Link } from "../types/linkTypes";
-import { linkMixEmitter } from "../events/events";
-import _ from "lodash";
-import { ItemType } from "../types/commonTypes";
 
 export const getLinkMixes = async (userId: string) => {
   const result = <QueryResult>{};
@@ -49,7 +49,7 @@ export const getLinkMixes = async (userId: string) => {
   return result;
 };
 
-export const getAllLinkMixeOptions = async (userId: string, query?: string) => {
+export const getAllLinkMixOptions = async (userId: string, query?: string) => {
   const result = <QueryResult>{};
   try {
     const snapshot = await db
@@ -113,6 +113,10 @@ export const saveLinkMix = async (payload: LinkMixPayload) => {
         createLink(payload)
       );
       await docRef.update({ totalLinks: FieldValue.increment(1) });
+    }
+
+    if (payload.linkIds) {
+      moveExistingLinksToLinkmix(docRef, payload.linkIds);
     }
     result.successCode = 200;
   } catch (error) {
@@ -209,8 +213,8 @@ const createLink = (payload: LinkMixPayload | UpdateLinkMixPayload) => {
   const link: LinkMixLink = {
     url: payload.link!.url,
     createdOn: Timestamp.now().toMillis(),
-    lastOpenedOn: Timestamp.now().toMillis(),
-    itemType: "LINKMIXLINK",
+    updatedOn: Timestamp.now().toMillis(),
+    itemType: LINKMIX_LINK,
   };
 
   if (payload.link!.title) link.title = payload.link!.title;
@@ -230,7 +234,6 @@ export const getTopLinkMixes = async (userId: string) => {
       .get();
 
     const coverImageUrls = getCoverImageUrls(snapshot);
-    console.log(coverImageUrls);
 
     result.data = createLinkMixResponse(snapshot, coverImageUrls);
     result.successCode = 200;
@@ -277,12 +280,67 @@ export const deleteLinkMixLink = async (
     const docRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
     if (itemType === "LINK") {
       await docRef.update({ linkids: FieldValue.arrayRemove(linkId) });
-    } else if (itemType === "LINKMIXLINK") {
+    } else if (itemType === LINKMIX_LINK) {
       await docRef.collection(LINK_COLLECTION).doc(linkId).delete();
     } else throw new Error("Item type is not supported");
     result.successCode = 200;
   } catch (error) {
     result.errorCode = 500;
+  }
+  return result;
+};
+
+async function moveExistingLinksToLinkmix(
+  docRef: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData>,
+  linkIds: string[]
+) {
+  try {
+    await db.runTransaction(async (t) => {
+      const linksRef = db.collection(LINK_COLLECTION);
+
+      const existingLinks = (
+        await Promise.all(linkIds.map((id) => linksRef.doc(id).get()))
+      ).map((doc) => doc.data()) as Link[];
+
+      const newLinks = existingLinks.map((link) => {
+        delete link.topic;
+        delete link.tags;
+        link.itemType = LINKMIX_LINK;
+
+        return link;
+      });
+
+      await Promise.all(
+        newLinks.map((link) => docRef.collection(LINK_COLLECTION).add(link))
+      );
+
+      await Promise.all(linkIds.map((id) => linksRef.doc(id).delete()));
+
+      //todo: add info log
+    });
+  } catch (error) {
+    console.log("Failed adding existing links to the link mix");
+  }
+}
+
+export const delelteLinkmixLinks = async (
+  linkMixId: string,
+  linkIds: string[]
+) => {
+  const result = <QueryResult>{};
+  try {
+    const batch = db.batch();
+    const nestedLinksRef = db
+      .collection(LINK_MIX_COLLECTION)
+      .doc(linkMixId)
+      .collection(LINK_COLLECTION);
+
+    linkIds.forEach((id) => batch.delete(nestedLinksRef.doc(id)));
+
+    await batch.commit();
+    result.successCode = 200;
+  } catch (error) {
+    console.log("Failed while deleting links from the link mix");
   }
   return result;
 };

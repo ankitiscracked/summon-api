@@ -5,47 +5,44 @@ import {
 } from "firebase-admin/firestore";
 import _ from "lodash";
 
+import { addNestedCollectionItem } from "../database/database";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
+import { QueryResult } from "../types/apiTypes";
 import {
-  LINK_COLLECTION,
-  NOTES_COLLECTION,
-  SNIPPET_COLLECTION,
-  STREAMS_COLLECTION,
-  getTagColors,
-} from "../utils/constants";
-import { INTERNAL_SERVER_ERROR } from "../utils/constants";
-import {
+  SaveStreamFromExistingItemsPaylaod,
   SaveStreamPayload,
+  SelectedStreamItem,
   Stream,
   StreamItem,
   StreamItemType,
   StreamLink,
   StreamPayload,
   StreamResult,
+  UpdateStreamFromExistingItemsPaylaod,
   UpdateStreamPayload,
 } from "../types/streamTypes";
-import { QueryResult } from "../types/apiTypes";
-import { addNestedCollectionItem } from "../database/database";
+import {
+  IMAGE_COLLECTION,
+  INTERNAL_SERVER_ERROR,
+  LINK_COLLECTION,
+  NOTES_COLLECTION,
+  SNIPPET_COLLECTION,
+  STREAMS_COLLECTION,
+  STREAM_LINK,
+  getTagColors,
+} from "../utils/constants";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
 
   try {
-    const { bg, fg } = getTagColors();
-    const stream = db.collection(STREAMS_COLLECTION).doc();
-    await stream.create({
-      title: payload.title,
-      createdOn: Timestamp.now().toMillis(),
-      userId: payload.userId,
-      bgColor: bg,
-      fgColor: fg,
-    });
+    const streamRef = await createNewStream(payload);
 
     if (payload.link || payload.image || payload.note || payload.snippet) {
-      addStreamItem(payload, stream);
+      addStreamItem(payload, streamRef);
     } else {
-      await stream.update(getStreamPayload(payload));
+      await streamRef.update(getStreamPayload(payload));
     }
     result.successCode = 200;
   } catch (error) {
@@ -219,13 +216,14 @@ const getStreamPayload = (payload: StreamPayload) => {
 async function getStreamItems(streamId: string, collection: string) {
   const docRef = db.collection(STREAMS_COLLECTION).doc(streamId);
   return (await docRef.collection(collection).get()).docs.map((doc) => ({
+    id: doc.id,
     ...doc.data(),
     type: mapStreamItemType(collection),
   }));
 }
 
 function mapStreamItemType(collection: string): StreamItemType {
-  if (collection === "links") return "LINK";
+  if (collection === "links") return "STREAM_LINK";
   else if (collection === "images") return "IMAGE";
   else if (collection === "snippets") return "SNIPPET";
   else if (collection === "notes") return "NOTE";
@@ -273,8 +271,7 @@ const createLink = (payload: SaveStreamPayload | UpdateStreamPayload) => {
   const link: StreamLink = {
     url: payload.link!.url,
     createdOn: Timestamp.now().toMillis(),
-    lastOpenedOn: Timestamp.now().toMillis(),
-    itemType: "STREAMLINK",
+    itemType: STREAM_LINK,
   };
 
   if (payload.link!.title) link.title = payload.link!.title;
@@ -282,3 +279,225 @@ const createLink = (payload: SaveStreamPayload | UpdateStreamPayload) => {
 
   return link;
 };
+
+export const deleteSteamItems = async (
+  streamId: string,
+  items: SelectedStreamItem[]
+) => {
+  const result = <QueryResult>{};
+  try {
+    const batch = db.batch();
+    const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
+    items.forEach((item) => {
+      switch (item.type) {
+        case "STREAM_LINK":
+          batch.delete(streamRef.collection(LINK_COLLECTION).doc(item.id));
+          break;
+        case "IMAGE":
+          batch.delete(streamRef.collection(IMAGE_COLLECTION).doc(item.id));
+          break;
+        case "SNIPPET":
+          batch.delete(streamRef.collection(SNIPPET_COLLECTION).doc(item.id));
+          break;
+        case "NOTE":
+          batch.delete(streamRef.collection(NOTES_COLLECTION).doc(item.id));
+          break;
+        default:
+          assertNever(item.type);
+      }
+    });
+
+    await batch.commit();
+    result.successCode = 200;
+  } catch (error) {
+    console.log(error);
+    console.log("Failed while deleting items from the stream");
+  }
+  return result;
+};
+
+export const saveStreamFromExistingItems = async (
+  payload: SaveStreamFromExistingItemsPaylaod
+) => {
+  const result = <QueryResult>{};
+  try {
+    const createdStreamRef = await createNewStream(payload);
+
+    await db.runTransaction(async (t) => {
+      const existingItems = await getStreamItemsById(payload);
+
+      addExistingItemsToStream(payload, createdStreamRef, existingItems);
+
+      await deleteExistingItemsById(payload);
+    });
+  } catch (error) {
+    console.log("Failed while saving stream with existing items");
+  }
+  return result;
+};
+
+export const updateStreamFromExistingItems = async (
+  streamId: string,
+  payload: UpdateStreamFromExistingItemsPaylaod
+) => {
+  const result = <QueryResult>{};
+  try {
+    const toBeUpdatedStreamRef = db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId);
+
+    await db.runTransaction(async (t) => {
+      const existingItems = await getStreamItemsById(payload);
+
+      addExistingItemsToStream(payload, toBeUpdatedStreamRef, existingItems);
+
+      await deleteExistingItemsById(payload);
+    });
+  } catch (error) {
+    console.log("Failed while saving stream with existing items");
+  }
+  return result;
+};
+
+function addExistingItemsToStream(
+  payload: UpdateStreamFromExistingItemsPaylaod,
+  createdStreamRef: DocumentReference<FirebaseFirestore.DocumentData>,
+  existingItems: { id: string }[]
+) {
+  payload.items.forEach(async (item, i) => {
+    switch (item.type) {
+      case "STREAM_LINK":
+        await createdStreamRef
+          .collection(LINK_COLLECTION)
+          .add(existingItems[i]);
+        break;
+      case "IMAGE":
+        await createdStreamRef
+          .collection(LINK_COLLECTION)
+          .add(existingItems[i]);
+        break;
+      case "SNIPPET":
+        await createdStreamRef
+          .collection(LINK_COLLECTION)
+          .add(existingItems[i]);
+        break;
+      case "NOTE":
+        await createdStreamRef
+          .collection(LINK_COLLECTION)
+          .add(existingItems[i]);
+        break;
+      default:
+        assertNever(item.type);
+    }
+  });
+}
+
+async function deleteExistingItemsById(
+  payload: UpdateStreamFromExistingItemsPaylaod
+) {
+  await Promise.all(
+    payload.items.map((item) => {
+      const sourceStreamRef = db
+        .collection(STREAMS_COLLECTION)
+        .doc(payload.sourceStreamId);
+      let promise: Promise<FirebaseFirestore.WriteResult>;
+      switch (item.type) {
+        case "STREAM_LINK":
+          promise = sourceStreamRef
+            .collection(LINK_COLLECTION)
+            .doc(item.id)
+            .delete();
+          break;
+        case "IMAGE":
+          promise = sourceStreamRef
+            .collection(LINK_COLLECTION)
+            .doc(item.id)
+            .delete();
+          break;
+        case "SNIPPET":
+          promise = sourceStreamRef
+            .collection(LINK_COLLECTION)
+            .doc(item.id)
+            .delete();
+          break;
+        case "NOTE":
+          promise = sourceStreamRef
+            .collection(LINK_COLLECTION)
+            .doc(item.id)
+            .delete();
+          break;
+        default:
+          assertNever(item.type);
+      }
+      return promise;
+    })
+  );
+}
+
+async function getStreamItemsById(
+  payload: UpdateStreamFromExistingItemsPaylaod
+) {
+  const sourceStreamRef = db
+    .collection(STREAMS_COLLECTION)
+    .doc(payload.sourceStreamId);
+
+  const existingItems = (
+    await Promise.all(
+      payload.items.map((item) => {
+        let promise: Promise<
+          FirebaseFirestore.DocumentSnapshot<FirebaseFirestore.DocumentData>
+        >;
+        switch (item.type) {
+          case "STREAM_LINK":
+            promise = sourceStreamRef
+              .collection(LINK_COLLECTION)
+              .doc(item.id)
+              .get();
+            break;
+          case "IMAGE":
+            promise = sourceStreamRef
+              .collection(IMAGE_COLLECTION)
+              .doc(item.id)
+              .get();
+            break;
+          case "SNIPPET":
+            promise = sourceStreamRef
+              .collection(SNIPPET_COLLECTION)
+              .doc(item.id)
+              .get();
+            break;
+          case "NOTE":
+            promise = sourceStreamRef
+              .collection(NOTES_COLLECTION)
+              .doc(item.id)
+              .get();
+            break;
+          default:
+            assertNever(item.type);
+        }
+
+        return promise;
+      })
+    )
+  ).map((doc) => ({ id: doc.id, ...doc.data() }));
+  return existingItems;
+}
+
+async function createNewStream(
+  payload: SaveStreamPayload | SaveStreamFromExistingItemsPaylaod
+) {
+  const { bg, fg } = getTagColors();
+  const stream = db.collection(STREAMS_COLLECTION).doc();
+  await stream.create({
+    title: payload.title,
+    createdOn: Timestamp.now().toMillis(),
+    userId: payload.userId,
+    bgColor: bg,
+    fgColor: fg,
+  });
+  return stream;
+}
+
+function assertNever(x: never): never {
+  throw new Error("Unexpected item type for stream. Should have been never.");
+}

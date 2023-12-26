@@ -36,8 +36,8 @@ export type ItemType =
   | "TAG"
   | "TOPIC"
   | "LINKMIX"
-  | "LINKMIXLINK"
-  | "STREAMLINK";
+  | "LINKMIX_LINK";
+
 export type FilterType = "Tag" | "Topic" | "Publisher" | "Author";
 
 export type ColoredTag = {

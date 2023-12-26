@@ -25,14 +25,12 @@ const nestedResourceEmitters = {
 
 export const registerEventListeners = () => {
   Object.keys(resourceEmitters).map((event) => {
-    console.log(event);
     resourceEventListeners[event].forEach((callBack) =>
       resourceEmitters[event].on(event, callBack)
     );
   });
 
   Object.keys(nestedResourceEmitters).map((event) => {
-    console.log(event);
     nestedResourceEventListeners[event].forEach((callBack) =>
       nestedResourceEmitters[event].on(event, callBack)
     );

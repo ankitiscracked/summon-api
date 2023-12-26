@@ -132,8 +132,6 @@ export const getSimpleSearchResults = async (filters: Filter[]) => {
     } else if (filters[0].type === "Tag") {
       const tag = filters[0].value.title;
 
-      console.log("tag received: ", tag);
-
       const snapshots = await Promise.all([
         db
           .collection(LINK_COLLECTION)

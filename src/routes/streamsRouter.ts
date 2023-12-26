@@ -2,18 +2,30 @@ import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 
 import {
+  deleteSteamItems,
   deleteStream,
-  getStreamOptions,
   getStream,
+  getStreamOptions,
   getStreams,
   getTopStreams,
   saveStream,
+  saveStreamFromExistingItems,
   updateStream,
+  updateStreamFromExistingItems,
 } from "../services/streamsService";
+import { QueryResult } from "../types/apiTypes";
+import {
+  SaveStreamFromExistingItemsPaylaod,
+  SaveStreamPayload,
+  UpdateStreamFromExistingItemsPaylaod,
+  UpdateStreamPayload,
+} from "../types/streamTypes";
 import { sendResponse } from "../utils/apiUtils";
 import { INTERNAL_SERVER_ERROR } from "../utils/constants";
-import { QueryResult } from "../types/apiTypes";
-import { SaveStreamPayload, UpdateStreamPayload } from "../types/streamTypes";
+import {
+  UpdateStreamFromExistingItemsSchema,
+  validateRequest,
+} from "../validation/apiSchema";
 
 const router: Router = express.Router();
 
@@ -63,8 +75,17 @@ router.post(
   "/",
   asyncHandler(async (req, res) => {
     const stream = req.body as SaveStreamPayload;
-    console.log("stream payload: ", stream);
     const result = await saveStream(stream);
+    sendResponse(result, res);
+  })
+);
+
+router.post(
+  "/migrate_items",
+  asyncHandler(async (req, res) => {
+    validateRequest(UpdateStreamFromExistingItemsSchema, req.body, req, res);
+    const payload = req.body as SaveStreamFromExistingItemsPaylaod;
+    const result = await saveStreamFromExistingItems(payload);
     sendResponse(result, res);
   })
 );
@@ -74,8 +95,18 @@ router.put(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     const stream = req.body as UpdateStreamPayload;
-    console.log("stream paylaod: ", stream);
     const result = await updateStream(streamId, stream);
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/:streamId/migrate_items",
+  asyncHandler(async (req, res) => {
+    validateRequest(UpdateStreamFromExistingItemsSchema, req.body, req, res);
+    const payload = req.body as UpdateStreamFromExistingItemsPaylaod;
+    const streamId = req.params.streamId;
+    const result = await updateStreamFromExistingItems(streamId, payload);
     sendResponse(result, res);
   })
 );
@@ -85,6 +116,15 @@ router.put(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     const result = await deleteStream(streamId);
+    sendResponse(result, res);
+  })
+);
+
+router.delete(
+  "/:streamId",
+  asyncHandler(async (req, res) => {
+    const streamId = req.params.streamId;
+    const result = await deleteSteamItems(streamId, req.body.items);
     sendResponse(result, res);
   })
 );

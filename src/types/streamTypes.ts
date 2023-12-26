@@ -1,17 +1,25 @@
 import { z } from "zod";
 import {
+  UpdateStreamFromExistingItemsSchema,
   SaveStreamSchema,
   StreamImageSchema,
   StreamNoteSchema,
   StreamSchema,
   StreamSnippetSchema,
   UpdateStreamSchema,
+  SaveStreamFromExistingItemsSchema,
 } from "../validation/apiSchema";
 import { Link } from "./linkTypes";
 
 export type StreamPayload = z.infer<typeof StreamSchema>;
 export type SaveStreamPayload = z.infer<typeof SaveStreamSchema>;
 export type UpdateStreamPayload = z.infer<typeof UpdateStreamSchema>;
+export type SaveStreamFromExistingItemsPaylaod = z.infer<
+  typeof SaveStreamFromExistingItemsSchema
+>;
+export type UpdateStreamFromExistingItemsPaylaod = z.infer<
+  typeof UpdateStreamFromExistingItemsSchema
+>;
 
 export interface Stream extends StreamPayload {
   id?: string;
@@ -24,8 +32,9 @@ export interface StreamResult
   items: StreamItem[];
 }
 
-export type StreamItemType = "LINK" | "SNIPPET" | "IMAGE" | "NOTE";
+export type StreamItemType = "STREAM_LINK" | "SNIPPET" | "IMAGE" | "NOTE";
 export interface StreamItem {
+  id: string;
   createdOn: number;
   type: StreamItemType;
 }
@@ -33,9 +42,16 @@ export interface StreamItem {
 export interface StreamLink
   extends Omit<
     Link,
-    "title" | "openCount" | "updatedOn" | "userId" | "topics" | "tags"
+    | "title"
+    | "openCount"
+    | "updatedOn"
+    | "userId"
+    | "topics"
+    | "tags"
+    | "itemType"
   > {
   title?: string;
+  itemType: StreamItemType;
 }
 
 export type StreamImage = z.infer<typeof StreamImageSchema> & {
@@ -52,3 +68,8 @@ export type StreamNote = z.infer<typeof StreamNoteSchema> & {
   bgColor: string;
   fgColor: string;
 };
+
+export interface SelectedStreamItem {
+  id: string;
+  type: StreamItemType;
+}

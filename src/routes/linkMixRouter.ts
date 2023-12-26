@@ -1,8 +1,9 @@
 import express, { Request, Response, response } from "express";
 import asyncHandler from "express-async-handler";
 import {
+  delelteLinkmixLinks,
   deleteLinkMixLink,
-  getAllLinkMixeOptions,
+  getAllLinkMixOptions,
   getLinkMix,
   getLinkMixes,
   getTopLinkMixes,
@@ -29,7 +30,7 @@ router.get(
     if (!query) {
       result = await getLinkMixes(req.body.userId);
     } else {
-      result = await getAllLinkMixeOptions(req.body.userId, query);
+      result = await getAllLinkMixOptions(req.body.userId, query);
     }
     sendResponse(result, res);
   })
@@ -82,14 +83,10 @@ router.put(
 );
 
 router.delete(
-  "/:linkMixId/links/:linkId",
+  "/:linkMixId",
   asyncHandler(async (req: Request, res: Response) => {
-    const itemType = req.query.itemType as ItemType;
-    const result = await deleteLinkMixLink(
-      req.params.linkMixId,
-      req.params.linkId,
-      itemType
-    );
+    const linkIds = req.body.linkIds;
+    const result = await delelteLinkmixLinks(req.params.linkMixId, linkIds);
     sendResponse(result, res);
   })
 );

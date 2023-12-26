@@ -1,19 +1,25 @@
 import { Request, Response } from "express";
 import { ZodError, ZodTypeAny, z } from "zod";
 import {
+  IMAGE,
   INTERNAL_SERVER_ERROR,
   LINK,
   LINKMIX,
-  LINKMIXLINK,
+  LINKMIX_LINK,
+  NOTE,
   SESSION,
-  STREALINK,
+  SNIPPET,
+  STREAM_LINK,
   TAG,
   TOPIC,
 } from "../utils/constants";
-import { messaging } from "firebase-admin";
 
 const ItemTypeSchema = z
-  .enum([LINK, SESSION, TAG, TOPIC, LINKMIX, LINKMIXLINK, STREALINK])
+  .enum([LINK, SESSION, TAG, TOPIC, LINKMIX, LINKMIX_LINK])
+  .refine(async (val) => ({}));
+
+const StreamItemTypeSchema = z
+  .enum([STREAM_LINK, IMAGE, NOTE, SNIPPET])
   .refine(async (val) => ({}));
 
 const CountSchema = (count: number) =>
@@ -239,6 +245,18 @@ export const SaveStreamSchema = StreamSchema.extend({
 export const UpdateStreamSchema = StreamSchema.extend({
   streamId: z.string(),
 });
+
+export const UpdateStreamFromExistingItemsSchema = z.object({
+  items: z.array(z.object({ id: z.string(), type: StreamItemTypeSchema })),
+  sourceStreamId: z.string(),
+  userId: z.string(),
+});
+
+export const SaveStreamFromExistingItemsSchema =
+  UpdateStreamFromExistingItemsSchema.extend({
+    title: z.string(),
+    description: z.string(),
+  });
 
 export const validateRequest = async (
   schema: ZodTypeAny,

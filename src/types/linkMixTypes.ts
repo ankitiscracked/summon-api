@@ -26,9 +26,6 @@ export interface LinkMix extends LinkMixPayload {
 }
 
 export interface LinkMixLink
-  extends Omit<
-    Link,
-    "title" | "openCount" | "updatedOn" | "userId" | "topics" | "tags"
-  > {
+  extends Omit<Link, "title" | "userId" | "topics" | "tags"> {
   title?: string;
 }

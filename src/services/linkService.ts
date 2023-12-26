@@ -26,8 +26,6 @@ const createLink = (payload: LinkPayload) => {
   const link: Link = {
     url: payload.url,
     createdOn: Timestamp.now().toMillis(),
-    lastOpenedOn: Timestamp.now().toMillis(),
-    openCount: 0,
     itemType: LINK,
     userId: payload.userId,
   };
