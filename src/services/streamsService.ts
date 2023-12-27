@@ -32,6 +32,7 @@ import {
   STREAM_LINK,
   getTagColors,
 } from "../utils/constants";
+import { Link } from "../types/linkTypes";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
@@ -64,8 +65,9 @@ export const updateStream = async (
 
     if (payload.link || payload.image || payload.note || payload.snippet) {
       addStreamItem(payload, stream);
-    } else {
-      await stream.update(getStreamPayload(payload));
+    } else if (payload.linkIds) {
+      await addStandloneLinksToStream(payload, streamId);
+    } else if (payload.noteIds) {
     }
     result.successCode = 200;
   } catch (error) {
@@ -213,6 +215,58 @@ const getStreamPayload = (payload: StreamPayload) => {
   return finalPayload;
 };
 
+async function addStandloneLinksToStream(
+  payload: UpdateStreamPayload,
+  streamId: string
+) {
+  await db.runTransaction(async (t) => {
+    const existingLinks = (
+      await Promise.all(
+        payload.linkIds!.map((id) =>
+          db.collection(LINK_COLLECTION).doc(id).get()
+        )
+      )
+    ).map((doc) => ({ id: doc.id, ...doc.data() })) as Link[];
+
+    const streamLinks: StreamLink[] =
+      createStreamLinkFromStandaloneLinks(existingLinks);
+
+    const streamLinksRef = db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(LINK_COLLECTION);
+
+    const batch = db.batch();
+
+    // add existing links to the stream
+    payload.linkIds
+      ?.map((id) => streamLinksRef.doc())
+      .map((doc, i) => batch.set(doc, streamLinks[i]));
+
+    // delete the existing link
+    payload.linkIds?.map((id) =>
+      batch.delete(db.collection(LINK_COLLECTION).doc(id))
+    );
+
+    await batch.commit();
+  });
+}
+
+function createStreamLinkFromStandaloneLinks(
+  standaloneLinks: Link[]
+): StreamLink[] {
+  return standaloneLinks.map((link) => {
+    delete link.topic;
+    delete link.tags;
+
+    return {
+      ...link,
+      createdOn: Timestamp.now().toMillis(),
+      itemType: "STREAM_LINK",
+    };
+  });
+}
+
 async function getStreamItems(streamId: string, collection: string) {
   const docRef = db.collection(STREAMS_COLLECTION).doc(streamId);
   return (await docRef.collection(collection).get()).docs.map((doc) => ({
@@ -353,7 +407,10 @@ export const updateStreamFromExistingItems = async (
 
       await deleteExistingItemsById(payload);
     });
+    result.successCode = 200;
   } catch (error) {
+    result.errorCode = 500;
+    console.log(error);
     console.log("Failed while saving stream with existing items");
   }
   return result;
@@ -373,17 +430,17 @@ function addExistingItemsToStream(
         break;
       case "IMAGE":
         await createdStreamRef
-          .collection(LINK_COLLECTION)
+          .collection(IMAGE_COLLECTION)
           .add(existingItems[i]);
         break;
       case "SNIPPET":
         await createdStreamRef
-          .collection(LINK_COLLECTION)
+          .collection(SNIPPET_COLLECTION)
           .add(existingItems[i]);
         break;
       case "NOTE":
         await createdStreamRef
-          .collection(LINK_COLLECTION)
+          .collection(NOTES_COLLECTION)
           .add(existingItems[i]);
         break;
       default:
@@ -400,6 +457,7 @@ async function deleteExistingItemsById(
       const sourceStreamRef = db
         .collection(STREAMS_COLLECTION)
         .doc(payload.sourceStreamId);
+
       let promise: Promise<FirebaseFirestore.WriteResult>;
       switch (item.type) {
         case "STREAM_LINK":
@@ -410,19 +468,19 @@ async function deleteExistingItemsById(
           break;
         case "IMAGE":
           promise = sourceStreamRef
-            .collection(LINK_COLLECTION)
+            .collection(IMAGE_COLLECTION)
             .doc(item.id)
             .delete();
           break;
         case "SNIPPET":
           promise = sourceStreamRef
-            .collection(LINK_COLLECTION)
+            .collection(SNIPPET_COLLECTION)
             .doc(item.id)
             .delete();
           break;
         case "NOTE":
           promise = sourceStreamRef
-            .collection(LINK_COLLECTION)
+            .collection(NOTES_COLLECTION)
             .doc(item.id)
             .delete();
           break;
