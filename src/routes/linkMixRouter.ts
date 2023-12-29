@@ -1,14 +1,16 @@
-import express, { Request, Response, response } from "express";
+import express, { Request, Response } from "express";
 import asyncHandler from "express-async-handler";
 import {
   delelteLinkmixLinks,
-  deleteLinkMixLink,
   getAllLinkMixOptions,
+  getCoverImageUrl,
   getLinkMix,
   getLinkMixes,
   getTopLinkMixes,
   saveLinkMix,
+  saveLinkMixFromExistingLinks,
   updateLinkMix,
+  updateLinkMixFromExistingLinks,
 } from "../services/linkMixService";
 import { QueryResult } from "../types/apiTypes";
 import { sendResponse } from "../utils/apiUtils";
@@ -18,7 +20,6 @@ import {
   UpdateLinkMixSchema,
   validateRequest,
 } from "../validation/apiSchema";
-import { ItemType } from "../types/commonTypes";
 
 const router = express.Router();
 
@@ -64,6 +65,14 @@ router.get(
   })
 );
 
+router.get(
+  "/:id/cover_image",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await getCoverImageUrl(req.params.id);
+    sendResponse(result, res);
+  })
+);
+
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
@@ -73,11 +82,30 @@ router.post(
   })
 );
 
+router.post(
+  "/migrate_links",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await saveLinkMixFromExistingLinks(req.body);
+    sendResponse(result, res);
+  })
+);
+
 router.put(
   "/:linkMixId",
   asyncHandler(async (req: Request, res: Response) => {
     validateRequest(UpdateLinkMixSchema, req.body, req, res);
     const result = await updateLinkMix(req.params.linkMixId, req.body);
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/:linkMixId/migrate_links",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await updateLinkMixFromExistingLinks(
+      req.params.linkMixId,
+      req.body
+    );
     sendResponse(result, res);
   })
 );

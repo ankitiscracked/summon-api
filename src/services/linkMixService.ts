@@ -11,9 +11,11 @@ import {
   LinkMix,
   LinkMixLink,
   LinkMixPayload,
+  MigrateLinksPayload,
   UpdateLinkMixPayload,
 } from "../types/linkMixTypes";
 import { Link } from "../types/linkTypes";
+import { addStandloneLinksToCollection } from "../utils/appUtils";
 import {
   INTERNAL_SERVER_ERROR,
   LINKMIX_LINK,
@@ -32,9 +34,12 @@ export const getLinkMixes = async (userId: string) => {
       .orderBy("createdOn", "desc")
       .get();
 
-    const coverImageUrls = getCoverImageUrls(snapshot);
+    result.data = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+      itemType: "LINKMIX",
+    }));
 
-    result.data = createLinkMixResponse(snapshot, coverImageUrls);
     result.successCode = 200;
   } catch (error) {
     logger.error(
@@ -104,20 +109,27 @@ export const getLinkMix = async (linkMixId: string) => {
 export const saveLinkMix = async (payload: LinkMixPayload) => {
   const result = <QueryResult>{};
   try {
-    const linkMix = createLinkMix(payload);
-    const docRef = await saveItem(LINK_MIX_COLLECTION, linkMix);
-    if (payload.link) {
-      await addNestedCollectionItem(
-        docRef,
-        LINK_COLLECTION,
-        createLink(payload)
+    const linkMixRef = await createLinkMix(payload);
+
+    let backgroundUpdate = <
+      Pick<LinkMix, "updatedOn"> | { totalLinks: FieldValue }
+    >{};
+
+    if (payload.link || payload.linkIds) {
+      backgroundUpdate = await addLinksToLinkMix(
+        payload,
+        linkMixRef,
+        backgroundUpdate
       );
-      await docRef.update({ totalLinks: FieldValue.increment(1) });
     }
 
-    if (payload.linkIds) {
-      moveExistingLinksToLinkmix(docRef, payload.linkIds);
-    }
+    backgroundUpdate = {
+      ...backgroundUpdate,
+      updatedOn: Timestamp.now().toMillis(),
+    };
+
+    await linkMixRef.update(backgroundUpdate);
+
     result.successCode = 200;
   } catch (error) {
     logger.error(error, "Failed to save link mix", payload);
@@ -133,37 +145,30 @@ export const updateLinkMix = async (
 ) => {
   const result = <QueryResult>{};
   try {
-    let incrementCount = 0;
-    const docRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
-    if (payload.link) {
-      const savedDocRef = await addNestedCollectionItem(
-        docRef,
-        LINK_COLLECTION,
-        createLink(payload)
+    const linkMixRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
+
+    let backgroundUpdate = <
+      | Pick<LinkMix, "title" | "description" | "updatedOn">
+      | { totalLinks: FieldValue }
+    >{};
+
+    if (payload.link || payload.linkIds) {
+      backgroundUpdate = await addLinksToLinkMix(
+        payload,
+        linkMixRef,
+        backgroundUpdate
       );
-      incrementCount++;
-      const linkmixLink = {
-        id: savedDocRef.id,
-        ...(await savedDocRef.get()).data(),
-      };
-      linkMixEmitter.emit(LINKMIX_LINK_SAVED_EVENT, linkMixId, linkmixLink);
     }
-    delete payload.link;
 
-    const updateParams = payload.linkIds
-      ? {
-          ...payload,
-          linkIds: FieldValue.arrayUnion(payload.linkIds),
-          updatedOn: Timestamp.now().toMillis(),
-        }
-      : { ...payload, updatedOn: Timestamp.now().toMillis() };
+    backgroundUpdate = {
+      ...backgroundUpdate,
+      title: payload.title,
+      description: payload.description,
+      updatedOn: Timestamp.now().toMillis(),
+    };
 
-    await docRef.update({
-      ...updateParams,
-      totalLinks: payload.linkIds
-        ? FieldValue.increment(incrementCount + payload.linkIds.length)
-        : FieldValue.increment(incrementCount),
-    });
+    await linkMixRef.update(backgroundUpdate);
+
     result.successCode = 200;
   } catch (error) {
     console.log(error);
@@ -171,16 +176,42 @@ export const updateLinkMix = async (
   return result;
 };
 
-function createLinkMixResponse(
-  snapshot: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData>,
-  coverImageUrls: string[]
-): any {
-  return snapshot.docs.map((doc, index) => ({
-    id: doc.id,
-    ...doc.data(),
-    itemType: "LINKMIX",
-    coverImage: coverImageUrls[index],
-  }));
+async function addLinksToLinkMix(
+  payload: LinkMixPayload | UpdateLinkMixPayload,
+  linkMixRef: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData>,
+  backgroundUpdate: any
+) {
+  if (payload.link) {
+    const savedDocRef = await addNestedCollectionItem(
+      linkMixRef,
+      LINK_COLLECTION,
+      getLinkMixLinkFromPayload(payload)
+    );
+
+    linkMixEmitter.emit(
+      LINKMIX_LINK_SAVED_EVENT,
+      linkMixRef.id,
+      savedDocRef.id
+    );
+
+    backgroundUpdate = { totalLinks: FieldValue.increment(1) };
+  } else if (payload.linkIds) {
+    const savedLinkRefs = await addStandloneLinksToCollection(
+      payload.linkIds,
+      LINK_MIX_COLLECTION,
+      linkMixRef
+    );
+
+    // populate the metadata for all the saved link mix links
+    savedLinkRefs.forEach((ref) =>
+      linkMixEmitter.emit(LINKMIX_LINK_SAVED_EVENT, linkMixRef.id, ref.id)
+    );
+
+    backgroundUpdate = {
+      totalLinks: FieldValue.increment(payload.linkIds.length),
+    };
+  }
+  return backgroundUpdate;
 }
 
 async function getLinksFromIds(linkIds: string[]) {
@@ -192,10 +223,10 @@ async function getLinksFromIds(linkIds: string[]) {
   return snapshots.map((doc) => ({ id: doc.id, ...doc.data() })) as Link[];
 }
 
-function createLinkMix(payload: LinkMixPayload): LinkMix {
+async function createLinkMix(payload: LinkMixPayload | MigrateLinksPayload) {
   const { fg, bg } = getTagColors();
   const linkMix: LinkMix = {
-    title: payload.title,
+    title: payload.title!,
     description: payload.description,
     released: false,
     createdOn: Timestamp.now().toMillis(),
@@ -206,10 +237,12 @@ function createLinkMix(payload: LinkMixPayload): LinkMix {
     itemType: "LINKMIX",
     userId: payload.userId,
   };
-  return linkMix;
+  return await saveItem(LINK_MIX_COLLECTION, linkMix);
 }
 
-const createLink = (payload: LinkMixPayload | UpdateLinkMixPayload) => {
+const getLinkMixLinkFromPayload = (
+  payload: LinkMixPayload | UpdateLinkMixPayload
+) => {
   const link: LinkMixLink = {
     url: payload.link!.url,
     createdOn: Timestamp.now().toMillis(),
@@ -233,9 +266,12 @@ export const getTopLinkMixes = async (userId: string) => {
       .limit(5)
       .get();
 
-    const coverImageUrls = getCoverImageUrls(snapshot);
+    result.data = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+      itemType: "LINKMIX",
+    }));
 
-    result.data = createLinkMixResponse(snapshot, coverImageUrls);
     result.successCode = 200;
   } catch (error) {
     logger.error(
@@ -248,26 +284,6 @@ export const getTopLinkMixes = async (userId: string) => {
   }
   return result;
 };
-
-const getRandomLinkId = (linkIds: string[]) => {
-  const randomIndex = Math.floor(Math.random() * linkIds.length);
-  return linkIds[randomIndex];
-};
-function getCoverImageUrls(
-  snapshot: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData>
-) {
-  return snapshot.docs.map((doc) => {
-    const linkMix = doc.data() as LinkMix;
-    const imageUrls = linkMix.links?.map(
-      (link) => link.metadata?.image
-    ) as string[];
-
-    return getRandomLinkId([
-      ...(linkMix.linkIds ? linkMix.linkIds : []),
-      ...(imageUrls ? imageUrls : []),
-    ]);
-  });
-}
 
 export const deleteLinkMixLink = async (
   mixId: string,
@@ -290,39 +306,6 @@ export const deleteLinkMixLink = async (
   return result;
 };
 
-async function moveExistingLinksToLinkmix(
-  docRef: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData>,
-  linkIds: string[]
-) {
-  try {
-    await db.runTransaction(async (t) => {
-      const linksRef = db.collection(LINK_COLLECTION);
-
-      const existingLinks = (
-        await Promise.all(linkIds.map((id) => linksRef.doc(id).get()))
-      ).map((doc) => doc.data()) as Link[];
-
-      const newLinks = existingLinks.map((link) => {
-        delete link.topic;
-        delete link.tags;
-        link.itemType = LINKMIX_LINK;
-
-        return link;
-      });
-
-      await Promise.all(
-        newLinks.map((link) => docRef.collection(LINK_COLLECTION).add(link))
-      );
-
-      await Promise.all(linkIds.map((id) => linksRef.doc(id).delete()));
-
-      //todo: add info log
-    });
-  } catch (error) {
-    console.log("Failed adding existing links to the link mix");
-  }
-}
-
 export const delelteLinkmixLinks = async (
   linkMixId: string,
   linkIds: string[]
@@ -344,3 +327,93 @@ export const delelteLinkmixLinks = async (
   }
   return result;
 };
+
+export const getCoverImageUrl = async (linkMixId: string) => {
+  const result = <QueryResult>{};
+
+  try {
+    const linkMixRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
+    const linkIds = (
+      await linkMixRef.collection(LINK_COLLECTION).listDocuments()
+    ).map((doc) => doc.id);
+
+    const linkForCoverImage = (await linkMixRef
+      .collection(LINK_COLLECTION)
+      .doc(getRandomLinkId(linkIds))
+      .get()) as unknown as LinkMixLink;
+
+    result.data = { coverImageUrl: linkForCoverImage.metadata?.image };
+    result.successCode = 200;
+  } catch (error) {
+    console.log(error);
+    result.errorCode = 500;
+  }
+
+  return result;
+};
+
+const getRandomLinkId = (linkIds: string[]) => {
+  const randomIndex = Math.floor(Math.random() * linkIds.length);
+  return linkIds[randomIndex];
+};
+
+export const saveLinkMixFromExistingLinks = async (
+  payload: MigrateLinksPayload
+) => {
+  const result = <QueryResult>{};
+  try {
+    const savedLinkMixRef = await createLinkMix(payload);
+    await migrateExistingLinks(payload, savedLinkMixRef.id);
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 500;
+  }
+  return result;
+};
+
+export const updateLinkMixFromExistingLinks = async (
+  destinationLinkMixId: string,
+  payload: MigrateLinksPayload
+) => {
+  const result = <QueryResult>{};
+  try {
+    await migrateExistingLinks(payload, destinationLinkMixId);
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 500;
+  }
+  return result;
+};
+
+async function migrateExistingLinks(
+  payload: MigrateLinksPayload,
+  destinationLinkMixId: string
+) {
+  await db.runTransaction(async (t) => {
+    const sourceLinkMixRef = db
+      .collection(LINK_MIX_COLLECTION)
+      .doc(payload.sourceLinkMixId);
+
+    const existingLinks = (
+      await Promise.all(
+        payload.linkIds.map((id) =>
+          sourceLinkMixRef.collection(LINK_COLLECTION).doc(id).get()
+        )
+      )
+    ).map((doc) => doc.data()) as LinkMix[];
+
+    existingLinks.map((doc) =>
+      db
+        .collection(LINK_MIX_COLLECTION)
+        .doc(destinationLinkMixId)
+        .collection(LINK_COLLECTION)
+        .add(doc)
+    );
+
+    await Promise.all(
+      payload.linkIds.map((id) =>
+        sourceLinkMixRef.collection(LINK_COLLECTION).doc(id).delete()
+      )
+    );
+  });
+}

@@ -29,3 +29,10 @@ export interface LinkMixLink
   extends Omit<Link, "title" | "userId" | "topics" | "tags"> {
   title?: string;
 }
+export interface MigrateLinksPayload {
+  title?: string;
+  description?: string;
+  sourceLinkMixId: string;
+  linkIds: string[];
+  userId: string;
+}

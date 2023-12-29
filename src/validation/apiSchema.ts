@@ -15,7 +15,7 @@ import {
 } from "../utils/constants";
 
 const ItemTypeSchema = z
-  .enum([LINK, SESSION, TAG, TOPIC, LINKMIX, LINKMIX_LINK])
+  .enum([LINK, SESSION, TAG, TOPIC, LINKMIX, LINKMIX_LINK, STREAM_LINK])
   .refine(async (val) => ({}));
 
 const StreamItemTypeSchema = z
@@ -203,9 +203,7 @@ export const SaveLinkMixSchema = z.object({
   userId: z.string(),
 });
 
-export const UpdateLinkMixSchema = SaveLinkMixSchema.omit({
-  title: true,
-}).extend({
+export const UpdateLinkMixSchema = SaveLinkMixSchema.extend({
   released: z.boolean().optional(),
 });
 
@@ -243,6 +241,8 @@ export const SaveStreamSchema = StreamSchema.extend({
 });
 
 export const UpdateStreamSchema = StreamSchema.extend({
+  title: z.string(),
+  description: z.string(),
   streamId: z.string(),
 });
 

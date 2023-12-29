@@ -36,7 +36,8 @@ export type ItemType =
   | "TAG"
   | "TOPIC"
   | "LINKMIX"
-  | "LINKMIX_LINK";
+  | "LINKMIX_LINK"
+  | "STREAM_LINK";
 
 export type FilterType = "Tag" | "Topic" | "Publisher" | "Author";
 
@@ -149,3 +150,8 @@ export type SummonCollections =
   | "linkMixes"
   | "streams"
   | "waitlist";
+
+export interface NestedLink
+  extends Omit<Link, "title" | "userId" | "topics" | "tags"> {
+  title?: string;
+}

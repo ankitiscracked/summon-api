@@ -1,5 +1,18 @@
-import { QueryDocumentSnapshot } from "firebase-admin/firestore";
-import { ItemAction, ItemType } from "../types/commonTypes";
+import {
+  DocumentReference,
+  DocumentSnapshot,
+  QueryDocumentSnapshot,
+  Timestamp,
+} from "firebase-admin/firestore";
+import { db } from "../database/firebase";
+import {
+  ItemAction,
+  ItemType,
+  NestedLink,
+  SummonCollections,
+} from "../types/commonTypes";
+import { Link } from "../types/linkTypes";
+import { LINK_COLLECTION, STREAMS_COLLECTION } from "./constants";
 
 export const getTotalSecondsSaved = (
   itemActions: Array<QueryDocumentSnapshot<ItemAction>>,
@@ -38,3 +51,54 @@ export const getTotalSecondsSaved = (
   if (totalSeconds > 3600) result = `${Math.floor(totalSeconds / 3600)} Hours`;
   return result;
 };
+
+export async function addStandloneLinksToCollection(
+  linkIds: string[],
+  collection: SummonCollections,
+  itemRef: DocumentReference<FirebaseFirestore.DocumentData>
+) {
+  return await db.runTransaction(async (t) => {
+    const existingLinks = (
+      await Promise.all(
+        linkIds!.map((id) => db.collection(LINK_COLLECTION).doc(id).get())
+      )
+    ).map((doc) => ({ id: doc.id, ...doc.data() })) as Link[];
+
+    const nestedLinks = getNestedLinksFromStandaloneLinks(
+      existingLinks,
+      collection === STREAMS_COLLECTION ? "STREAM_LINK" : "LINKMIX_LINK"
+    );
+
+    const nestedLinksRef = itemRef.collection(LINK_COLLECTION);
+
+    const batch = db.batch();
+
+    // add existing links to the stream
+    const nesetedLinkRefs = linkIds?.map((id) => nestedLinksRef.doc());
+
+    nesetedLinkRefs.map((docRef, i) => batch.set(docRef, nestedLinks[i]));
+
+    // delete the existing link
+    linkIds?.map((id) => batch.delete(db.collection(LINK_COLLECTION).doc(id)));
+
+    await batch.commit();
+
+    return nesetedLinkRefs;
+  });
+}
+
+function getNestedLinksFromStandaloneLinks(
+  standaloneLinks: Link[],
+  itemType: ItemType
+): NestedLink[] {
+  return standaloneLinks.map((link) => {
+    delete link.topic;
+    delete link.tags;
+
+    return {
+      ...link,
+      createdOn: Timestamp.now().toMillis(),
+      itemType: itemType,
+    };
+  });
+}

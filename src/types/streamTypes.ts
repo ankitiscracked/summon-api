@@ -24,6 +24,8 @@ export type UpdateStreamFromExistingItemsPaylaod = z.infer<
 export interface Stream extends StreamPayload {
   id?: string;
   title?: string;
+  description: string;
+  totalItems: number;
   createdOn: number;
   updatedOn: number;
 }
@@ -40,16 +42,7 @@ export interface StreamItem {
 }
 
 export interface StreamLink
-  extends Omit<
-    Link,
-    | "title"
-    | "openCount"
-    | "updatedOn"
-    | "userId"
-    | "topics"
-    | "tags"
-    | "itemType"
-  > {
+  extends Omit<Link, "title" | "topics" | "tags" | "userId" | "itemType"> {
   title?: string;
   itemType: StreamItemType;
 }

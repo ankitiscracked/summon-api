@@ -10,6 +10,7 @@ import { getTypesenseClient } from "../search/typesense";
 import {
   updateAndIndexLinkMetadata,
   updateLinkMixLinkMetadata,
+  updateStreamLinkMetadata,
 } from "../services/metadataService";
 import {
   addTagToAlphabetGroup,
@@ -35,6 +36,7 @@ import {
   LINK_SAVED_EVENT,
   SESSION_COLLECTION,
   SESSION_SAVED_EVENT,
+  STREAM_LINK_SAVED_EVENT,
   TAG,
   TAG_COLLECTION,
   TOPIC,
@@ -112,6 +114,7 @@ export const resourceEventListeners: ResourceCreateListeners = {
 
 export const nestedResourceEventListeners: NestedResourceCreateListeners = {
   [LINKMIX_LINK_SAVED_EVENT]: [updateLinkMixLinkMetadata],
+  [STREAM_LINK_SAVED_EVENT]: [updateStreamLinkMetadata],
 };
 
 async function performTagOperations(tag: ColoredTag, userId: string) {

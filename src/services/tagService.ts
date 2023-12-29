@@ -138,6 +138,7 @@ export const getTagOptions = async (userId: string, query?: string) => {
       .map((tag) => ({ id: tag.tagId, label: tag.title, value: tag.title }));
     result.successCode = 200;
   } catch (error) {
+    console.log(error);
     result.errorCode = 500;
     result.errorMessage = INTERNAL_SERVER_ERROR;
   }

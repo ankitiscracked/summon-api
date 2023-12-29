@@ -7,6 +7,7 @@ import _ from "lodash";
 
 import { addNestedCollectionItem } from "../database/database";
 import { db } from "../database/firebase";
+import { streamEmitter } from "../events/events";
 import { logger } from "../logger";
 import { QueryResult } from "../types/apiTypes";
 import {
@@ -17,11 +18,11 @@ import {
   StreamItem,
   StreamItemType,
   StreamLink,
-  StreamPayload,
   StreamResult,
   UpdateStreamFromExistingItemsPaylaod,
   UpdateStreamPayload,
 } from "../types/streamTypes";
+import { addStandloneLinksToCollection } from "../utils/appUtils";
 import {
   IMAGE_COLLECTION,
   INTERNAL_SERVER_ERROR,
@@ -30,9 +31,9 @@ import {
   SNIPPET_COLLECTION,
   STREAMS_COLLECTION,
   STREAM_LINK,
+  STREAM_LINK_SAVED_EVENT,
   getTagColors,
 } from "../utils/constants";
-import { Link } from "../types/linkTypes";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
@@ -40,11 +41,39 @@ export const saveStream = async (payload: SaveStreamPayload) => {
   try {
     const streamRef = await createNewStream(payload);
 
+    let backgroundUpdate = <
+      Pick<Stream, "updatedOn"> | { totalItems: FieldValue }
+    >{};
+
     if (payload.link || payload.image || payload.note || payload.snippet) {
-      addStreamItem(payload, streamRef);
-    } else {
-      await streamRef.update(getStreamPayload(payload));
+      await addStreamItem(payload, streamRef);
+
+      backgroundUpdate = {
+        totalItems: FieldValue.increment(1),
+      };
+    } else if (payload.linkIds) {
+      const savedLinkRefs = await addStandloneLinksToCollection(
+        payload.linkIds!,
+        STREAMS_COLLECTION,
+        streamRef
+      );
+
+      savedLinkRefs.forEach((ref) =>
+        streamEmitter.emit(STREAM_LINK_SAVED_EVENT, streamRef.id, ref.id)
+      );
+
+      backgroundUpdate = {
+        totalItems: FieldValue.increment(payload.linkIds.length),
+      };
+    } else if (payload.noteIds) {
     }
+
+    backgroundUpdate = {
+      ...backgroundUpdate,
+      updatedOn: Timestamp.now().toMillis(),
+    };
+
+    streamRef.update(backgroundUpdate);
     result.successCode = 200;
   } catch (error) {
     logger.error(error, "Error occured while saving a stream.", payload);
@@ -61,14 +90,41 @@ export const updateStream = async (
 ) => {
   const result = <QueryResult>{};
   try {
-    const stream = db.collection(STREAMS_COLLECTION).doc(streamId);
+    const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
+
+    let backgroundUpdate = <
+      | Pick<Stream, "title" | "description" | "updatedOn">
+      | { totalItems: FieldValue }
+    >{};
 
     if (payload.link || payload.image || payload.note || payload.snippet) {
-      addStreamItem(payload, stream);
+      addStreamItem(payload, streamRef);
     } else if (payload.linkIds) {
-      await addStandloneLinksToStream(payload, streamId);
+      const savedLinkRefs = await addStandloneLinksToCollection(
+        payload.linkIds!,
+        STREAMS_COLLECTION,
+        streamRef
+      );
+
+      savedLinkRefs.forEach((ref) =>
+        streamEmitter.emit(STREAM_LINK_SAVED_EVENT, streamRef.id, ref.id)
+      );
+
+      backgroundUpdate = {
+        totalItems: FieldValue.increment(payload.linkIds.length),
+      };
     } else if (payload.noteIds) {
     }
+
+    backgroundUpdate = {
+      ...backgroundUpdate,
+      title: payload.title,
+      description: payload.description,
+      updatedOn: Timestamp.now().toMillis(),
+    };
+
+    await streamRef.update(backgroundUpdate);
+
     result.successCode = 200;
   } catch (error) {
     logger.error(error, "Error occured while saving a stream.", payload);
@@ -85,17 +141,14 @@ const addStreamItem = async (
 ) => {
   const createdOn = Timestamp.now().toMillis();
   const { bg, fg } = getTagColors();
-  let incrementCount = 0;
 
   if (payload.link) {
     await addNestedCollectionItem(stream, LINK_COLLECTION, createLink(payload));
-    incrementCount++;
   } else if (payload.image) {
     await addNestedCollectionItem(stream, "images", {
       ...payload.image,
       createdOn: createdOn,
     });
-    incrementCount++;
   } else if (payload.note) {
     await addNestedCollectionItem(stream, NOTES_COLLECTION, {
       ...payload.note,
@@ -109,13 +162,7 @@ const addStreamItem = async (
       ...payload.snippet,
       createdOn: createdOn,
     });
-    incrementCount++;
   }
-
-  await stream.update({
-    updatedOn: Timestamp.now().toMillis(),
-    totalItems: FieldValue.increment(incrementCount),
-  });
 };
 
 export const getStream = async (streamId: string) => {
@@ -198,74 +245,6 @@ export const getStreams = async (userId: string) => {
 
   return result;
 };
-
-const getStreamPayload = (payload: StreamPayload) => {
-  const finalPayload: any = {
-    updatedOn: Timestamp.now().toMillis(),
-  };
-
-  if (payload.linkIds) {
-    finalPayload.linkIds = FieldValue.arrayUnion(payload.linkIds);
-  }
-
-  if (payload.noteIds) {
-    finalPayload.noteIds = FieldValue.arrayUnion(payload.noteIds);
-  }
-
-  return finalPayload;
-};
-
-async function addStandloneLinksToStream(
-  payload: UpdateStreamPayload,
-  streamId: string
-) {
-  await db.runTransaction(async (t) => {
-    const existingLinks = (
-      await Promise.all(
-        payload.linkIds!.map((id) =>
-          db.collection(LINK_COLLECTION).doc(id).get()
-        )
-      )
-    ).map((doc) => ({ id: doc.id, ...doc.data() })) as Link[];
-
-    const streamLinks: StreamLink[] =
-      createStreamLinkFromStandaloneLinks(existingLinks);
-
-    const streamLinksRef = db
-      .collection(STREAMS_COLLECTION)
-      .doc(streamId)
-      .collection(LINK_COLLECTION);
-
-    const batch = db.batch();
-
-    // add existing links to the stream
-    payload.linkIds
-      ?.map((id) => streamLinksRef.doc())
-      .map((doc, i) => batch.set(doc, streamLinks[i]));
-
-    // delete the existing link
-    payload.linkIds?.map((id) =>
-      batch.delete(db.collection(LINK_COLLECTION).doc(id))
-    );
-
-    await batch.commit();
-  });
-}
-
-function createStreamLinkFromStandaloneLinks(
-  standaloneLinks: Link[]
-): StreamLink[] {
-  return standaloneLinks.map((link) => {
-    delete link.topic;
-    delete link.tags;
-
-    return {
-      ...link,
-      createdOn: Timestamp.now().toMillis(),
-      itemType: "STREAM_LINK",
-    };
-  });
-}
 
 async function getStreamItems(streamId: string, collection: string) {
   const docRef = db.collection(STREAMS_COLLECTION).doc(streamId);

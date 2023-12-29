@@ -4,6 +4,7 @@ import {
   LINKMIX_LINK_SAVED_EVENT,
   LINK_SAVED_EVENT,
   SESSION_SAVED_EVENT,
+  STREAM_LINK_SAVED_EVENT,
 } from "../utils/constants";
 import {
   nestedResourceEventListeners,
@@ -13,6 +14,7 @@ import {
 export const linksEmitter = new EventEmitter({ captureRejections: true });
 export const sessionsEmitter = new EventEmitter({ captureRejections: true });
 export const linkMixEmitter = new EventEmitter({ captureRejections: true });
+export const streamEmitter = new EventEmitter({ captureRejections: true });
 
 const resourceEmitters = {
   [LINK_SAVED_EVENT]: linksEmitter,
@@ -21,6 +23,7 @@ const resourceEmitters = {
 
 const nestedResourceEmitters = {
   [LINKMIX_LINK_SAVED_EVENT]: linkMixEmitter,
+  [STREAM_LINK_SAVED_EVENT]: streamEmitter,
 };
 
 export const registerEventListeners = () => {
