@@ -5,23 +5,13 @@ import {
 } from "firebase-admin/firestore";
 import { Session } from "inspector";
 import { db } from "../database/firebase";
-import { logger } from "../logger";
-import { getTypesenseClient } from "../search/typesense";
 import {
   updateAndIndexLinkMetadata,
   updateLinkMixLinkMetadata,
   updateStreamLinkMetadata,
 } from "../services/metadataService";
-import {
-  addTagToAlphabetGroup,
-  indexTag,
-  saveTag,
-} from "../services/tagService";
-import {
-  addTopicToAlphabetGroup,
-  indexTopic,
-  saveTopic,
-} from "../services/topicService";
+import { addTagToAlphabetGroup, saveTag } from "../services/tagService";
+import { addTopicToAlphabetGroup, saveTopic } from "../services/topicService";
 import {
   ColoredTag,
   NestedResourceCreateListeners,
@@ -29,12 +19,10 @@ import {
   Tag,
   Topic,
 } from "../types/commonTypes";
-import { Link, LinkMetadata } from "../types/linkTypes";
+import { Link } from "../types/linkTypes";
 import {
   LINKMIX_LINK_SAVED_EVENT,
-  LINK_COLLECTION,
   LINK_SAVED_EVENT,
-  SESSION_COLLECTION,
   SESSION_SAVED_EVENT,
   STREAM_LINK_SAVED_EVENT,
   TAG,
@@ -42,16 +30,6 @@ import {
   TOPIC,
   TOPIC_COLLECTION,
 } from "../utils/constants";
-import { LinkMixLink } from "../types/linkMixTypes";
-import axios from "axios";
-
-const indexLink = async (link: Link) => {
-  await getTypesenseClient()
-    .collections(LINK_COLLECTION)
-    .documents()
-    .create(link);
-  logger.info("Link has been indexed");
-};
 
 const createAndIndexTopic = async (link: Link) => {
   if (link.topic) {
@@ -85,7 +63,6 @@ const createAndIndexTopic = async (link: Link) => {
       const topic = snapshot.data() as Topic;
 
       addTopicToAlphabetGroup({ topicId: topicRef.id, ...topic }, link.userId);
-      indexTopic(topicRef.id, topic);
     }
   }
 };
@@ -94,22 +71,13 @@ const createAndIndexTags = async (item: Link & Session) => {
   item.tags?.forEach((tag) => performTagOperations(tag, item.userId));
 };
 
-const indexSession = async (session: Session) => {
-  await getTypesenseClient()
-    .collections(SESSION_COLLECTION)
-    .documents()
-    .create(session);
-  logger.info("Session has been indexed");
-};
-
 export const resourceEventListeners: ResourceCreateListeners = {
   [LINK_SAVED_EVENT]: [
-    indexLink,
     createAndIndexTopic,
     createAndIndexTags,
     updateAndIndexLinkMetadata,
   ],
-  [SESSION_SAVED_EVENT]: [indexSession, createAndIndexTags],
+  [SESSION_SAVED_EVENT]: [createAndIndexTags],
 };
 
 export const nestedResourceEventListeners: NestedResourceCreateListeners = {
@@ -147,6 +115,5 @@ async function performTagOperations(tag: ColoredTag, userId: string) {
     const snapshot = await tagRef.get();
     const tag = snapshot.data() as Tag;
     addTagToAlphabetGroup({ tagId: tagRef.id, ...tag }, userId);
-    indexTag(tagRef.id, tag);
   }
 }

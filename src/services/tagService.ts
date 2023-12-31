@@ -1,49 +1,14 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { getAllTagsGroupedByAlphabets, getObjects } from "../database/database";
+import { getAllTagsGroupedByAlphabets } from "../database/database";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
-import { getTypesenseClient } from "../search/typesense";
 import { QueryResult } from "../types/apiTypes";
 import { Tag } from "../types/commonTypes";
-import { populateError } from "../utils/apiUtils";
 import {
   INTERNAL_SERVER_ERROR,
   TAGS_BY_ALPHABETS_COLLECTION,
   TAG_COLLECTION,
 } from "../utils/constants";
-import { getDocumentsForTags } from "./searchService";
-
-const typesenseClient = getTypesenseClient();
-
-export const getRecentTags = async (count: number, userId: string) => {
-  let result = <QueryResult>{};
-
-  const recentTags = await getObjects({
-    count: count,
-    sortBy: "createdOn",
-    sortOrder: "desc",
-    collection: "tags",
-    userId: userId,
-  });
-
-  if (recentTags.data) {
-    const tagDocuments =
-      recentTags.data.length > 0
-        ? await getDocumentsForTags(
-            recentTags.data.map((tag) => tag.title),
-            userId
-          )
-        : <QueryResult>{ data: [] };
-
-    tagDocuments.data
-      ? (result.data = tagDocuments.data)
-      : (result.data = recentTags.data.map((tag) => tag.title));
-  } else {
-    populateError(recentTags, result);
-  }
-
-  return result;
-};
 
 export const saveTag = async (tag: Tag) => {
   const result: QueryResult = <QueryResult>{};
@@ -88,18 +53,6 @@ export const addTagToAlphabetGroup = async (tag: Tag, userId: string) => {
 
 export const getAllTagsByAlphabets = async (userId: string) => {
   return getAllTagsGroupedByAlphabets(userId);
-};
-
-export const indexTag = async (tagId: string, tag: Tag) => {
-  try {
-    typesenseClient
-      .collections("tags")
-      .documents()
-      .create({ id: tagId, ...tag });
-    console.log("Tag has been indexed");
-  } catch (error) {
-    console.log("Error occured while indexing the tag");
-  }
 };
 
 export const getTags = async (userId: string) => {

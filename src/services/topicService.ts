@@ -5,7 +5,6 @@ import {
 } from "../database/database";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
-import { getTypesenseClient } from "../search/typesense";
 import {
   INTERNAL_SERVER_ERROR,
   TOPIC,
@@ -17,11 +16,8 @@ import {
   populateError,
   setCreateParams,
 } from "../utils/apiUtils";
-import { getLinksForTopics } from "./searchService";
 import { Topic } from "../types/commonTypes";
 import { QueryResult } from "../types/apiTypes";
-
-const typesenseClient = getTypesenseClient();
 
 export const saveTopic = async (topic: Topic) => {
   let result = <QueryResult>{};
@@ -64,54 +60,8 @@ export const addTopicToAlphabetGroup = async (topic: Topic, userId: string) => {
   }
 };
 
-export const getRecentTopics = async (count: number, userId: string) => {
-  let result = <QueryResult>{};
-
-  const topics = await getObjects({
-    count: count,
-    sortBy: "createdOn",
-    sortOrder: "desc",
-    collection: "topics",
-    userId: userId,
-  });
-
-  if (topics.data) {
-    const topicLinks =
-      topics.data.length > 0
-        ? await getLinksForTopics(
-            topics.data.map((topic) => topic.title),
-            userId
-          )
-        : <QueryResult>{ data: [] };
-
-    topicLinks.data
-      ? (result.data = topicLinks.data)
-      : (result.data = topics.data.map((topic) => ({
-          title: topic.title,
-          links: [],
-          sessions: [],
-        })));
-  } else {
-    populateError(topics, result);
-  }
-
-  return result;
-};
-
 export const getAllTopicsByAlphabets = async (userId: string) => {
   return getAllTopicsGroupedByAlphabets(userId);
-};
-
-export const indexTopic = async (topicId: string, topic: Topic) => {
-  try {
-    typesenseClient
-      .collections(TOPIC_COLLECTION)
-      .documents()
-      .create({ id: topicId, ...topic });
-    logger.info("Topic has been indexed");
-  } catch (error) {
-    logger.error(topic, "Error occured while indexing the topic");
-  }
 };
 
 export const getTopics = async (userId: string) => {

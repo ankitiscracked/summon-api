@@ -3,24 +3,14 @@ import express, { Express } from "express";
 import { requestUrlLogger } from "./middlewares/requestInfoMiddlewares";
 import analyticsRouter from "./routes/analyticsRouter";
 import appRouter from "./routes/appRouter";
-import linkRouter from "./routes/linkRouter";
-import projectRouter from "./routes/projectRouter";
-import searchRouter from "./routes/searchRouter";
-import sessRouter from "./routes/sessRouter";
-import slackAppRouter from "./routes/slackAppRouter";
-import userRouter from "./routes/userRouter";
-import notesRouter from "./routes/notesRouter";
 import linkMixRouter from "./routes/linkMixRouter";
-import streamRouter from "./routes/streamsRouter";
+import linkRouter from "./routes/linkRouter";
+import notesRouter from "./routes/notesRouter";
+import projectRouter from "./routes/projectRouter";
 import publicRouter from "./routes/publicRouter";
-
-import {
-  createLinksCollection,
-  createSessionsCollection,
-  createTagsCollection,
-  createTopicsCollection,
-  getTypesenseClient,
-} from "./search/typesense";
+import sessRouter from "./routes/sessRouter";
+import streamRouter from "./routes/streamsRouter";
+import userRouter from "./routes/userRouter";
 
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -31,14 +21,6 @@ const csrfMiddleware = csurf({ cookie: true });
 
 const app: Express = express();
 const port = 3001;
-
-const typesenseClient = getTypesenseClient();
-if (typesenseClient) {
-  createLinksCollection(typesenseClient);
-  createSessionsCollection(typesenseClient);
-  createTopicsCollection(typesenseClient);
-  createTagsCollection(typesenseClient);
-}
 
 registerEventListeners();
 // register middlewares
@@ -55,7 +37,6 @@ app.use("/", appRouter);
 app.use("/sess", sessRouter);
 app.use("/links", linkRouter);
 app.use("/projects", projectRouter);
-app.use("/search", searchRouter);
 app.use("/user", userRouter);
 app.use("/analytics", analyticsRouter);
 // app.use("/slack/events", slackAppRouter);

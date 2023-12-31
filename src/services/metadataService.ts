@@ -1,9 +1,7 @@
 import axios from "axios";
 import _ from "lodash";
-import { TypesenseError } from "typesense/lib/Typesense/Errors";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
-import { getTypesenseClient } from "../search/typesense";
 import { Link, LinkMetadata } from "../types/linkTypes";
 import {
   LINK_COLLECTION,
@@ -19,8 +17,6 @@ const scraper = require("metascraper")([
   require("metascraper-twitter")(),
 ]);
 
-const typesenseClient = getTypesenseClient();
-
 export const updateAndIndexLinkMetadata = async (link: Link) => {
   try {
     const response = await axios.get(link.url);
@@ -31,25 +27,14 @@ export const updateAndIndexLinkMetadata = async (link: Link) => {
       .doc(link.id as string)
       .update({ metadata: metadata });
     console.log("Link metadata has been updated.");
-    await typesenseClient
-      .collections(LINK_COLLECTION)
-      .documents(link.id as string)
-      .update({ metadata: metadata });
+
     console.log("Link metadata has been indexed.");
   } catch (error) {
-    if (error instanceof TypesenseError) {
-      logger.error(
-        error,
-        "Error occured while indexing link metadata to Typesense",
-        link
-      );
-    } else {
-      logger.error(
-        error,
-        "Error occured while saving link metadata to the database.",
-        link
-      );
-    }
+    logger.error(
+      error,
+      "Error occured while saving link metadata to the database.",
+      link
+    );
   }
 };
 
