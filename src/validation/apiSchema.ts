@@ -203,7 +203,7 @@ export const SaveLinkMixSchema = z.object({
   userId: z.string(),
 });
 
-export const UpdateLinkMixSchema = SaveLinkMixSchema.extend({
+export const UpdateLinkMixSchema = SaveLinkMixSchema.partial().extend({
   released: z.boolean().optional(),
 });
 

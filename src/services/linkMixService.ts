@@ -162,7 +162,7 @@ export const updateLinkMix = async (
 
     backgroundUpdate = {
       ...backgroundUpdate,
-      title: payload.title,
+      title: payload.title!,
       description: payload.description,
       updatedOn: Timestamp.now().toMillis(),
     };
@@ -337,10 +337,12 @@ export const getCoverImageUrl = async (linkMixId: string) => {
       await linkMixRef.collection(LINK_COLLECTION).listDocuments()
     ).map((doc) => doc.id);
 
-    const linkForCoverImage = (await linkMixRef
-      .collection(LINK_COLLECTION)
-      .doc(getRandomLinkId(linkIds))
-      .get()) as unknown as LinkMixLink;
+    const linkForCoverImage = (
+      await linkMixRef
+        .collection(LINK_COLLECTION)
+        .doc(getRandomLinkId(linkIds))
+        .get()
+    ).data() as unknown as LinkMixLink;
 
     result.data = { coverImageUrl: linkForCoverImage.metadata?.image };
     result.successCode = 200;
