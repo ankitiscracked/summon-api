@@ -1,6 +1,5 @@
 import {
   DocumentReference,
-  DocumentSnapshot,
   QueryDocumentSnapshot,
   Timestamp,
 } from "firebase-admin/firestore";
@@ -9,6 +8,7 @@ import {
   ItemAction,
   ItemType,
   NestedLink,
+  NestedSummonCollections,
   SummonCollections,
 } from "../types/commonTypes";
 import { Link } from "../types/linkTypes";
@@ -101,4 +101,14 @@ function getNestedLinksFromStandaloneLinks(
       itemType: itemType,
     };
   });
+}
+
+export async function deleteNestedCollection(
+  parentRef: DocumentReference<FirebaseFirestore.DocumentData>,
+  batch: FirebaseFirestore.WriteBatch,
+  nestedCollection: NestedSummonCollections
+) {
+  (await parentRef.collection(nestedCollection).listDocuments()).forEach(
+    (doc) => batch.delete(doc)
+  );
 }

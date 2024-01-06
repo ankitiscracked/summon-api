@@ -2,6 +2,7 @@ import express, { Request, Response } from "express";
 import asyncHandler from "express-async-handler";
 import {
   delelteLinkmixLinks,
+  deleteLinkMix,
   getAllLinkMixOptions,
   getCoverImageUrl,
   getLinkMix,
@@ -112,6 +113,14 @@ router.put(
 
 router.delete(
   "/:linkMixId",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await deleteLinkMix(req.params.linkMixId);
+    sendResponse(result, res);
+  })
+);
+
+router.delete(
+  "/:linkMixId/links",
   asyncHandler(async (req: Request, res: Response) => {
     const linkIds = req.body.linkIds;
     const result = await delelteLinkmixLinks(req.params.linkMixId, linkIds);

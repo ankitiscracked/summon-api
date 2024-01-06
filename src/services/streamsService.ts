@@ -34,6 +34,10 @@ import {
   STREAM_LINK_SAVED_EVENT,
   getTagColors,
 } from "../utils/constants";
+import {
+  NestedSummonCollections,
+  SummonCollections,
+} from "../types/commonTypes";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
@@ -292,7 +296,8 @@ export const getTopStreams = async (userId: string) => {
 export const deleteStream = async (streamId: string) => {
   const result = <QueryResult>{};
   try {
-    await db.collection(STREAMS_COLLECTION).doc(streamId);
+    await deleteAllStreamItems(streamId);
+    await db.collection(STREAMS_COLLECTION).doc(streamId).delete();
     result.successCode = 200;
   } catch (error) {
     result.errorCode = 500;
@@ -349,6 +354,18 @@ export const deleteSteamItems = async (
   return result;
 };
 
+const deleteAllStreamItems = async (streamId: string) => {
+  const batch = db.batch();
+  const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
+
+  await deleteStreamCollection(streamRef, batch, IMAGE_COLLECTION);
+  await deleteStreamCollection(streamRef, batch, SNIPPET_COLLECTION);
+  await deleteStreamCollection(streamRef, batch, LINK_COLLECTION);
+  await deleteStreamCollection(streamRef, batch, NOTES_COLLECTION);
+
+  await batch.commit();
+};
+
 export const saveStreamFromExistingItems = async (
   payload: SaveStreamFromExistingItemsPaylaod
 ) => {
@@ -394,6 +411,16 @@ export const updateStreamFromExistingItems = async (
   }
   return result;
 };
+
+async function deleteStreamCollection(
+  streamRef: DocumentReference<FirebaseFirestore.DocumentData>,
+  batch: FirebaseFirestore.WriteBatch,
+  collection: NestedSummonCollections
+) {
+  (await streamRef.collection(collection).get()).docs.forEach((doc) =>
+    batch.delete(doc.ref)
+  );
+}
 
 function addExistingItemsToStream(
   payload: UpdateStreamFromExistingItemsPaylaod,

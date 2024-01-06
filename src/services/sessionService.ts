@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { Timestamp } from "firebase-admin/firestore";
+import { DocumentReference, Timestamp } from "firebase-admin/firestore";
 
 import { getObjects, saveSession } from "../database/database";
 import { db } from "../database/firebase";
@@ -8,9 +8,13 @@ import { logger } from "../logger";
 import { QueryResult } from "../types/apiTypes";
 import {
   INTERNAL_SERVER_ERROR,
+  LINK_BUNDLE_COLLECTION,
+  MISC_LINKS_COLLECTION,
   SESSION,
   SESSION_COLLECTION,
   SESSION_SAVED_EVENT,
+  STREAMS_COLLECTION,
+  TAB_GROUPS_COLLECTION,
   getTagColors,
 } from "../utils/constants";
 import {
@@ -18,6 +22,8 @@ import {
   SessionPaylaod,
   UpdateSessionPayload,
 } from "../types/sessionTypes";
+import { NestedSummonCollections } from "../types/commonTypes";
+import { deleteNestedCollection } from "../utils/appUtils";
 
 export const getSessions = async (userId: string) => {
   let result = <QueryResult>{};
@@ -209,4 +215,27 @@ export const getPagedSessions = async (pageNumber: number, userId: number) => {
     console.log(error);
   }
   return result;
+};
+
+export const deleteSession = async (sessionId: string) => {
+  const result = <QueryResult>{};
+  try {
+    const sessionRef = db.collection(SESSION_COLLECTION).doc(sessionId);
+    await deleteAllSessionItems(sessionRef);
+    await sessionRef.delete();
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 500;
+  }
+  return result;
+};
+
+const deleteAllSessionItems = async (sessionRef: any) => {
+  const batch = db.batch();
+
+  await deleteNestedCollection(sessionRef, batch, TAB_GROUPS_COLLECTION);
+  await deleteNestedCollection(sessionRef, batch, LINK_BUNDLE_COLLECTION);
+  await deleteNestedCollection(sessionRef, batch, MISC_LINKS_COLLECTION);
+
+  await batch.commit();
 };

@@ -419,3 +419,22 @@ async function migrateExistingLinks(
     );
   });
 }
+
+export const deleteLinkMix = async (linkMixId: string) => {
+  const result = <QueryResult>{};
+  try {
+    const linkMixRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
+    const linksRef = linkMixRef.collection(LINK_COLLECTION);
+
+    await delelteLinkmixLinks(
+      linkMixId,
+      (await linksRef.listDocuments()).map((doc) => doc.id)
+    );
+
+    await linkMixRef.delete();
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 500;
+  }
+  return result;
+};

@@ -151,6 +151,15 @@ export type SummonCollections =
   | "streams"
   | "waitlist";
 
+export type NestedSummonCollections =
+  | "links"
+  | "notes"
+  | "images"
+  | "snippets"
+  | "tabGroups"
+  | "linkBundles"
+  | "miscLinks";
+
 export interface NestedLink
   extends Omit<Link, "title" | "userId" | "topics" | "tags"> {
   title?: string;

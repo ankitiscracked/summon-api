@@ -3,6 +3,7 @@ import asyncHandler from "express-async-handler";
 import { getPins } from "../services/appService";
 import {
   createSession,
+  deleteSession,
   getPagedSessions,
   getSessions,
   updateSession,
@@ -67,6 +68,16 @@ router.put(
     validateRequest(UpdateSessionSchema, req.body, req, res);
     const payload = req.body;
     const result = await updateSession(payload);
+
+    sendResponse(result, res);
+  })
+);
+
+router.delete(
+  "/:sessionId",
+  asyncHandler(async (req: Request, res: Response) => {
+    const sessionId = req.params.sessionId;
+    const result = await deleteSession(sessionId);
 
     sendResponse(result, res);
   })

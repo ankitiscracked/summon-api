@@ -124,6 +124,15 @@ router.delete(
   "/:streamId",
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
+    const result = await deleteStream(streamId);
+    sendResponse(result, res);
+  })
+);
+
+router.delete(
+  "/:streamId/items",
+  asyncHandler(async (req, res) => {
+    const streamId = req.params.streamId;
     const result = await deleteSteamItems(streamId, req.body.items);
     sendResponse(result, res);
   })
