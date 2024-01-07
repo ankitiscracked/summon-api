@@ -3,6 +3,7 @@ import { logger } from "../logger";
 import {
   LINKMIX_LINK_SAVED_EVENT,
   LINK_SAVED_EVENT,
+  SESSION_LINK_SAVED_EVENT,
   SESSION_SAVED_EVENT,
   STREAM_LINK_SAVED_EVENT,
 } from "../utils/constants";
@@ -24,6 +25,7 @@ const resourceEmitters = {
 const nestedResourceEmitters = {
   [LINKMIX_LINK_SAVED_EVENT]: linkMixEmitter,
   [STREAM_LINK_SAVED_EVENT]: streamEmitter,
+  [SESSION_LINK_SAVED_EVENT]: sessionsEmitter,
 };
 
 export const registerEventListeners = () => {

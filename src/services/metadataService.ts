@@ -4,10 +4,18 @@ import { db } from "../database/firebase";
 import { logger } from "../logger";
 import { Link, LinkMetadata } from "../types/linkTypes";
 import {
+  LINK_BUNDLE_COLLECTION,
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
+  MISC_LINKS_COLLECTION,
+  SESSION_COLLECTION,
   STREAMS_COLLECTION,
+  TAB_GROUPS_COLLECTION,
 } from "../utils/constants";
+import { NestedSummonCollections } from "../types/commonTypes";
+import { link } from "fs";
+import { SessionLink } from "../types/sessionTypes";
+import { DocumentReference } from "firebase-admin/firestore";
 
 const scraper = require("metascraper")([
   require("metascraper-description")(),
@@ -52,6 +60,36 @@ export const updateStreamLinkMetadata = async (
   await updateLinkMetadata(STREAMS_COLLECTION, streamId, linkId);
 };
 
+export const updateSessionLinksMetadata = async (sessionId: string) => {
+  const sessionRef = db.collection(SESSION_COLLECTION).doc(sessionId);
+  await updateSessionCollectionLinksMetadata(sessionRef, TAB_GROUPS_COLLECTION);
+  await updateSessionCollectionLinksMetadata(
+    sessionRef,
+    LINK_BUNDLE_COLLECTION
+  );
+  updateLinksMetadata(
+    await db
+      .collection(SESSION_COLLECTION)
+      .doc(sessionId)
+      .collection(MISC_LINKS_COLLECTION)
+      .listDocuments()
+  );
+};
+
+async function updateSessionCollectionLinksMetadata(
+  sessionRef: DocumentReference,
+  collection: NestedSummonCollections
+) {
+  const collectionLinksRefsPromises = (
+    await sessionRef.collection(collection).listDocuments()
+  ).map((doc) => doc.collection(LINK_COLLECTION).listDocuments());
+
+  const nestedDocRefsList = await Promise.all(collectionLinksRefsPromises);
+  const flattenedLinksRefs = _.flatMap(nestedDocRefsList);
+
+  updateLinksMetadata(flattenedLinksRefs);
+}
+
 const updateLinkMetadata = async (
   collection: string,
   itemId: string,
@@ -89,3 +127,26 @@ export const fetchLinkMetadata = async (url: string) => {
   const metadata: LinkMetadata = await scraper({ url: url, html: html });
   return metadata;
 };
+
+function updateLinksMetadata(
+  flattenedLinksRefs: DocumentReference<FirebaseFirestore.DocumentData>[]
+) {
+  flattenedLinksRefs.forEach(async (doc) => {
+    const link = (await doc.get()).data() as SessionLink;
+
+    try {
+      const html = (await axios.get(link.url!)).data;
+
+      const metadata: LinkMetadata = await scraper({
+        url: link.url,
+        html: html,
+      });
+
+      await doc.update({ metadata: metadata });
+    } catch (error: any) {
+      logger.error(
+        `Failed to update metadata for link [${link.url}]. Link id: ${doc.id}. Parent collection: ${doc.parent.path}. Error: ${error.message}`
+      );
+    }
+  });
+}

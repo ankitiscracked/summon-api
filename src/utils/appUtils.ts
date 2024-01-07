@@ -112,3 +112,12 @@ export async function deleteNestedCollection(
     (doc) => batch.delete(doc)
   );
 }
+
+export const getNestedCollectionData = async (
+  parentRef: DocumentReference<FirebaseFirestore.DocumentData>,
+  nestedCollectionName: NestedSummonCollections
+) => {
+  return (await parentRef.collection(nestedCollectionName).get()).docs.map(
+    (doc) => doc.data()
+  );
+};

@@ -1,29 +1,30 @@
-import dayjs from "dayjs";
-import { DocumentReference, Timestamp } from "firebase-admin/firestore";
+import { Timestamp } from "firebase-admin/firestore";
 
-import { getObjects, saveSession } from "../database/database";
 import { db } from "../database/firebase";
 import { sessionsEmitter } from "../events/events";
 import { logger } from "../logger";
 import { QueryResult } from "../types/apiTypes";
 import {
+  LinkBundle,
+  Session,
+  SessionLink,
+  SessionPaylaod,
+  TabGroup,
+  UpdateSessionPayload,
+} from "../types/sessionTypes";
+import { deleteNestedCollection } from "../utils/appUtils";
+import {
   INTERNAL_SERVER_ERROR,
   LINK_BUNDLE_COLLECTION,
+  LINK_COLLECTION,
   MISC_LINKS_COLLECTION,
   SESSION,
   SESSION_COLLECTION,
+  SESSION_LINK_SAVED_EVENT,
   SESSION_SAVED_EVENT,
-  STREAMS_COLLECTION,
   TAB_GROUPS_COLLECTION,
   getTagColors,
 } from "../utils/constants";
-import {
-  Session,
-  SessionPaylaod,
-  UpdateSessionPayload,
-} from "../types/sessionTypes";
-import { NestedSummonCollections } from "../types/commonTypes";
-import { deleteNestedCollection } from "../utils/appUtils";
 
 export const getSessions = async (userId: string) => {
   let result = <QueryResult>{};
@@ -46,7 +47,7 @@ export const getSessions = async (userId: string) => {
   return result;
 };
 
-const getSession = (payload: SessionPaylaod) => {
+const getSessionFromPayload = (payload: SessionPaylaod) => {
   const sessionColors = getTagColors();
   const session: Session = {
     title: payload.title,
@@ -59,7 +60,6 @@ const getSession = (payload: SessionPaylaod) => {
     fgColor: sessionColors.fg,
   };
   if (payload.tags) {
-    session.tagTitles = payload.tags;
     session.tags = payload.tags.map((tag) => {
       const colors = getTagColors();
       return {
@@ -69,95 +69,27 @@ const getSession = (payload: SessionPaylaod) => {
       };
     });
   }
-  if (payload.tabGroups) {
-    session.tabGroups = payload.tabGroups;
-  }
-  if (payload.linkBundles) {
-    session.linkBundles = payload.linkBundles;
-  }
-  if (payload.miscLinks) {
-    session.miscLinks = payload.miscLinks;
-  }
+
   return session;
 };
 
-export const getRecentSessions = async (count: number, userId: string) => {
-  const result = await getObjects({
-    count: count,
-    sortBy: "lastOpenedOn",
-    sortOrder: "asc",
-    collection: "sessions",
-    userId: userId,
-  });
-  return result;
-};
-
-export const getTimeGroupedSessions = async (
-  count: number,
-  offset: number,
-  userId: string
-) => {
+export const createSession = async (payload: SessionPaylaod) => {
   const result = <QueryResult>{};
   try {
-    const snapshot = await db
-      .collection("sessions")
-      .where("userId", "==", userId)
-      .limit(count)
-      .offset(offset)
-      .orderBy("createdOn", "desc")
-      .get();
+    const session = getSessionFromPayload(payload);
+    const sessionRef = await db.collection(SESSION_COLLECTION).add(session);
 
-    const yesterdayMillis = dayjs().subtract(1, "d").valueOf();
-    const dayBeforeYesterdayMillis = dayjs().subtract(2, "d").valueOf();
-    const weekBeforeMillis = dayjs().subtract(7, "d").valueOf();
-    const monthBeforeMillis = dayjs().subtract(30, "d").valueOf();
+    await addSessionItems(payload, sessionRef);
 
-    const today = snapshot.docs
-      .filter((doc) => doc.data().createdOn > yesterdayMillis)
-      .map((doc) => ({ id: doc.id, ...doc.data() }));
+    sessionsEmitter.emit(SESSION_SAVED_EVENT, {
+      id: sessionRef.id,
+      ...(await sessionRef.get()).data,
+    });
 
-    const yesterday = snapshot.docs
-      .filter(
-        (doc) =>
-          doc.data().createdOn < yesterdayMillis &&
-          doc.data().createdOn > dayBeforeYesterdayMillis
-      )
-      .map((doc) => ({ id: doc.id, ...doc.data() }));
-
-    const earlierThisWeek = snapshot.docs
-      .filter(
-        (doc) =>
-          doc.data().createdOn < dayBeforeYesterdayMillis &&
-          doc.data().createdOn > weekBeforeMillis
-      )
-      .map((doc) => ({ id: doc.id, ...doc.data() }));
-
-    const earlierThisMonth = snapshot.docs
-      .filter(
-        (doc) =>
-          doc.data().createdOn < weekBeforeMillis &&
-          doc.data().createdOn > monthBeforeMillis
-      )
-      .map((doc) => ({ id: doc.id, ...doc.data() }));
-
-    result.data = {
-      today: today,
-      yesterday: yesterday,
-      earlierThisWeek: earlierThisWeek,
-      earlierThisMonth: earlierThisMonth,
-    };
+    sessionsEmitter.emit(SESSION_LINK_SAVED_EVENT, sessionRef.id);
+    result.successCode = 200;
   } catch (error) {
-    console.log(error);
-  }
-  return result;
-};
-
-export const createSession = async (payload: SessionPaylaod) => {
-  const session = getSession(payload);
-  const result: QueryResult = await saveSession(session);
-
-  if (!result.errorCode) {
-    sessionsEmitter.emit(SESSION_SAVED_EVENT, result.data);
+    result.errorCode = 500;
   }
 
   return result;
@@ -197,6 +129,7 @@ export const getPagedSessions = async (pageNumber: number, userId: number) => {
     const offset = pageNumber * 20;
     const totalLinks = (await db.collection("sessions").count().get()).data()
       .count;
+
     const snapshot = await db
       .collection("sessions")
       .where("userId", "==", userId)
@@ -205,7 +138,9 @@ export const getPagedSessions = async (pageNumber: number, userId: number) => {
       .orderBy("createdOn", "desc")
       .get();
 
-    result.data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const sessionPromises = await getSessionsFromSnap(snapshot);
+    result.data = (await Promise.all(sessionPromises)) as unknown as Session[];
+
     if (snapshot.size < 20) result.nextPage = null;
     else if (offset + snapshot.size === totalLinks) result.nextPage = null;
     else result.nextPage = pageNumber + 1;
@@ -216,6 +151,30 @@ export const getPagedSessions = async (pageNumber: number, userId: number) => {
   }
   return result;
 };
+
+async function getSessionsFromSnap(
+  sessionSnap: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData>
+) {
+  return sessionSnap.docs.map(async (doc) => {
+    const session = { id: doc.id, ...doc.data() } as Session;
+
+    const tabGroupSnaps = await doc.ref.collection(TAB_GROUPS_COLLECTION).get();
+    session.tabGroups = await getTabGroupsFromSnap(tabGroupSnaps);
+
+    const linkBundleSnaps = await doc.ref
+      .collection(LINK_BUNDLE_COLLECTION)
+      .get();
+    session.linkBundles = await getLinkBundlesSnap(linkBundleSnaps);
+
+    const miscLinkSnaps = await doc.ref.collection(MISC_LINKS_COLLECTION).get();
+    session.miscLinks = miscLinkSnaps.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as SessionLink[];
+
+    return session;
+  });
+}
 
 export const deleteSession = async (sessionId: string) => {
   const result = <QueryResult>{};
@@ -239,3 +198,106 @@ const deleteAllSessionItems = async (sessionRef: any) => {
 
   await batch.commit();
 };
+
+async function getLinkBundlesSnap(
+  linkBundleSnap: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData>
+) {
+  return await Promise.all(
+    linkBundleSnap.docs.map(async (doc) => {
+      const linkBundle = {
+        docId: doc.id,
+        ...doc.data(),
+      } as LinkBundle;
+
+      const linkSnaps = await doc.ref.collection(LINK_COLLECTION).get();
+      linkBundle.links = linkSnaps.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      })) as SessionLink[];
+
+      return linkBundle;
+    })
+  );
+}
+
+async function getTabGroupsFromSnap(
+  tabGroupSnap: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData>
+) {
+  return await Promise.all(
+    tabGroupSnap.docs.map(async (doc) => {
+      const tabGroup = {
+        docId: doc.id,
+        ...doc.data(),
+      } as TabGroup;
+
+      const linksSnaps = await doc.ref.collection(LINK_COLLECTION).get();
+      tabGroup.links = linksSnaps.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      })) as SessionLink[];
+
+      return tabGroup;
+    })
+  );
+}
+
+async function addSessionItems(
+  payload: SessionPaylaod,
+  sessionRef: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData>
+) {
+  const batch = db.batch();
+
+  if (payload.tabGroups) {
+    payload.tabGroups.forEach((group) => {
+      const { links, ...rest } = group;
+      const groupRef = sessionRef.collection(TAB_GROUPS_COLLECTION).doc();
+
+      batch.set(groupRef, {
+        ...rest,
+        createdOn: Timestamp.now().toMillis(),
+        updatedOn: Timestamp.now().toMillis(),
+      });
+
+      links.forEach((link) =>
+        batch.set(groupRef.collection(LINK_COLLECTION).doc(), {
+          ...link,
+          createdOn: Timestamp.now().toMillis(),
+          updatedOn: Timestamp.now().toMillis(),
+        })
+      );
+    });
+  }
+
+  if (payload.linkBundles) {
+    payload.linkBundles.forEach((bundle) => {
+      const { links, ...rest } = bundle;
+      const bundleRef = sessionRef.collection(LINK_BUNDLE_COLLECTION).doc();
+
+      batch.set(bundleRef, {
+        ...rest,
+        createdOn: Timestamp.now().toMillis(),
+        updatedOn: Timestamp.now().toMillis(),
+      });
+
+      links.forEach((link) =>
+        batch.set(bundleRef.collection(LINK_COLLECTION).doc(), {
+          ...link,
+          createdOn: Timestamp.now().toMillis(),
+          updatedOn: Timestamp.now().toMillis(),
+        })
+      );
+    });
+  }
+
+  if (payload.miscLinks) {
+    payload.miscLinks.forEach((link) =>
+      batch.set(sessionRef.collection(MISC_LINKS_COLLECTION).doc(), {
+        ...link,
+        createdOn: Timestamp.now().toMillis(),
+        updatedOn: Timestamp.now().toMillis(),
+      })
+    );
+  }
+
+  await batch.commit();
+}

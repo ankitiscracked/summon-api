@@ -8,6 +8,7 @@ import { db } from "../database/firebase";
 import {
   updateAndIndexLinkMetadata,
   updateLinkMixLinkMetadata,
+  updateSessionLinksMetadata,
   updateStreamLinkMetadata,
 } from "../services/metadataService";
 import { addTagToAlphabetGroup, saveTag } from "../services/tagService";
@@ -23,6 +24,7 @@ import { Link } from "../types/linkTypes";
 import {
   LINKMIX_LINK_SAVED_EVENT,
   LINK_SAVED_EVENT,
+  SESSION_LINK_SAVED_EVENT,
   SESSION_SAVED_EVENT,
   STREAM_LINK_SAVED_EVENT,
   TAG,
@@ -83,6 +85,7 @@ export const resourceEventListeners: ResourceCreateListeners = {
 export const nestedResourceEventListeners: NestedResourceCreateListeners = {
   [LINKMIX_LINK_SAVED_EVENT]: [updateLinkMixLinkMetadata],
   [STREAM_LINK_SAVED_EVENT]: [updateStreamLinkMetadata],
+  [SESSION_LINK_SAVED_EVENT]: [updateSessionLinksMetadata],
 };
 
 async function performTagOperations(tag: ColoredTag, userId: string) {

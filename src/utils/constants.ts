@@ -34,6 +34,7 @@ export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";
 export const LINKMIX_LINK_SAVED_EVENT = "linkMixLinkSaved";
 export const STREAM_LINK_SAVED_EVENT = "streamLinkSaved";
+export const SESSION_LINK_SAVED_EVENT = "sessionLinkSaved";
 
 export const INTERNAL_SERVER_ERROR = "Internal server error occured";
 

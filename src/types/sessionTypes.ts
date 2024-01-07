@@ -4,18 +4,20 @@ import {
   TabGroupSchema,
   UpdateSessionSchema,
 } from "../validation/apiSchema";
-import { Link } from "./linkTypes";
+import { Link, LinkMetadata } from "./linkTypes";
 import { ColoredTag, ItemType } from "./commonTypes";
 
 export interface TabGroup extends z.infer<typeof TabGroupSchema> {
+  docId: string;
   createdOn: number;
   lastOpenedOn: number;
 }
 
-export interface SessionLinkBundle {
+export interface LinkBundle {
+  docId: string;
   identifier: string;
   hostname: string;
-  links: Link[];
+  links: SessionLink[];
   createdOn: number;
   lastOpenedOn: number;
 }
@@ -39,5 +41,13 @@ export type Session = Omit<z.infer<typeof SessionSchema>, "tags"> & {
   tags?: ColoredTag[];
   bgColor: string;
   fgColor: string;
-  tagTitles?: string[];
 };
+
+export interface SessionLink {
+  id?: string;
+  index: number;
+  muted: boolean;
+  title: string;
+  url: string;
+  metadata?: LinkMetadata;
+}
