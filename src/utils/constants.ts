@@ -29,6 +29,7 @@ export const IMAGE_COLLECTION = "images";
 export const TAB_GROUPS_COLLECTION = "tabGroups";
 export const LINK_BUNDLE_COLLECTION = "linkBundles";
 export const MISC_LINKS_COLLECTION = "miscLinks";
+export const TELEGRAM_USERS_COLLECTION = "telegram_users";
 
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";

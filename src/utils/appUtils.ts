@@ -121,3 +121,12 @@ export const getNestedCollectionData = async (
     (doc) => doc.data()
   );
 };
+
+export const isUrl = (text: string) => {
+  try {
+    new URL(text);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};

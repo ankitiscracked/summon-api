@@ -4,9 +4,12 @@ import { Timestamp } from "firebase-admin/firestore";
 
 import {
   addItemsToInbox,
+  addTelegramUser,
   addToInbox,
+  deleteTelegramUser,
   getInboxItems,
   getPins,
+  getTelegramUser,
   pinItem,
   removeFromInbox,
   removeItemsFromInbox,
@@ -218,6 +221,30 @@ router.get(
   "/tags/top",
   asyncHandler(async (req: Request, res: Response) => {
     const result = await getTopTags(req.body.userId);
+    sendResponse(result, res);
+  })
+);
+
+router.get(
+  "/telegram_users",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await getTelegramUser(req.body.userId);
+    sendResponse(result, res);
+  })
+);
+
+router.post(
+  "/telegram_users",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await addTelegramUser(req.body);
+    sendResponse(result, res);
+  })
+);
+
+router.delete(
+  "/telegram_users",
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await deleteTelegramUser(req.body.userId);
     sendResponse(result, res);
   })
 );

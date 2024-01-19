@@ -241,8 +241,8 @@ export const SaveStreamSchema = StreamSchema.extend({
 });
 
 export const UpdateStreamSchema = StreamSchema.extend({
-  title: z.string(),
-  description: z.string(),
+  title: z.string().optional(),
+  description: z.string().optional(),
   streamId: z.string(),
 });
 

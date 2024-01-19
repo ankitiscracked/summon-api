@@ -1,5 +1,4 @@
 import express, { Express } from "express";
-
 import { requestUrlLogger } from "./middlewares/requestInfoMiddlewares";
 import analyticsRouter from "./routes/analyticsRouter";
 import appRouter from "./routes/appRouter";
@@ -16,7 +15,10 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import csurf from "csurf";
 import { registerEventListeners } from "./events/events";
+import { telegramBot } from "./middlewares/telegramBot";
 
+
+const bot = telegramBot;
 const csrfMiddleware = csurf({ cookie: true });
 
 const app: Express = express();
@@ -24,6 +26,7 @@ const port = 3001;
 
 registerEventListeners();
 // register middlewares
+app.use(bot.webhookCallback("/bot"));
 app.use(express.json());
 app.use(cors());
 app.use(cookieParser());

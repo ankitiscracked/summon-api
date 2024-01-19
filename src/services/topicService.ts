@@ -7,6 +7,7 @@ import { db } from "../database/firebase";
 import { logger } from "../logger";
 import {
   INTERNAL_SERVER_ERROR,
+  TELEGRAM_USERS_COLLECTION,
   TOPIC,
   TOPICS_BY_ALPHABETS_COLLECTION,
   TOPIC_COLLECTION,

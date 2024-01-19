@@ -123,7 +123,7 @@ export const updateStream = async (
     backgroundUpdate = {
       ...backgroundUpdate,
       title: payload.title,
-      description: payload.description,
+      description: payload.description!,
       updatedOn: Timestamp.now().toMillis(),
     };
 

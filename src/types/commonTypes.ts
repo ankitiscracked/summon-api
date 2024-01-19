@@ -1,3 +1,6 @@
+import { Session } from "inspector";
+import { Stream } from "stream";
+import { Context } from "telegraf";
 import { z } from "zod";
 import {
   ActionTypeSchema,
@@ -6,11 +9,8 @@ import {
   ItemActionsQuerySchema,
   TimeRangeSchema,
 } from "../validation/apiSchema";
-import { Link } from "./linkTypes";
-import { Session } from "inspector";
-import { LINK_COLLECTION } from "../utils/constants";
 import { LinkMix, LinkMixLink } from "./linkMixTypes";
-import { Stream } from "stream";
+import { Link } from "./linkTypes";
 import {
   StreamImage,
   StreamLink,
@@ -163,4 +163,18 @@ export type NestedSummonCollections =
 export interface NestedLink
   extends Omit<Link, "title" | "userId" | "topics" | "tags"> {
   title?: string;
+}
+interface SessionData {
+  lastInlineMessageId: number;
+  // ... more session data go here
+}
+export interface SummonTelegramContext extends Context {
+  session: SessionData;
+  // ... more props go here
+}
+
+export interface GenericOption {
+  id: string;
+  label: string;
+  value: string;
 }
