@@ -215,13 +215,13 @@ export const StreamNoteSchema = z.object({
 export const StreamImageSchema = z.object({
   url: z.string(),
   sourceUrl: z.string(),
-  note: StreamNoteSchema,
+  note: StreamNoteSchema.optional(),
   createdOn: z.number(),
 });
 
 export const StreamSnippetSchema = z.object({
   chunks: StringArrayLengthSchema(1),
-  note: StreamNoteSchema,
+  note: StreamNoteSchema.optional(),
   createdOn: z.number(),
   sourceUrl: z.string(),
 });
