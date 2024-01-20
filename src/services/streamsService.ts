@@ -78,6 +78,7 @@ export const saveStream = async (payload: SaveStreamPayload) => {
     };
 
     streamRef.update(backgroundUpdate);
+    result.data = streamRef.id;
     result.successCode = 200;
   } catch (error) {
     logger.error(error, "Error occured while saving a stream.", payload);

@@ -8,6 +8,7 @@ export const STREAM_LINK = "STREAM_LINK";
 export const IMAGE = "IMAGE";
 export const NOTE = "NOTE";
 export const SNIPPET = "SNIPPET";
+export const STREAM = "STREAM";
 
 export const LINK_COLLECTION = "links";
 export const SESSION_COLLECTION = "sessions";

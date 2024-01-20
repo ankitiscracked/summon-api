@@ -61,6 +61,7 @@ export const getAllLinkMixOptions = async (userId: string, query?: string) => {
       .collection(LINK_MIX_COLLECTION)
       .where("title", ">=", query)
       .where("title", "<=", query + "\uf8ff")
+      .where("userId", "==", userId)
       .get();
     result.data = snapshot.docs
       ?.map((doc) => ({ id: doc.id, ...doc.data() } as LinkMix))
@@ -134,7 +135,6 @@ export const saveLinkMix = async (payload: LinkMixPayload) => {
   } catch (error) {
     logger.error(error, "Failed to save link mix", payload);
     result.errorCode = 500;
-    console.log(error);
   }
   return result;
 };

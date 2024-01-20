@@ -10,7 +10,7 @@ import publicRouter from "./routes/publicRouter";
 import sessRouter from "./routes/sessRouter";
 import streamRouter from "./routes/streamsRouter";
 import userRouter from "./routes/userRouter";
-
+import "dotenv/config";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import csurf from "csurf";
