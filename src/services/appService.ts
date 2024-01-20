@@ -12,6 +12,7 @@ import {
   LINK_COLLECTION,
   PIN_COLLECTION,
   SESSION_COLLECTION,
+  TELEGRAM_USERS_COLLECTION,
   WAITLIST_COLLECTION,
 } from "../utils/constants";
 
@@ -319,5 +320,52 @@ export const addEmailToWaitlist = async (email: string) => {
     result.errorMessage = "Failed to add the email to the waitlist";
   }
 
+  return result;
+};
+
+export const getTelegramUser = async (userId: string) => {
+  let result = <QueryResult>{};
+  try {
+    const doc = await db
+      .collection(TELEGRAM_USERS_COLLECTION)
+      .doc(userId)
+      .get();
+    if (!doc.exists) {
+      result.errorCode = 404;
+    } else {
+      result.data = { id: doc.id, ...doc.data() };
+      result.successCode = 200;
+    }
+  } catch (err) {
+    logger.error(err, "Error occurred while fetching telegram user");
+    result.errorCode = 500;
+  }
+  return result;
+};
+
+export const addTelegramUser = async (payload: any) => {
+  let result = <QueryResult>{};
+  try {
+    await db
+      .collection(TELEGRAM_USERS_COLLECTION)
+      .doc(payload.userId)
+      .set(payload);
+    result.successCode = 200;
+  } catch (err) {
+    logger.error(err, "Error occurred while saving telgram user");
+    result.errorCode = 500;
+  }
+  return result;
+};
+
+export const deleteTelegramUser = async (userId: string) => {
+  let result = <QueryResult>{};
+  try {
+    await db.collection(TELEGRAM_USERS_COLLECTION).doc(userId).delete();
+    result.successCode = 200;
+  } catch (err) {
+    logger.error(err, "Error occurred while saving telgram user");
+    result.errorCode = 500;
+  }
   return result;
 };

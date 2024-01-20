@@ -1,8 +1,11 @@
 import axios from "axios";
+import { DocumentReference } from "firebase-admin/firestore";
 import _ from "lodash";
 import { db } from "../database/firebase";
 import { logger } from "../logger";
+import { NestedSummonCollections } from "../types/commonTypes";
 import { Link, LinkMetadata } from "../types/linkTypes";
+import { SessionLink } from "../types/sessionTypes";
 import {
   LINK_BUNDLE_COLLECTION,
   LINK_COLLECTION,
@@ -12,12 +15,9 @@ import {
   STREAMS_COLLECTION,
   TAB_GROUPS_COLLECTION,
 } from "../utils/constants";
-import { NestedSummonCollections } from "../types/commonTypes";
-import { link } from "fs";
-import { SessionLink } from "../types/sessionTypes";
-import { DocumentReference } from "firebase-admin/firestore";
 
 const scraper = require("metascraper")([
+  require("metascraper-title")(),
   require("metascraper-description")(),
   require("metascraper-image")(),
   require("metascraper-logo")(),
