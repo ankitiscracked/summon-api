@@ -2,31 +2,40 @@ import { Timestamp } from "firebase-admin/firestore";
 import _ from "lodash";
 import { Markup, NarrowedContext, Telegraf } from "telegraf";
 import { message } from "telegraf/filters";
-import { Message, Update } from "telegraf/typings/core/types/typegram";
+import {
+  CallbackQuery,
+  Message,
+  Update,
+} from "telegraf/typings/core/types/typegram";
 import { db } from "../database/firebase";
-import {
-  getAllLinkMixOptions,
-  updateLinkMix,
-} from "../services/linkMixService";
-import { saveLink } from "../services/linkService";
-import {
-  getStreamOptions,
-  saveStream,
-  updateStream,
-} from "../services/streamsService";
 import { GenericOption, SummonTelegramContext } from "../types/commonTypes";
-import { UpdateStreamPayload } from "../types/streamTypes";
+import { Link } from "../types/linkTypes";
+import { Stream, UpdateStreamPayload } from "../types/streamTypes";
 import { isUrl } from "../utils/appUtils";
 import {
   IMAGE,
+  IMAGE_COLLECTION,
   LINK,
   LINKMIX,
+  LINK_COLLECTION,
   NOTE,
+  NOTES_COLLECTION,
   RECENT_BOT_ITEMS_COLLECTION,
   SNIPPET,
+  SNIPPET_COLLECTION,
   STREAM,
   STREAMS_COLLECTION,
+  SUMMON_WEB_APP_BASE,
 } from "../utils/constants";
+import { getAllLinkMixOptions, updateLinkMix } from "./linkMixService";
+import { getRecentLinks, saveLink } from "./linkService";
+import {
+  getStreamOptions,
+  getStreams,
+  saveStream,
+  updateStream,
+} from "./streamsService";
+const escapeStringRegexp = require("escape-string-regexp");
 
 type RecentBotItem = Message.TextMessage & {
   itemType: "LINK" | "IMAGE" | "SNIPPET" | "NOTE";
@@ -48,11 +57,103 @@ const CALLBACK_SAVE_STANDALONE = "callback_save_standalone";
 const CALLBACK_SAVE_TO_STREAM = "callback_save_to_stream";
 const CALLBACK_SAVE_TO_LINKMIX = "callback_save_to_linkmix";
 
+function escapeMarkdown(text: string) {
+  // List of characters to escape in Markdown
+  const markdownSpecialChars = [
+    "_",
+    "*",
+    "[",
+    "]",
+    "(",
+    ")",
+    "~",
+    "`",
+    ">",
+    "#",
+    "+",
+    "-",
+    "=",
+    "|",
+    "{",
+    "}",
+    ".",
+    "!",
+  ];
+
+  // Escape each special character with a backslash
+  return text
+    ?.split("")
+    .map((char) => (markdownSpecialChars.includes(char) ? `\\${char}` : char))
+    .join("");
+}
+
 const bot = new Telegraf<SummonTelegramContext>(
   process.env.TELEGRAM_BOT_TOKEN!
 );
 
 bot.telegram.setWebhook(process.env.TELEGRAM_BOT_WEBHOOK_URL!);
+
+bot.command("recentlinks", async (ctx) => {
+  const telegramUserId = ctx.update.message.from.id;
+
+  await replyWithRecentLinksAndOffset(telegramUserId, ctx);
+});
+
+bot.action(/links_with_offset_*/, async (ctx) => {
+  const callbackQuery = ctx.callbackQuery as CallbackQuery.DataQuery;
+  const dataSplit = callbackQuery.data.split("_");
+  const offset = dataSplit.at(dataSplit.length - 1)!;
+
+  await replyWithRecentLinksAndOffset(
+    ctx.callbackQuery.from.id,
+    ctx,
+    parseInt(offset)
+  );
+});
+
+bot.command("recentstreams", async (ctx) => {
+  const telegramUserId = ctx.update.message.from.id;
+  const telegramUser = (await getTelegramUser(
+    telegramUserId
+  )) as SummonTelegramUser;
+
+  const recentStreams = (await getStreams(telegramUser.userId, 5))
+    .data as Stream[];
+
+  if (!_.isEmpty(recentStreams)) {
+    recentStreams.forEach(async (stream) => {
+      const streamRef = db.collection(STREAMS_COLLECTION).doc(stream.id!);
+
+      const linksCount = (
+        await streamRef.collection(LINK_COLLECTION).count().get()
+      ).data().count;
+      const imagesCount = (
+        await streamRef.collection(IMAGE_COLLECTION).count().get()
+      ).data().count;
+      const snippetsCount = (
+        await streamRef.collection(SNIPPET_COLLECTION).count().get()
+      ).data().count;
+      const notesCount = (
+        await streamRef.collection(NOTES_COLLECTION).count().get()
+      ).data().count;
+
+      const replyText = `*${
+        stream.title
+      }*\n\n${linksCount} links ${escapeMarkdown(
+        "|"
+      )} ${imagesCount} images ${escapeMarkdown(
+        "|"
+      )} ${snippetsCount} snippets ${escapeMarkdown(
+        "|"
+      )} ${notesCount} notes\n\n[Visit stream](https://trysummon.vercel.app/streams/${
+        stream.id
+      })`;
+      ctx.replyWithMarkdownV2(replyText);
+    });
+  } else {
+    ctx.reply("You have see all the streams!");
+  }
+});
 
 bot.start((ctx) => {
   ctx.reply(
@@ -228,6 +329,38 @@ bot.on(message("text"), async (ctx) => {
     clearExistingItem(ctx);
   }, RECENT_BOT_ITEMS_TIMEOUT);
 });
+
+async function replyWithRecentLinksAndOffset(
+  telegramUserId: number,
+  ctx: any,
+  offset: number = 0
+) {
+  const telegramUser = (await getTelegramUser(
+    telegramUserId
+  )) as SummonTelegramUser;
+
+  const recentLinks = (await getRecentLinks(10, telegramUser.userId, offset))
+    .data as Link[];
+
+  if (!_.isEmpty(recentLinks)) {
+    const message = recentLinks
+      .map(
+        (link) =>
+          `[${escapeMarkdown(
+            link.title ?? link.metadata?.title ?? link.url
+          )}](${escapeMarkdown(link.url)})\n`
+      )
+      .join("\n");
+
+    const moreLinksButton = Markup.inlineKeyboard([
+      Markup.button.callback("More", `links_with_offset_${offset + 10}`),
+    ]);
+
+    await ctx.replyWithMarkdownV2(message, moreLinksButton);
+  } else {
+    await ctx.reply("You have seen all the links!");
+  }
+}
 
 async function setRecentBotItem(
   ctx: NarrowedContext<
@@ -433,4 +566,4 @@ async function deleteRecentBotItem(telegramUserId: number) {
     .delete();
 }
 
-export const telegramBot = bot;
+export default bot;

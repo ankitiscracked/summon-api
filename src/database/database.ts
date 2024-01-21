@@ -41,7 +41,9 @@ export const getObjects = async (
   let result = <QueryResult>{};
   try {
     let collectionRef = db.collection(fetchParams.collection);
-    let query: Query = collectionRef.limit(fetchParams.count);
+    let query: Query = collectionRef
+      .offset(fetchParams.offset)
+      .limit(fetchParams.count);
     if (fetchParams.sortBy && fetchParams.sortOrder) {
       query = query.orderBy(fetchParams.sortBy, fetchParams.sortOrder);
     }

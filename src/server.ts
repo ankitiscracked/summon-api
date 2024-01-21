@@ -15,10 +15,9 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import csurf from "csurf";
 import { registerEventListeners } from "./events/events";
-import { telegramBot } from "./middlewares/telegramBot";
+import telegramBot from "./services/telegramBotService";
 
 
-const bot = telegramBot;
 const csrfMiddleware = csurf({ cookie: true });
 
 const app: Express = express();
@@ -26,7 +25,7 @@ const port = 3001;
 
 registerEventListeners();
 // register middlewares
-app.use(bot.webhookCallback("/bot"));
+app.use(telegramBot.webhookCallback("/bot"));
 app.use(express.json());
 app.use(cors());
 app.use(cookieParser());

@@ -131,13 +131,18 @@ const getLinksByIds = async (linkIds: string[]) => {
   return result;
 };
 
-export const getRecentLinks = async (count: number, userId: string) => {
+export const getRecentLinks = async (
+  count: number,
+  userId: string,
+  offset: number = 0
+) => {
   const result = await getObjects({
     count: count,
     sortBy: "createdOn",
     sortOrder: "desc",
     collection: LINK_COLLECTION,
     userId: userId,
+    offset: offset,
   });
   return result;
 };

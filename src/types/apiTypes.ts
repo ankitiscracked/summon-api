@@ -45,6 +45,7 @@ export interface MultiSearchResult {
 }
 
 export interface FetchParams {
+  offset: number;
   count: number;
   sortBy: string;
   sortOrder: "asc" | "desc";

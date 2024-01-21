@@ -40,6 +40,7 @@ export const STREAM_LINK_SAVED_EVENT = "streamLinkSaved";
 export const SESSION_LINK_SAVED_EVENT = "sessionLinkSaved";
 
 export const INTERNAL_SERVER_ERROR = "Internal server error occured";
+export const SUMMON_WEB_APP_BASE = process.env.SUMMON_WEB_APP_BASE;
 
 const tagColors = [
   { bg: "#ffe6e2", fg: "#ca3214" },

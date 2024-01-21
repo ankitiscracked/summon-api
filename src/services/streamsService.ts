@@ -38,6 +38,7 @@ import {
   NestedSummonCollections,
   SummonCollections,
 } from "../types/commonTypes";
+import { off } from "process";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
@@ -224,14 +225,22 @@ export const getStreamOptions = async (userId: string, query?: string) => {
   return result;
 };
 
-export const getStreams = async (userId: string) => {
+export const getStreams = async (
+  userId: string,
+  limit?: number,
+  offset: number = 0
+) => {
   const result = <QueryResult>{};
   try {
-    const snapshot = await db
+    const query = db
       .collection(STREAMS_COLLECTION)
       .where("userId", "==", userId)
-      .orderBy("createdOn", "desc")
-      .get();
+      .orderBy("updatedOn", "desc")
+      .offset(offset);
+
+    if (limit) query.limit(limit);
+
+    const snapshot = await query.get();
     result.data = snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
