@@ -25,14 +25,21 @@ import {
   getTagColors,
 } from "../utils/constants";
 
-export const getLinkMixes = async (userId: string) => {
+export const getLinkMixes = async (
+  userId: string,
+  limit?: number,
+  offset: number = 0
+) => {
   const result = <QueryResult>{};
   try {
-    const snapshot = await db
+    const query = db
       .collection(LINK_MIX_COLLECTION)
       .where("userId", "==", userId)
-      .orderBy("createdOn", "desc")
-      .get();
+      .offset(offset)
+      .orderBy("createdOn", "desc");
+
+    if (limit) query.limit(limit);
+    const snapshot = await query.get();
 
     result.data = snapshot.docs.map((doc) => ({
       id: doc.id,

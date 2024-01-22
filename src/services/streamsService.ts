@@ -30,8 +30,11 @@ import {
   NOTES_COLLECTION,
   SNIPPET_COLLECTION,
   STREAMS_COLLECTION,
+  STREAM_IMAGES_COLLECTION,
   STREAM_LINK,
   STREAM_LINK_SAVED_EVENT,
+  STREAM_NOTES_COLLECTION,
+  STREAM_SNIPPETS_COLLECTION,
   getTagColors,
 } from "../utils/constants";
 import {
@@ -150,11 +153,17 @@ const addStreamItem = async (
 
   if (payload.link) {
     await addNestedCollectionItem(stream, LINK_COLLECTION, createLink(payload));
+    await db
+      .collection(STREAM_IMAGES_COLLECTION)
+      .add({ streamId: stream.id, ...payload.image, userId: payload.userId });
   } else if (payload.image) {
     await addNestedCollectionItem(stream, "images", {
       ...payload.image,
       createdOn: createdOn,
     });
+    await db
+      .collection(STREAM_IMAGES_COLLECTION)
+      .add({ streamId: stream.id, ...payload.image, userId: payload.userId });
   } else if (payload.note) {
     await addNestedCollectionItem(stream, NOTES_COLLECTION, {
       ...payload.note,
@@ -163,10 +172,18 @@ const addStreamItem = async (
       bgColor: bg,
       fgColor: fg,
     });
+    await db
+      .collection(STREAM_NOTES_COLLECTION)
+      .add({ streamId: stream.id, ...payload.note!, userId: payload.userId });
   } else if (payload.snippet) {
     addNestedCollectionItem(stream, SNIPPET_COLLECTION, {
       ...payload.snippet,
       createdOn: createdOn,
+    });
+    await db.collection(STREAM_SNIPPETS_COLLECTION).add({
+      streamId: stream.id,
+      ...payload.snippet!,
+      userId: payload.userId,
     });
   }
 };
@@ -190,6 +207,21 @@ export const getStream = async (streamId: string) => {
     stream.items = sortedItems;
 
     result.data = stream;
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(error, "Error occured while getting a note.", streamId);
+    result.errorCode = 500;
+    result.errorMessage = INTERNAL_SERVER_ERROR;
+  }
+
+  return result;
+};
+
+export const getStreamInfo = async (streamId: string) => {
+  const result = <QueryResult>{};
+  try {
+    const doc = await db.collection(STREAMS_COLLECTION).doc(streamId).get();
+    result.data = { id: doc.id, ...doc.data() };
     result.successCode = 200;
   } catch (error) {
     logger.error(error, "Error occured while getting a note.", streamId);

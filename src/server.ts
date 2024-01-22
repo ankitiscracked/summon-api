@@ -15,7 +15,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import csurf from "csurf";
 import { registerEventListeners } from "./events/events";
-import telegramBot from "./services/telegramBotService";
+import telegramBot from "./services/telegramBot/telegramBotService";
 
 
 const csrfMiddleware = csurf({ cookie: true });

@@ -17,6 +17,7 @@ import {
   StreamNote,
   StreamSnippet,
 } from "./streamTypes";
+import { Message } from "telegraf/typings/core/types/typegram";
 
 export interface ItemAction extends z.infer<typeof ItemActionSchema> {
   createdOn: number;
@@ -171,6 +172,16 @@ interface SessionData {
 export interface SummonTelegramContext extends Context {
   session: SessionData;
   // ... more props go here
+}
+
+export type RecentBotItem = Message.TextMessage & {
+  itemType: "LINK" | "IMAGE" | "SNIPPET" | "NOTE";
+  saveInto?: "STREAM" | "LINKMIX";
+};
+export interface SummonTelegramUser {
+  telegramUserId: number;
+  telegramUserHash: string;
+  userId: string;
 }
 
 export interface GenericOption {

@@ -32,6 +32,10 @@ export const LINK_BUNDLE_COLLECTION = "linkBundles";
 export const MISC_LINKS_COLLECTION = "miscLinks";
 export const TELEGRAM_USERS_COLLECTION = "telegram_users";
 export const RECENT_BOT_ITEMS_COLLECTION = "recent_bot_items";
+export const STREAM_LINKS_COLLECTION = "stream_links";
+export const STREAM_IMAGES_COLLECTION = "stream_images";
+export const STREAM_SNIPPETS_COLLECTION = "stream_snippets";
+export const STREAM_NOTES_COLLECTION = "stream_notes";
 
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";
@@ -40,7 +44,16 @@ export const STREAM_LINK_SAVED_EVENT = "streamLinkSaved";
 export const SESSION_LINK_SAVED_EVENT = "sessionLinkSaved";
 
 export const INTERNAL_SERVER_ERROR = "Internal server error occured";
-export const SUMMON_WEB_APP_BASE = process.env.SUMMON_WEB_APP_BASE;
+
+export const RECENT_BOT_ITEMS_TIMEOUT = 60000;
+export const TRY_SUMMON_BOT = "@try_summon_bot";
+export const CALLBACK_LINK = "callback_link";
+export const CALLBACK_IMAGE = "callback_image";
+export const CALLBACK_SNIPPET = "callback_snippet";
+export const CALLBACK_NOTE = "callback_note";
+export const CALLBACK_SAVE_STANDALONE = "callback_save_standalone";
+export const CALLBACK_SAVE_TO_STREAM = "callback_save_to_stream";
+export const CALLBACK_SAVE_TO_LINKMIX = "callback_save_to_linkmix";
 
 const tagColors = [
   { bg: "#ffe6e2", fg: "#ca3214" },
