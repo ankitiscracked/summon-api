@@ -5,29 +5,39 @@ import {
 } from "firebase-admin/firestore";
 import _ from "lodash";
 
+import dayjs from "dayjs";
+import { v4 as uuidv4 } from "uuid";
 import { addNestedCollectionItem } from "../database/database";
 import { db } from "../database/firebase";
 import { streamEmitter } from "../events/events";
 import { logger } from "../logger";
 import { QueryResult } from "../types/apiTypes";
+import { NestedSummonCollections } from "../types/commonTypes";
 import {
   SaveStreamFromExistingItemsPaylaod,
   SaveStreamPayload,
   SelectedStreamItem,
   Stream,
+  StreamImage,
   StreamItem,
   StreamItemType,
   StreamLink,
+  StreamNote,
   StreamResult,
+  StreamSnippet,
   UpdateStreamFromExistingItemsPaylaod,
   UpdateStreamPayload,
 } from "../types/streamTypes";
 import { addStandloneLinksToCollection } from "../utils/appUtils";
 import {
+  IMAGE,
   IMAGE_COLLECTION,
   INTERNAL_SERVER_ERROR,
   LINK_COLLECTION,
+  NOTE,
   NOTES_COLLECTION,
+  PUBLISHED_STREAMS_COLLECTION,
+  SNIPPET,
   SNIPPET_COLLECTION,
   STREAMS_COLLECTION,
   STREAM_IMAGES_COLLECTION,
@@ -37,11 +47,6 @@ import {
   STREAM_SNIPPETS_COLLECTION,
   getTagColors,
 } from "../utils/constants";
-import {
-  NestedSummonCollections,
-  SummonCollections,
-} from "../types/commonTypes";
-import { off } from "process";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
   const result = <QueryResult>{};
@@ -292,16 +297,24 @@ export const getStreams = async (
   return result;
 };
 
-async function getStreamItems(streamId: string, collection: string) {
-  const docRef = db.collection(STREAMS_COLLECTION).doc(streamId);
-  return (await docRef.collection(collection).get()).docs.map((doc) => ({
+async function getStreamItems(
+  streamId: string,
+  collection: NestedSummonCollections,
+  afterDate?: number
+) {
+  const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
+  const nestedItemsQuery = streamRef.collection(collection);
+  if (afterDate) nestedItemsQuery.where("createdOn", ">", afterDate);
+  return (await nestedItemsQuery.get()).docs.map((doc) => ({
     id: doc.id,
     ...doc.data(),
     type: mapStreamItemType(collection),
   }));
 }
 
-function mapStreamItemType(collection: string): StreamItemType {
+function mapStreamItemType(
+  collection: NestedSummonCollections
+): StreamItemType {
   if (collection === "links") return "STREAM_LINK";
   else if (collection === "images") return "IMAGE";
   else if (collection === "snippets") return "SNIPPET";
@@ -606,4 +619,185 @@ async function createNewStream(
 
 function assertNever(x: never): never {
   throw new Error("Unexpected item type for stream. Should have been never.");
+}
+
+export async function publishStream(streamId: string, userId: string) {
+  const result = <QueryResult>{};
+
+  try {
+    const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
+    const streamDoc = await streamRef.get();
+
+    if (!streamDoc.exists) {
+      result.errorCode = 404;
+      return result;
+    }
+
+    const stream = streamDoc.data() as Stream;
+    if (stream.userId !== userId) {
+      result.errorCode = 403;
+      return result;
+    }
+
+    const uuid = uuidv4();
+    const doc = db.collection("published_streams").doc(uuid);
+
+    await doc.set({
+      streamId: streamId,
+      publishedOn: Timestamp.now().toMillis(),
+      userId: userId,
+    });
+
+    await streamRef.update({
+      published: true,
+      publishedOn: Timestamp.now().toMillis(),
+      publishedUuid: uuid,
+    });
+
+    result.data = {
+      publishUrl: `http://localhost:3000/public/streams/${uuid}`,
+    };
+    result.successCode = 200;
+  } catch (error) {
+    console.log(error);
+    result.errorCode = 500;
+  }
+  return result;
+}
+
+export async function unpublishStream(streamId: string, userId: string) {
+  const result = <QueryResult>{};
+
+  try {
+    const stream = (await getStreamInfo(streamId)).data as Stream;
+
+    if (stream.userId !== userId) {
+      result.errorCode = 403;
+      return result;
+    }
+
+    await db
+      .collection(PUBLISHED_STREAMS_COLLECTION)
+      .doc(stream.publishedUuid!)
+      .delete();
+    await db.collection(STREAMS_COLLECTION).doc(streamId).update({
+      published: false,
+      publishedOn: FieldValue.delete(),
+      publishedUuid: FieldValue.delete(),
+    });
+    result.successCode = 200;
+  } catch (error) {
+    console.log(error);
+    result.errorCode = 500;
+  }
+  return result;
+}
+
+export async function getPagedStreamItems(uuid: string, pageNumber = 1) {
+  const result = <QueryResult>{};
+
+  try {
+    const doc = await db
+      .collection(PUBLISHED_STREAMS_COLLECTION)
+      .doc(uuid)
+      .get();
+
+    if (!doc.exists) {
+      result.errorCode = 404;
+      return result;
+    }
+
+    const streamId = doc.data()!.streamId;
+
+    const { id, ...rest } = (await getStreamInfo(streamId)).data as Stream;
+
+    const before =
+      pageNumber === 1
+        ? Timestamp.now().toMillis()
+        : dayjs()
+            .subtract(pageNumber - 1, "w")
+            .valueOf();
+    const after = dayjs().subtract(pageNumber, "w").valueOf();
+    const items = await getDateWiseStreamItems(streamId, before, after);
+
+    result.data = {
+      ...rest,
+      items: items,
+      nextPage: pageNumber + 1,
+    } as StreamResult;
+  } catch (error) {
+    console.log(error);
+    result.errorCode = 500;
+  }
+  return result;
+}
+
+async function getDateWiseStreamItems(
+  streamId: string,
+  beforeTimestamp: number,
+  afterTimestamp: number
+) {
+  console.log("after time stamp: ", afterTimestamp);
+  const links = (
+    await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(LINK_COLLECTION)
+      .where("createdOn", "<=", beforeTimestamp)
+      .where("createdOn", ">=", afterTimestamp)
+      .get()
+  ).docs.map((doc) => ({
+    ...doc.data(),
+    type: STREAM_LINK,
+  })) as unknown as StreamLink[];
+
+  const images = (
+    await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(IMAGE_COLLECTION)
+      .where("createdOn", "<=", beforeTimestamp)
+      .where("createdOn", ">=", afterTimestamp)
+      .get()
+  ).docs.map((doc) => ({
+    ...doc.data(),
+    type: IMAGE,
+  })) as unknown as StreamImage[];
+
+  console.log(images);
+
+  const snippets = (
+    await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(SNIPPET_COLLECTION)
+      .where("createdOn", "<=", beforeTimestamp)
+      .where("createdOn", ">=", afterTimestamp)
+      .get()
+  ).docs.map((doc) => ({
+    ...doc.data(),
+    type: SNIPPET,
+  })) as unknown as StreamSnippet[];
+
+  const notes = (
+    await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(NOTES_COLLECTION)
+      .where("createdOn", "<=", beforeTimestamp)
+      .where("createdOn", ">=", afterTimestamp)
+      .get()
+  ).docs.map((doc) => ({
+    ...doc.data(),
+    type: NOTE,
+  })) as unknown as StreamNote[];
+
+  const streamItems = [
+    ...links,
+    ...images,
+    ...snippets,
+    ...notes,
+  ] as unknown as StreamItem[];
+
+  return _.orderBy(streamItems, ["createdOn"], "desc");
 }

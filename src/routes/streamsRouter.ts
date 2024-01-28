@@ -8,8 +8,10 @@ import {
   getStreamOptions,
   getStreams,
   getTopStreams,
+  publishStream,
   saveStream,
   saveStreamFromExistingItems,
+  unpublishStream,
   updateStream,
   updateStreamFromExistingItems,
 } from "../services/streamsService";
@@ -134,6 +136,24 @@ router.delete(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     const result = await deleteSteamItems(streamId, req.body.items);
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/:streamId/publish",
+  asyncHandler(async (req, res) => {
+    const streamId = req.params.streamId;
+    const result = await publishStream(streamId, req.body.userId);
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/:streamId/unpublish",
+  asyncHandler(async (req, res) => {
+    const streamId = req.params.streamId;
+    const result = await unpublishStream(streamId, req.body.userId);
     sendResponse(result, res);
   })
 );

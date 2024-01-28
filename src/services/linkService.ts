@@ -210,7 +210,7 @@ export const getTimeGroupedLinks = async (
 export const getPagedLinks = async (pageNumber: number, userId: number) => {
   const result = <QueryResult>{};
   try {
-    const offset = pageNumber * 20;
+    const offset = (pageNumber - 1) * 20;
     const totalLinks = (await db.collection("links").count().get()).data()
       .count;
     const snapshot = await db

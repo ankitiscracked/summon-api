@@ -12,8 +12,8 @@ export type UpdateLinkMixPayload = z.infer<typeof UpdateLinkMixSchema>;
 export interface LinkMix extends LinkMixPayload {
   id?: string;
   links?: LinkMixLink[];
-  released: boolean;
-  releasedOn?: number;
+  published: boolean;
+  publishedOn?: number;
   views: number;
   hearts: number;
   bgColor: string;
@@ -23,6 +23,7 @@ export interface LinkMix extends LinkMixPayload {
   updatedOn?: number;
   userId: string;
   totalLinks?: number;
+  publishedUuid?: string;
 }
 
 export interface LinkMixLink

@@ -22,8 +22,10 @@ import {
   LINKMIX_LINK_SAVED_EVENT,
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
+  PUBLISHED_LINKMIXS_COLLECTION,
   getTagColors,
 } from "../utils/constants";
+import { v4 as uuidv4 } from "uuid";
 
 export const getLinkMixes = async (
   userId: string,
@@ -111,6 +113,20 @@ export const getLinkMix = async (linkMixId: string) => {
   } catch (error) {
     console.log(error);
   }
+  return result;
+};
+
+export const getLinkmixInfo = async (mixIs: string) => {
+  const result = <QueryResult>{};
+  try {
+    const doc = await db.collection(LINK_MIX_COLLECTION).doc(mixIs).get();
+    result.data = { id: doc.id, ...doc.data() };
+    result.successCode = 200;
+  } catch (error) {
+    logger.error(error, "Error occured while fetching link mix", mixIs);
+    result.errorCode = 500;
+  }
+
   return result;
 };
 
@@ -235,7 +251,7 @@ async function createLinkMix(payload: LinkMixPayload | MigrateLinksPayload) {
   const linkMix: LinkMix = {
     title: payload.title!,
     description: payload.description,
-    released: false,
+    published: false,
     createdOn: Timestamp.now().toMillis(),
     views: 0,
     hearts: 0,
@@ -445,3 +461,75 @@ export const deleteLinkMix = async (linkMixId: string) => {
   }
   return result;
 };
+
+export async function publishLinkmix(mixId: string, userId: string) {
+  const result = <QueryResult>{};
+
+  try {
+    const mixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
+    const mixDoc = await mixRef.get();
+
+    if (!mixDoc.exists) {
+      result.errorCode = 404;
+      return result;
+    }
+
+    const mix = mixDoc.data() as LinkMix;
+    if (mix.userId !== userId) {
+      result.errorCode = 403;
+      return result;
+    }
+
+    const uuid = uuidv4();
+    const doc = db.collection(PUBLISHED_LINKMIXS_COLLECTION).doc(uuid);
+
+    await doc.set({
+      linkmixId: mixId,
+      publishedOn: Timestamp.now().toMillis(),
+      userId: userId,
+    });
+
+    await mixRef.update({
+      published: true,
+      publishedOn: Timestamp.now().toMillis(),
+      publishedUuid: uuid,
+    });
+
+    result.data = {
+      publishUrl: `http://localhost:3000/public/linkmixes/${uuid}`,
+    };
+    result.successCode = 200;
+  } catch (error) {
+    console.log(error);
+    result.errorCode = 500;
+  }
+  return result;
+}
+
+export async function unpublishLinkmix(mixId: string, userId: string) {
+  const result = <QueryResult>{};
+
+  try {
+    const mix = (await getLinkmixInfo(mixId)).data as LinkMix;
+
+    if (mix.userId !== userId) {
+      result.errorCode = 403;
+      return result;
+    }
+
+    await db
+      .collection(PUBLISHED_LINKMIXS_COLLECTION)
+      .doc(mix.publishedUuid!)
+      .delete();
+    await db.collection(LINK_MIX_COLLECTION).doc(mixId).update({
+      published: false,
+      publishedOn: FieldValue.delete(),
+      publishedUuid: FieldValue.delete(),
+    });
+    result.successCode = 200;
+  } catch (error) {
+    console.log(error);
+    result.errorCode = 500;
+  }
+  return result;
+}

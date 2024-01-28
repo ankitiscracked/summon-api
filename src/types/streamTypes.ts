@@ -28,6 +28,7 @@ export interface Stream extends StreamPayload {
   totalItems: number;
   createdOn: number;
   updatedOn: number;
+  publishedUuid?: string;
 }
 export interface StreamResult
   extends Omit<Stream, "linkIds" | "noteIds" | "userId"> {

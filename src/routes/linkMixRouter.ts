@@ -8,8 +8,10 @@ import {
   getLinkMix,
   getLinkMixes,
   getTopLinkMixes,
+  publishLinkmix,
   saveLinkMix,
   saveLinkMixFromExistingLinks,
+  unpublishLinkmix,
   updateLinkMix,
   updateLinkMixFromExistingLinks,
 } from "../services/linkMixService";
@@ -124,6 +126,24 @@ router.delete(
   asyncHandler(async (req: Request, res: Response) => {
     const linkIds = req.body.linkIds;
     const result = await delelteLinkmixLinks(req.params.linkMixId, linkIds);
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/:mixId/publish",
+  asyncHandler(async (req, res) => {
+    const mixId = req.params.mixId;
+    const result = await publishLinkmix(mixId, req.body.userId);
+    sendResponse(result, res);
+  })
+);
+
+router.put(
+  "/:mixId/unpublish",
+  asyncHandler(async (req, res) => {
+    const mixid = req.params.mixId;
+    const result = await unpublishLinkmix(mixid, req.body.userId);
     sendResponse(result, res);
   })
 );

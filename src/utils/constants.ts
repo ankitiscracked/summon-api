@@ -36,6 +36,8 @@ export const STREAM_LINKS_COLLECTION = "stream_links";
 export const STREAM_IMAGES_COLLECTION = "stream_images";
 export const STREAM_SNIPPETS_COLLECTION = "stream_snippets";
 export const STREAM_NOTES_COLLECTION = "stream_notes";
+export const PUBLISHED_STREAMS_COLLECTION = "published_streams";
+export const PUBLISHED_LINKMIXS_COLLECTION = "published_linkmixes";
 
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";
