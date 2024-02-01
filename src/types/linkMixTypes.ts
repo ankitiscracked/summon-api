@@ -6,10 +6,10 @@ import { ItemType } from "./commonTypes";
 import { Link } from "./linkTypes";
 import { z } from "zod";
 
-export type LinkMixPayload = z.infer<typeof SaveLinkMixSchema>;
+export type SaveLinkMixPayload = z.infer<typeof SaveLinkMixSchema>;
 
 export type UpdateLinkMixPayload = z.infer<typeof UpdateLinkMixSchema>;
-export interface LinkMix extends LinkMixPayload {
+export interface LinkMix extends SaveLinkMixPayload {
   id?: string;
   links?: LinkMixLink[];
   published: boolean;

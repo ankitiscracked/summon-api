@@ -1,4 +1,11 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import csurf from "csurf";
+import "dotenv/config";
 import express, { Express } from "express";
+import { webhookCallback } from "grammy";
+import { registerEventListeners } from "./events/events";
+
 import { requestUrlLogger } from "./middlewares/requestInfoMiddlewares";
 import analyticsRouter from "./routes/analyticsRouter";
 import appRouter from "./routes/appRouter";
@@ -10,13 +17,7 @@ import publicRouter from "./routes/publicRouter";
 import sessRouter from "./routes/sessRouter";
 import streamRouter from "./routes/streamsRouter";
 import userRouter from "./routes/userRouter";
-import "dotenv/config";
-import cookieParser from "cookie-parser";
-import cors from "cors";
-import csurf from "csurf";
-import { registerEventListeners } from "./events/events";
 import telegramBot from "./services/telegramBot/telegramBotService";
-
 
 const csrfMiddleware = csurf({ cookie: true });
 
@@ -24,12 +25,14 @@ const app: Express = express();
 const port = 3001;
 
 registerEventListeners();
+
 // register middlewares
-app.use(telegramBot.webhookCallback("/bot"));
 app.use(express.json());
 app.use(cors());
 app.use(cookieParser());
+
 app.use("/public", publicRouter);
+app.use("/bot", webhookCallback(telegramBot, "express"));
 // app.use(csrfMiddleware);
 app.use(requestUrlLogger);
 

@@ -1,6 +1,5 @@
 import { Session } from "inspector";
 import { Stream } from "stream";
-import { Context } from "telegraf";
 import { z } from "zod";
 import {
   ActionTypeSchema,
@@ -17,7 +16,9 @@ import {
   StreamNote,
   StreamSnippet,
 } from "./streamTypes";
-import { Message } from "telegraf/typings/core/types/typegram";
+import { Context } from "grammy";
+import { Conversation, ConversationFlavor } from "@grammyjs/conversations";
+import { Message } from "grammy/types";
 
 export interface ItemAction extends z.infer<typeof ItemActionSchema> {
   createdOn: number;
@@ -169,10 +170,8 @@ interface SessionData {
   lastInlineMessageId: number;
   // ... more session data go here
 }
-export interface SummonTelegramContext extends Context {
-  session: SessionData;
-  // ... more props go here
-}
+export type SummonContext = Context & ConversationFlavor;
+export type SummonConversation = Conversation<SummonContext>;
 
 export type RecentBotItem = Message.TextMessage & {
   itemType: "LINK" | "IMAGE" | "SNIPPET" | "NOTE";

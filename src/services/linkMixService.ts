@@ -10,7 +10,7 @@ import { ItemType } from "../types/commonTypes";
 import {
   LinkMix,
   LinkMixLink,
-  LinkMixPayload,
+  SaveLinkMixPayload,
   MigrateLinksPayload,
   UpdateLinkMixPayload,
 } from "../types/linkMixTypes";
@@ -130,7 +130,7 @@ export const getLinkmixInfo = async (mixIs: string) => {
   return result;
 };
 
-export const saveLinkMix = async (payload: LinkMixPayload) => {
+export const saveLinkMix = async (payload: SaveLinkMixPayload) => {
   const result = <QueryResult>{};
   try {
     const linkMixRef = await createLinkMix(payload);
@@ -200,7 +200,7 @@ export const updateLinkMix = async (
 };
 
 async function addLinksToLinkMix(
-  payload: LinkMixPayload | UpdateLinkMixPayload,
+  payload: SaveLinkMixPayload | UpdateLinkMixPayload,
   linkMixRef: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData>,
   backgroundUpdate: any
 ) {
@@ -246,7 +246,9 @@ async function getLinksFromIds(linkIds: string[]) {
   return snapshots.map((doc) => ({ id: doc.id, ...doc.data() })) as Link[];
 }
 
-async function createLinkMix(payload: LinkMixPayload | MigrateLinksPayload) {
+async function createLinkMix(
+  payload: SaveLinkMixPayload | MigrateLinksPayload
+) {
   const { fg, bg } = getTagColors();
   const linkMix: LinkMix = {
     title: payload.title!,
@@ -264,7 +266,7 @@ async function createLinkMix(payload: LinkMixPayload | MigrateLinksPayload) {
 }
 
 const getLinkMixLinkFromPayload = (
-  payload: LinkMixPayload | UpdateLinkMixPayload
+  payload: SaveLinkMixPayload | UpdateLinkMixPayload
 ) => {
   const link: LinkMixLink = {
     url: payload.link!.url,

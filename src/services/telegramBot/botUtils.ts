@@ -1,27 +1,57 @@
+import { Timestamp } from "firebase-admin/firestore";
+import { InlineKeyboard } from "grammy";
+import { CallbackQuery } from "grammy/types";
 import _ from "lodash";
-import { Markup } from "telegraf";
-import { CallbackQuery } from "telegraf/typings/core/types/typegram";
 import { db } from "../../database/firebase";
-import { SummonTelegramUser } from "../../types/commonTypes";
-import { Link } from "../../types/linkTypes";
-import { Stream, StreamSnippet } from "../../types/streamTypes";
 import {
+  GenericOption,
+  SummonContext,
+  SummonConversation,
+  SummonTelegramUser,
+} from "../../types/commonTypes";
+import {
+  Stream,
+  StreamImage,
+  StreamItemType,
+  StreamLink,
+  StreamNote,
+  StreamSnippet,
+  UpdateStreamPayload,
+} from "../../types/streamTypes";
+import {
+  CALLBACK_IMAGE,
+  CALLBACK_LINK,
+  CALLBACK_NOTE,
+  CALLBACK_SAVE_STANDALONE,
+  CALLBACK_SAVE_TO_LINKMIX,
+  CALLBACK_SAVE_TO_STREAM,
+  CALLBACK_SNIPPET,
+  IMAGE,
   IMAGE_COLLECTION,
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
   NOTES_COLLECTION,
+  SNIPPET,
   SNIPPET_COLLECTION,
   STREAMS_COLLECTION,
-  STREAM_LINKS_COLLECTION,
 } from "../../utils/constants";
-import { getStreamInfo } from "../streamsService";
-import { LinkMix } from "../../types/linkMixTypes";
+import { getAllLinkMixOptions, updateLinkMix } from "../linkMixService";
+import { saveLink } from "../linkService";
+import {
+  getStreamInfo,
+  getStreamOptions,
+  updateStream,
+} from "../streamsService";
 
 export async function replyWithRecentItemsAndOffset(
   telegramUserId: number,
-  ctx: any,
+  ctx: SummonContext,
   collection: string,
-  replyPromise: (ctx: any, docs: any[], keyboard?: any) => Promise<void>,
+  replyPromise: (
+    ctx: SummonContext,
+    docs: any[],
+    keyboard?: any
+  ) => Promise<void>,
   itemsLabel: string,
   offset = 0
 ) {
@@ -40,21 +70,18 @@ export async function replyWithRecentItemsAndOffset(
   if (!snapshot.empty) {
     const docs = snapshot.docs;
 
-    const keyboard = Markup.inlineKeyboard([
-      Markup.button.callback("More", `${itemsLabel}_with_offset_${offset + 5}`),
+    const keyboard = InlineKeyboard.from([
+      [InlineKeyboard.text("More", `${itemsLabel}_with_offset_${offset + 5}`)],
     ]);
 
     if (
-      [
-        LINK_COLLECTION,
-        STREAMS_COLLECTION,
-        LINK_MIX_COLLECTION,
-        STREAM_LINKS_COLLECTION,
-      ].includes(collection)
+      [LINK_COLLECTION, STREAMS_COLLECTION, LINK_MIX_COLLECTION].includes(
+        collection
+      )
     ) {
       await replyPromise(ctx, docs, keyboard);
     } else {
-      await ctx.reply(`Here are the recent ${itemsLabel}`);
+      await ctx.reply(`Here are the recent ${itemsLabel.split("_").join(" ")}`);
 
       const promises = _.slice(docs, 0, docs.length - 1).map((doc) =>
         replyPromise(ctx, [doc])
@@ -65,127 +92,116 @@ export async function replyWithRecentItemsAndOffset(
       await Promise.all(promises);
     }
   } else {
-    ctx.reply(`You haven seen all the ${itemsLabel}`);
+    ctx.reply(`You haven seen all the ${itemsLabel.split("_").join(" ")}`);
   }
 }
 
-//todo: prepare reply promises for all the items
-export const imageReplyPromise = async (
-  ctx: any,
+export const streamLinkReplyPromise = async (
+  ctx: SummonContext,
   docs: any[],
   keyboard?: any
 ) => {
-  const image = docs[0].data();
-  const stream = (await getStreamInfo(image.streamId)).data as Stream;
-  await ctx.replyWithMarkdownV2(
-    `${escapeMarkdown(image.url)}\n\n via stream [${
+  const linkId = docs[0].data().linkId;
+  const streamId = docs[0].data().streamId;
+  const link = (
+    await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(LINK_COLLECTION)
+      .doc(linkId)
+      .get()
+  ).data() as StreamLink;
+  const stream = (await getStreamInfo(streamId)).data as Stream;
+  await ctx.reply(
+    `${escapeMarkdown(link.url)}\n\n via stream [${
       stream.title
     }](https://trysummon.vercel.app/streams/${stream.id})`,
-    keyboard
+    {
+      parse_mode: "MarkdownV2",
+      reply_markup: keyboard,
+    }
   );
 };
 
-export const linksReplyPromise = async (
-  ctx: any,
-  docs: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>[],
-  keyboard: any
+export const imageReplyPromise = async (
+  ctx: SummonContext,
+  docs: any[],
+  keyboard?: any
 ) => {
-  const links = docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Link[];
-  const message = links
-    .map(
-      (link) =>
-        `[${escapeMarkdown(
-          link.title ?? link.metadata?.title ?? link.url
-        )}](${escapeMarkdown(link.url)})\n`
-    )
-    .join("\n");
-
-  await ctx.replyWithMarkdownV2(message, keyboard);
-};
-
-export const linkmixesReplyPromise = async (
-  ctx: any,
-  docs: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>[],
-  keyboard: any
-) => {
-  const mixes = docs.map((doc) => ({ id: doc.id, ...doc.data() })) as LinkMix[];
-  const message = mixes
-    .map(
-      (mix) =>
-        `[*${mix.title}*](https://trysummon.vercel.app/linkMixes/${mix.id})\n${mix.totalLinks} links`
-    )
-    .join("\n\n");
-
-  await ctx.replyWithMarkdownV2(message, keyboard);
-};
-
-export const streamsReplyPromise = async (
-  ctx: any,
-  docs: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>[],
-  keyboard: any
-) => {
-  const streams = docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  })) as Stream[];
-
-  const promises = streams.map(async (stream) => {
-    const streamRef = db.collection(STREAMS_COLLECTION).doc(stream.id!);
-
-    const linksCount = (
-      await streamRef.collection(LINK_COLLECTION).count().get()
-    ).data().count;
-    const imagesCount = (
-      await streamRef.collection(IMAGE_COLLECTION).count().get()
-    ).data().count;
-    const snippetsCount = (
-      await streamRef.collection(SNIPPET_COLLECTION).count().get()
-    ).data().count;
-    const notesCount = (
-      await streamRef.collection(NOTES_COLLECTION).count().get()
-    ).data().count;
-
-    return `[*${stream.title}*](https://trysummon.vercel.app/streams/${
-      stream.id
-    })\n${linksCount} links ${escapeMarkdown(
-      "|"
-    )} ${imagesCount} images ${escapeMarkdown(
-      "|"
-    )} ${snippetsCount} snippets ${escapeMarkdown("|")} ${notesCount} notes`;
-  });
-
-  const message = (await Promise.all(promises)).join("\n\n");
-
-  await ctx.replyWithMarkdownV2(message, keyboard);
+  const imageId = docs[0].data().imageId;
+  const streamId = docs[0].data().streamId;
+  const image = (
+    await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(IMAGE_COLLECTION)
+      .doc(imageId)
+      .get()
+  ).data() as StreamImage;
+  const stream = (await getStreamInfo(streamId)).data as Stream;
+  await ctx.reply(
+    `${escapeMarkdown(image.url)}\n\n via stream [${
+      stream.title
+    }](https://trysummon.vercel.app/streams/${stream.id})`,
+    {
+      parse_mode: "MarkdownV2",
+      reply_markup: keyboard,
+    }
+  );
 };
 
 export const snippetsReplyPromise = async (
-  ctx: any,
+  ctx: SummonContext,
   docs: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>[],
   keyboard: any
 ) => {
-  const snippet = docs[0].data();
-  const stream = (await getStreamInfo(snippet.streamId)).data as Stream;
-  await ctx.replyWithMarkdownV2(
+  ctx.callbackQuery;
+  const snippetId = docs[0].data().snippetId;
+  const streamId = docs[0].data().streamId;
+  const snippet = (
+    await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(SNIPPET_COLLECTION)
+      .doc(snippetId)
+      .get()
+  ).data() as StreamSnippet;
+  const stream = (await getStreamInfo(streamId)).data as Stream;
+  await ctx.reply(
     `${escapeMarkdown(snippet.chunks.join("\n"))}\n\n via stream [${
       stream.title
     }](https://trysummon.vercel.app/streams/${stream.id})`,
-    keyboard
+    {
+      parse_mode: "MarkdownV2",
+      reply_markup: keyboard,
+    }
   );
 };
 
 export const notesReplyPromise = async (
-  ctx: any,
+  ctx: SummonContext,
   docs: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>[],
   keyboard: any
 ) => {
-  const note = docs[0].data();
-  const stream = (await getStreamInfo(note.streamId)).data as Stream;
-  await ctx.replyWithMarkdownV2(
+  const noteId = docs[0].data().noteId;
+  const streamId = docs[0].data().streamId;
+  const note = (
+    await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(NOTES_COLLECTION)
+      .doc(noteId)
+      .get()
+  ).data() as StreamNote;
+  const stream = (await getStreamInfo(streamId)).data as Stream;
+  await ctx.reply(
     `${escapeMarkdown(note.chunks.join("\n"))}\n\n via stream [${
       stream.title
     }](https://trysummon.vercel.app/streams/${stream.id})`,
-    keyboard
+    {
+      parse_mode: "MarkdownV2",
+      reply_markup: keyboard,
+    }
   );
 };
 
@@ -229,7 +245,303 @@ export function escapeMarkdown(text: string) {
 }
 
 export function getCurrentOffset(callbackQuery: CallbackQuery) {
-  const dataSplit = (<CallbackQuery.DataQuery>callbackQuery).data.split("_");
+  const dataSplit = callbackQuery.data!.split("_");
   const offset = dataSplit[dataSplit.length - 1]!;
   return parseInt(offset);
+}
+
+export async function handleLinkInput(
+  convo: SummonConversation,
+  ctx: SummonContext
+) {
+  await replyWithInlineKeyboard(
+    ctx,
+    [
+      ["This is a link", CALLBACK_LINK],
+      ["This is an image link", CALLBACK_IMAGE],
+    ],
+    "What kind of link is this?"
+  );
+
+  const linkTypeContext = await convo.wait();
+  if (linkTypeContext.callbackQuery) {
+    const telegramUserId = linkTypeContext.callbackQuery.from.id;
+    const telegramUser = (await getTelegramUser(
+      telegramUserId
+    )) as SummonTelegramUser;
+
+    if (linkTypeContext.callbackQuery.data === CALLBACK_LINK) {
+      await replyWithInlineKeyboard(
+        ctx,
+        [
+          ["Save link as standalone", CALLBACK_SAVE_STANDALONE],
+          ["Save link to stream", CALLBACK_SAVE_TO_STREAM],
+          ["Save link to linkmix", CALLBACK_SAVE_TO_LINKMIX],
+        ],
+        "Where do you want to save this link?"
+      );
+
+      const linkSourceContext = await convo.wait();
+      if (linkSourceContext.callbackQuery) {
+        const source = linkSourceContext.callbackQuery.data;
+
+        if (source === CALLBACK_SAVE_STANDALONE) {
+          await saveLink({
+            url: ctx.message?.text!,
+            userId: telegramUser.userId,
+          });
+          await ctx.reply("Link has been saved");
+          return;
+        } else if (source === CALLBACK_SAVE_TO_LINKMIX) {
+          const selectedLinkmixContext = await getSelectedLinkmixContext(
+            ctx,
+            convo,
+            telegramUser
+          );
+
+          if (selectedLinkmixContext.callbackQuery) {
+            const choosenMixId =
+              selectedLinkmixContext.callbackQuery.data?.split("_")[1]!;
+
+            await updateLinkMix(choosenMixId, {
+              userId: telegramUser.userId,
+              link: { url: ctx.message?.text! },
+            });
+
+            await ctx.reply("Link has been saved to the linkmix");
+            return;
+          }
+        } else if (source === CALLBACK_SAVE_TO_STREAM) {
+          const selectedStreamContext = await getSelectedStreamContext(
+            ctx,
+            convo,
+            telegramUser
+          );
+
+          if (selectedStreamContext.callbackQuery) {
+            const choosenStreamId =
+              selectedStreamContext.callbackQuery.data?.split("_")[1]!;
+
+            await updateStream(choosenStreamId, {
+              userId: telegramUser.userId,
+              streamId: choosenStreamId,
+              link: { url: ctx.message?.text! },
+            });
+            await ctx.reply("Link has been saved to the stream");
+            return;
+          }
+        }
+      }
+    }
+
+    if (linkTypeContext.callbackQuery.data === CALLBACK_IMAGE) {
+      const selectedStreamContext = await getSelectedStreamContext(
+        ctx,
+        convo,
+        telegramUser
+      );
+
+      if (selectedStreamContext.callbackQuery) {
+        const image = {
+          url: ctx.message?.text!,
+          sourceUrl: ctx.message?.text!,
+          createdOn: Timestamp.now().toMillis(),
+        };
+
+        await addStreamItemWithOptionalNote(
+          selectedStreamContext.callbackQuery,
+          convo,
+          ctx,
+          IMAGE,
+          image,
+          telegramUser
+        );
+        return;
+      }
+    }
+  }
+
+  await ctx.reply("Leaving the conversation. Start again.");
+  return;
+}
+
+export async function handleTextInput(
+  convo: SummonConversation,
+  ctx: SummonContext
+) {
+  await replyWithInlineKeyboard(
+    ctx,
+    [
+      ["This is a web snippet", CALLBACK_SNIPPET],
+      ["This is an note", CALLBACK_NOTE],
+    ],
+    "What kind of text is this?"
+  );
+
+  const textTypeContext = await convo.wait();
+  if (textTypeContext.callbackQuery) {
+    const telegramUserId = textTypeContext.callbackQuery.from.id;
+    const telegramUser = (await getTelegramUser(
+      telegramUserId
+    )) as SummonTelegramUser;
+
+    if (textTypeContext.callbackQuery.data === CALLBACK_SNIPPET) {
+      const selectedStreamContext = await getSelectedStreamContext(
+        ctx,
+        convo,
+        telegramUser
+      );
+
+      if (selectedStreamContext.callbackQuery) {
+        const snippet: StreamSnippet = {
+          chunks: ctx.message?.text?.split("\n")!,
+          sourceUrl: "@try_summon_bot",
+          createdOn: Timestamp.now().toMillis(),
+        };
+
+        await addStreamItemWithOptionalNote(
+          selectedStreamContext.callbackQuery,
+          convo,
+          ctx,
+          SNIPPET,
+          snippet,
+          telegramUser
+        );
+        return;
+      }
+    }
+
+    if (textTypeContext.callbackQuery.data === CALLBACK_NOTE) {
+      const selectedStreamContext = await getSelectedStreamContext(
+        ctx,
+        convo,
+        telegramUser
+      );
+
+      if (selectedStreamContext.callbackQuery) {
+        const choosenStreamId =
+          selectedStreamContext.callbackQuery.data?.split("_")[1]!;
+
+        let payload: UpdateStreamPayload = {
+          userId: telegramUser.userId,
+          streamId: choosenStreamId,
+          note: {
+            chunks: ctx.message?.text?.split("\n")!,
+            ...createdOnAndUpdatedOn(),
+          },
+        };
+
+        await updateStream(choosenStreamId, payload);
+        await ctx.reply("Note has been saved to the stream");
+        return;
+      }
+    }
+  }
+
+  await ctx.reply("Leaving the conversation. Start again.");
+  return;
+}
+
+export function createdOnAndUpdatedOn() {
+  return {
+    createdOn: Timestamp.now().toMillis(),
+    updatedOn: Timestamp.now().toMillis(),
+  };
+}
+
+async function addStreamItemWithOptionalNote(
+  chooseStreamCallback: CallbackQuery,
+  convo: SummonConversation,
+  ctx: SummonContext,
+  itemType: StreamItemType,
+  item: StreamImage | StreamSnippet,
+  user: SummonTelegramUser
+) {
+  const choosenStreamId = chooseStreamCallback.data?.split("_")[1]!;
+
+  await replyWithInlineKeyboard(
+    ctx,
+    [["Pass", "pass"]],
+    "Add a note or click pass to save the image"
+  );
+
+  const noteContext = await convo.wait();
+
+  if (noteContext.message) {
+    item.note = {
+      chunks: [noteContext.message.text!],
+      ...createdOnAndUpdatedOn(),
+    };
+  }
+
+  const itemPatch =
+    itemType === "IMAGE"
+      ? { image: item as StreamImage }
+      : { snippet: item as StreamSnippet };
+
+  let payload: UpdateStreamPayload = {
+    userId: user.userId,
+    streamId: choosenStreamId,
+    ...itemPatch,
+  };
+
+  await updateStream(choosenStreamId, payload);
+  await ctx.reply("Item has been saved");
+}
+
+async function replyWithInlineKeyboard(
+  ctx: SummonContext,
+  buttons: string[][],
+  replyText: string
+) {
+  const butttons = buttons.map((button) => [
+    InlineKeyboard.text(button[0], button[1]),
+  ]);
+
+  const keyboard = InlineKeyboard.from(butttons);
+  await ctx.reply(replyText, { reply_markup: keyboard });
+}
+
+async function getSelectedStreamContext(
+  ctx: SummonContext,
+  convo: SummonConversation,
+  telegramUser: SummonTelegramUser
+) {
+  const streamOptions = (await getStreamOptions(telegramUser.userId, ""))
+    .data as GenericOption[];
+
+  const buttons = streamOptions.map((option) => [
+    option.value,
+    `stream_${option.id}`,
+  ]);
+
+  await replyWithInlineKeyboard(
+    ctx,
+    buttons,
+    "Select the stream you want to save this item into"
+  );
+
+  return await convo.wait();
+}
+
+async function getSelectedLinkmixContext(
+  ctx: SummonContext,
+  convo: SummonConversation,
+  telegramUser: SummonTelegramUser
+) {
+  const linkmixOptions = (await getAllLinkMixOptions(telegramUser.userId, ""))
+    .data as GenericOption[];
+
+  const buttons = linkmixOptions.map((option) => [
+    option.value,
+    `stream_${option.id}`,
+  ]);
+
+  await replyWithInlineKeyboard(
+    ctx,
+    buttons,
+    "Select the linkmix you want to save this item into"
+  );
+
+  return await convo.wait();
 }

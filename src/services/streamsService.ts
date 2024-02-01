@@ -7,7 +7,7 @@ import _ from "lodash";
 
 import dayjs from "dayjs";
 import { v4 as uuidv4 } from "uuid";
-import { addNestedCollectionItem } from "../database/database";
+import { addNestedStreamItem } from "../database/database";
 import { db } from "../database/firebase";
 import { streamEmitter } from "../events/events";
 import { logger } from "../logger";
@@ -33,6 +33,7 @@ import {
   IMAGE,
   IMAGE_COLLECTION,
   INTERNAL_SERVER_ERROR,
+  LINK,
   LINK_COLLECTION,
   NOTE,
   NOTES_COLLECTION,
@@ -42,6 +43,7 @@ import {
   STREAMS_COLLECTION,
   STREAM_IMAGES_COLLECTION,
   STREAM_LINK,
+  STREAM_LINKS_COLLECTION,
   STREAM_LINK_SAVED_EVENT,
   STREAM_NOTES_COLLECTION,
   STREAM_SNIPPETS_COLLECTION,
@@ -112,7 +114,7 @@ export const updateStream = async (
     >{};
 
     if (payload.link || payload.image || payload.note || payload.snippet) {
-      addStreamItem(payload, streamRef);
+      await addStreamItem(payload, streamRef);
     } else if (payload.linkIds) {
       const savedLinkRefs = await addStandloneLinksToCollection(
         payload.linkIds!,
@@ -127,7 +129,6 @@ export const updateStream = async (
       backgroundUpdate = {
         totalItems: FieldValue.increment(payload.linkIds.length),
       };
-    } else if (payload.noteIds) {
     }
 
     backgroundUpdate = {
@@ -151,43 +152,59 @@ export const updateStream = async (
 
 const addStreamItem = async (
   payload: SaveStreamPayload | UpdateStreamPayload,
-  stream: DocumentReference
+  streamRef: DocumentReference
 ) => {
   const createdOn = Timestamp.now().toMillis();
   const { bg, fg } = getTagColors();
 
   if (payload.link) {
-    await addNestedCollectionItem(stream, LINK_COLLECTION, createLink(payload));
-    await db
-      .collection(STREAM_IMAGES_COLLECTION)
-      .add({ streamId: stream.id, ...payload.image, userId: payload.userId });
+    const ref = await addNestedStreamItem(
+      streamRef,
+      LINK_COLLECTION,
+      createLink(payload)
+    );
+    await db.collection(STREAM_LINKS_COLLECTION).add({
+      streamId: streamRef.id,
+      linkId: ref.id,
+      createdOn: createdOn,
+      userId: payload.userId,
+    });
+    streamEmitter.emit(STREAM_LINK_SAVED_EVENT, streamRef.id, ref.id);
   } else if (payload.image) {
-    await addNestedCollectionItem(stream, "images", {
+    const ref = await addNestedStreamItem(streamRef, IMAGE_COLLECTION, {
       ...payload.image,
       createdOn: createdOn,
     });
-    await db
-      .collection(STREAM_IMAGES_COLLECTION)
-      .add({ streamId: stream.id, ...payload.image, userId: payload.userId });
+
+    await db.collection(STREAM_IMAGES_COLLECTION).add({
+      streamId: streamRef.id,
+      imageId: ref.id,
+      createdOn: createdOn,
+      userId: payload.userId,
+    });
   } else if (payload.note) {
-    await addNestedCollectionItem(stream, NOTES_COLLECTION, {
+    const ref = await addNestedStreamItem(streamRef, NOTES_COLLECTION, {
       ...payload.note,
       createdOn: createdOn,
       updatedOn: createdOn,
       bgColor: bg,
       fgColor: fg,
     });
-    await db
-      .collection(STREAM_NOTES_COLLECTION)
-      .add({ streamId: stream.id, ...payload.note!, userId: payload.userId });
+    await db.collection(STREAM_NOTES_COLLECTION).add({
+      streamId: streamRef.id,
+      noteId: ref.id,
+      createdOn: createdOn,
+      userId: payload.userId,
+    });
   } else if (payload.snippet) {
-    addNestedCollectionItem(stream, SNIPPET_COLLECTION, {
+    const ref = await addNestedStreamItem(streamRef, SNIPPET_COLLECTION, {
       ...payload.snippet,
       createdOn: createdOn,
     });
     await db.collection(STREAM_SNIPPETS_COLLECTION).add({
-      streamId: stream.id,
-      ...payload.snippet!,
+      streamId: streamRef.id,
+      snippetId: ref.id,
+      createdOn: createdOn,
       userId: payload.userId,
     });
   }
@@ -204,11 +221,11 @@ export const getStream = async (streamId: string) => {
       streamId,
       "snippets"
     )) as StreamItem[];
-    const links = (await getStreamItems(streamId, "snippets")) as StreamItem[];
+    const links = (await getStreamItems(streamId, "links")) as StreamItem[];
     const notes = (await getStreamItems(streamId, "notes")) as StreamItem[];
 
     const items: StreamItem[] = [...images, ...snippets, ...links, ...notes];
-    const sortedItems = _.sortBy(items, "createdOn");
+    const sortedItems = _.orderBy(items, "createdOn", "desc");
     stream.items = sortedItems;
 
     result.data = stream;
@@ -315,10 +332,10 @@ async function getStreamItems(
 function mapStreamItemType(
   collection: NestedSummonCollections
 ): StreamItemType {
-  if (collection === "links") return "STREAM_LINK";
-  else if (collection === "images") return "IMAGE";
-  else if (collection === "snippets") return "SNIPPET";
-  else if (collection === "notes") return "NOTE";
+  if (collection === "links") return LINK;
+  else if (collection === "images") return IMAGE;
+  else if (collection === "snippets") return SNIPPET;
+  else if (collection === "notes") return NOTE;
   else throw new Error("Stream item type is not supported");
 }
 
@@ -364,7 +381,7 @@ const createLink = (payload: SaveStreamPayload | UpdateStreamPayload) => {
   const link: StreamLink = {
     url: payload.link!.url,
     createdOn: Timestamp.now().toMillis(),
-    itemType: STREAM_LINK,
+    itemType: LINK,
   };
 
   if (payload.link!.title) link.title = payload.link!.title;
@@ -383,16 +400,16 @@ export const deleteSteamItems = async (
     const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
     items.forEach((item) => {
       switch (item.type) {
-        case "STREAM_LINK":
+        case LINK:
           batch.delete(streamRef.collection(LINK_COLLECTION).doc(item.id));
           break;
-        case "IMAGE":
+        case IMAGE:
           batch.delete(streamRef.collection(IMAGE_COLLECTION).doc(item.id));
           break;
-        case "SNIPPET":
+        case SNIPPET:
           batch.delete(streamRef.collection(SNIPPET_COLLECTION).doc(item.id));
           break;
-        case "NOTE":
+        case NOTE:
           batch.delete(streamRef.collection(NOTES_COLLECTION).doc(item.id));
           break;
         default:
@@ -609,6 +626,7 @@ async function createNewStream(
   const stream = db.collection(STREAMS_COLLECTION).doc();
   await stream.create({
     title: payload.title,
+    description: payload.description,
     createdOn: Timestamp.now().toMillis(),
     userId: payload.userId,
     bgColor: bg,

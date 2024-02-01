@@ -35,9 +35,9 @@ export interface StreamResult
   items: StreamItem[];
 }
 
-export type StreamItemType = "STREAM_LINK" | "SNIPPET" | "IMAGE" | "NOTE";
+export type StreamItemType = "LINK" | "SNIPPET" | "IMAGE" | "NOTE";
 export interface StreamItem {
-  id: string;
+  id?: string;
   createdOn: number;
   type: StreamItemType;
 }

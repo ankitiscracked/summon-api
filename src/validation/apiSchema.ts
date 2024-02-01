@@ -227,6 +227,7 @@ export const StreamSnippetSchema = z.object({
 });
 
 export const StreamSchema = z.object({
+  description: z.string().optional(),
   link: NonStandaloneLinKSchema.optional(),
   image: StreamImageSchema.optional(),
   snippet: StreamSnippetSchema.optional(),

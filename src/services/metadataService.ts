@@ -95,30 +95,29 @@ const updateLinkMetadata = async (
   itemId: string,
   nestedLinkId: string
 ) => {
-  const nestedLink = (
+  try {
+    const nestedLink = (
+      await db
+        .collection(collection)
+        .doc(itemId)
+        .collection(LINK_COLLECTION)
+        .doc(nestedLinkId)
+        .get()
+    ).data() as Partial<Link>;
+
+    const metadata = await fetchLinkMetadata(nestedLink.url!);
+
     await db
       .collection(collection)
       .doc(itemId)
       .collection(LINK_COLLECTION)
       .doc(nestedLinkId)
-      .get()
-  ).data() as Partial<Link>;
+      .update({ metadata: metadata });
 
-  const html = (await axios.get(nestedLink.url!)).data;
-
-  const metadata: LinkMetadata = await scraper({
-    url: nestedLink.url,
-    html: html,
-  });
-
-  await db
-    .collection(collection)
-    .doc(itemId)
-    .collection(LINK_COLLECTION)
-    .doc(nestedLinkId)
-    .update({ metadata: metadata });
-
-  console.log(`${_.capitalize(collection)} link metadata has been updated.`);
+    console.log(`${_.capitalize(collection)} link metadata has been updated.`);
+  } catch (error) {
+    logger.error(error, "Failed to update stream link metadata");
+  }
 };
 
 export const fetchLinkMetadata = async (url: string) => {

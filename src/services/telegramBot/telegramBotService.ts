@@ -1,337 +1,93 @@
-import { Timestamp } from "firebase-admin/firestore";
+import { conversations, createConversation } from "@grammyjs/conversations";
+import { error } from "console";
+import { Bot, session } from "grammy";
 import _ from "lodash";
-import { Markup, NarrowedContext, Telegraf } from "telegraf";
-import { message } from "telegraf/filters";
-import { Message, Update } from "telegraf/typings/core/types/typegram";
 import { db } from "../../database/firebase";
+import { SummonContext, SummonTelegramUser } from "../../types/commonTypes";
+import { STREAMS_COLLECTION, TRY_SUMMON_BOT } from "../../utils/constants";
+import { saveStream, updateStream } from "../streamsService";
 import {
-  GenericOption,
-  RecentBotItem,
-  SummonTelegramContext,
-  SummonTelegramUser,
-} from "../../types/commonTypes";
-import { UpdateStreamPayload } from "../../types/streamTypes";
-import { isUrl } from "../../utils/appUtils";
+  createdOnAndUpdatedOn,
+  getTelegramUser,
+  handleLinkInput,
+  handleTextInput,
+} from "./botUtils";
+import { registerLinkCommandHandlers } from "./commands/linkCommandHandlers";
 import {
-  CALLBACK_IMAGE,
-  CALLBACK_LINK,
-  CALLBACK_NOTE,
-  CALLBACK_SAVE_STANDALONE,
-  CALLBACK_SAVE_TO_LINKMIX,
-  CALLBACK_SAVE_TO_STREAM,
-  CALLBACK_SNIPPET,
-  IMAGE,
-  LINK,
-  LINKMIX,
-  NOTE,
-  RECENT_BOT_ITEMS_COLLECTION,
-  RECENT_BOT_ITEMS_TIMEOUT,
-  SNIPPET,
-  STREAM,
-  STREAMS_COLLECTION,
-  TRY_SUMMON_BOT,
-} from "../../utils/constants";
-import { getAllLinkMixOptions, updateLinkMix } from "../linkMixService";
+  handleCreateLinkmix,
+  registerLinkmixCommandHandlers,
+} from "./commands/linkmixCommandHandlers";
+import {
+  handleCreateStream,
+  registerStreamCommandHandlers,
+} from "./commands/streamCommandHandlers";
 import { saveLink } from "../linkService";
-import { getStreamOptions, saveStream, updateStream } from "../streamsService";
-import { getTelegramUser } from "./botUtils";
-import { registerCommandHandlers } from "./commandHandlers";
 
-const bot = new Telegraf<SummonTelegramContext>(
-  process.env.TELEGRAM_BOT_TOKEN!
+const bot = new Bot<SummonContext>(process.env.TELEGRAM_BOT_TOKEN!);
+bot.api.setWebhook(process.env.TELEGRAM_BOT_WEBHOOK_URL!);
+
+bot.use(
+  session({
+    initial() {
+      return {};
+    },
+  })
 );
 
-bot.telegram.setWebhook(process.env.TELEGRAM_BOT_WEBHOOK_URL!);
+bot.use(conversations());
 
-registerCommandHandlers(bot);
+bot.use(createConversation(handleLinkInput));
+bot.use(createConversation(handleTextInput));
+bot.use(createConversation(handleCreateStream));
+bot.use(createConversation(handleCreateLinkmix));
 
-bot.start((ctx) => {
+registerLinkCommandHandlers(bot);
+registerLinkmixCommandHandlers(bot);
+registerStreamCommandHandlers(bot);
+
+bot.catch((err) => {
+  console.log("bot error is:\n", error);
+});
+
+bot.command("start", (ctx) => {
   ctx.reply(
     "So happy to see you here. Drop web links or text here to save them to Summon"
   );
 });
 
-bot.on("inline_query", async (ctx) => {
-  const telegramUserId = ctx.update.inline_query.from.id;
-  const telegramUser = (await getTelegramUser(
-    telegramUserId
-  )) as SummonTelegramUser;
-  const doc = await getRecentBotItem(telegramUserId);
+bot.on("message::url", async (ctx) => {
+  await ctx.conversation.enter("handleLinkInput");
 
-  let results = [];
-
-  if (doc.exists) {
-    const item = doc.data() as RecentBotItem;
-
-    if (item.saveInto && item.saveInto === "LINKMIX") {
-      const linkmixOptions = (
-        await getAllLinkMixOptions(
-          telegramUser.userId,
-          ctx.update.inline_query.query
-        )
-      ).data as GenericOption[];
-
-      results = getInlineQueryResults(linkmixOptions, LINKMIX);
-    } else {
-      const streamOptions = (
-        await getStreamOptions(
-          telegramUser.userId,
-          ctx.update.inline_query.query
-        )
-      ).data as GenericOption[];
-
-      results = getInlineQueryResults(streamOptions, STREAM);
-    }
-  }
-
-  await ctx.answerInlineQuery(results, { cache_time: 0 });
+  // setTimeout(async () => {
+  //   await ctx.conversation.exit("handleLinkInput");
+  //   const user = await getTelegramUser(ctx.from.id);
+  //   await saveLink({ url: ctx.message.text!, userId: user.userId });
+  // }, 120000);
 });
 
-bot.on("chosen_inline_result", async (ctx) => {
-  const telegramUserId = ctx.update.chosen_inline_result.from.id;
-  const choosenResultId = ctx.update.chosen_inline_result.result_id;
-
-  const item = await getRecentBotItem(telegramUserId);
-  if (item.exists) {
-    const message = item.data() as RecentBotItem;
-    const telegramUser = (await getTelegramUser(
-      telegramUserId
-    )) as SummonTelegramUser;
-
-    if (message.saveInto === "LINKMIX") {
-      await updateLinkMix(choosenResultId, {
-        link: { url: message.text },
-        userId: telegramUser.userId,
-      });
-    } else {
-      let payload: UpdateStreamPayload = {
-        userId: telegramUser.userId,
-        streamId: choosenResultId,
-      };
-
-      payload = createPayload(message, payload);
-      await updateStream(choosenResultId, payload);
-    }
-
-    // delete the temp item
-    await db
-      .collection(RECENT_BOT_ITEMS_COLLECTION)
-      .doc(String(telegramUserId))
-      .delete();
-  }
-});
-
-// inline keyboard button callback handlers
-bot.action(CALLBACK_LINK, async (ctx) => {
-  const telegramUserId = ctx.update.callback_query.from.id;
-  const doc = await getRecentBotItem(telegramUserId);
-  if (doc.exists) {
-    await updateRecentBotItem(String(telegramUserId), {
-      itemType: LINK,
-    });
-
-    await replyWithInlineKeyboard(
-      ctx,
-      [
-        ["Save link as standalone", CALLBACK_SAVE_STANDALONE],
-        ["Save link to stream", CALLBACK_SAVE_TO_STREAM],
-        ["Save link to linkmix", CALLBACK_SAVE_TO_LINKMIX],
-      ],
-      "Where do you want to save this link?"
-    );
-  } else {
-    ctx.reply("Link has already been saved");
-  }
-
-  await ctx.telegram.deleteMessage(
-    ctx.chat?.id as any,
-    ctx.update.callback_query.message?.message_id as any
-  );
-});
-
-bot.action(CALLBACK_IMAGE, async (ctx) => {
-  await updateRecentItemAndDeleteReplyMarkup(ctx, { itemType: IMAGE });
-});
-
-bot.action(CALLBACK_SNIPPET, async (ctx) => {
-  await updateRecentItemAndDeleteReplyMarkup(ctx, { itemType: SNIPPET });
-});
-
-bot.action(CALLBACK_NOTE, async (ctx) => {
-  await updateRecentItemAndDeleteReplyMarkup(ctx, { itemType: NOTE });
-});
-
-bot.action(CALLBACK_SAVE_STANDALONE, async (ctx) => {
-  const telegramUserId = ctx.update.callback_query.from.id;
-  const telegramUser = await getTelegramUser(telegramUserId);
-
-  const item = (await getRecentBotItem(telegramUserId)).data() as RecentBotItem;
-
-  await saveLink({ url: item.text, userId: telegramUser.userId });
-  await deleteRecentBotItem(telegramUserId);
-  await deleteCallbackQueryMessage(ctx);
-
-  ctx.reply("Links has been saved");
-});
-
-bot.action(CALLBACK_SAVE_TO_STREAM, async (ctx) => {
-  await updateRecentItemAndDeleteReplyMarkup(ctx, { saveInto: STREAM });
-});
-
-bot.action(CALLBACK_SAVE_TO_LINKMIX, async (ctx) => {
-  await updateRecentItemAndDeleteReplyMarkup(
-    ctx,
-    { saveInto: LINKMIX },
-    "Type @try_summon_bot to choose a link mix for this item"
-  );
-});
-
-bot.on(message("text"), async (ctx) => {
+bot.on("message:text", async (ctx) => {
   if (
     ctx.update.message.via_bot ||
     ctx.update.message.text.includes(TRY_SUMMON_BOT)
   )
     return;
 
-  await clearExistingItem(ctx);
-  await setRecentBotItem(ctx);
-  if (isUrl(ctx.message.text)) {
-    await replyWithInlineKeyboard(
-      ctx,
-      [
-        ["This is a link", CALLBACK_LINK],
-        ["This is an image link", CALLBACK_IMAGE],
-      ],
-      "What kind of link is this?"
-    );
-  } else {
-    await replyWithInlineKeyboard(
-      ctx,
-      [
-        ["This is a web snippet", CALLBACK_SNIPPET],
-        ["This is an note", CALLBACK_NOTE],
-      ],
-      "What kind of text is this?"
-    );
-  }
+  await ctx.conversation.enter("handleTextInput");
 
-  setTimeout(() => {
-    clearExistingItem(ctx);
-  }, RECENT_BOT_ITEMS_TIMEOUT);
+  // setTimeout(async () => {
+  //   await ctx.conversation.exit("handleTextInput");
+  //   const user = (await getTelegramUser(ctx.from.id)) as SummonTelegramUser;
+  //   const streamId = await getBackyarStreamId(user.userId);
+  //   await updateStream(streamId, {
+  //     note: {
+  //       chunks: ctx.message.text.split("\n"),
+  //       ...createdOnAndUpdatedOn(),
+  //     },
+  //     streamId: streamId,
+  //     userId: user.userId,
+  //   });
+  // }, 120000);
 });
-
-async function setRecentBotItem(
-  ctx: NarrowedContext<
-    SummonTelegramContext,
-    Update.MessageUpdate<Record<"text", {}> & Message.TextMessage & {}>
-  >
-) {
-  await db
-    .collection(RECENT_BOT_ITEMS_COLLECTION)
-    .doc(String(ctx.from.id))
-    .set(ctx.update.message);
-}
-
-function createPayload(
-  message: Message.TextMessage & {
-    itemType: string;
-    saveInto?: string | undefined;
-  },
-  payload: UpdateStreamPayload
-) {
-  if (message.itemType === LINK) {
-    payload = { ...payload, link: { url: message.text } };
-  } else if (message.itemType === IMAGE) {
-    payload = {
-      ...payload,
-      image: {
-        url: message.text,
-        sourceUrl: message.text,
-        createdOn: Timestamp.now().toMillis(),
-      },
-    };
-  } else if (message.itemType === SNIPPET) {
-    payload = {
-      ...payload,
-      snippet: {
-        chunks: [message.text],
-        createdOn: Timestamp.now().toMillis(),
-        sourceUrl: "try_summon_bot",
-      },
-    };
-  } else if (message.itemType === NOTE) {
-    payload = {
-      ...payload,
-      note: {
-        chunks: [message.text],
-        createdOn: Timestamp.now().toMillis(),
-        updatedOn: Timestamp.now().toMillis(),
-      },
-    };
-  }
-  return payload;
-}
-
-function getInlineQueryResults(
-  options: GenericOption[],
-  collectionType: "LINKMIX" | "STREAM"
-): never[] {
-  return options.map((opt) => ({
-    type: "article",
-    id: opt.id,
-    title: opt.value,
-    input_message_content: {
-      message_text: `Item added to ${
-        collectionType === "LINKMIX" ? "link mix" : "stream"
-      } - ${opt.value}`,
-    },
-  })) as any;
-}
-
-async function updateRecentItemAndDeleteReplyMarkup(
-  ctx: any,
-  payload: any,
-  replyText?: string
-) {
-  const telegramUserId = ctx.update.callback_query.from.id;
-  const doc = await getRecentBotItem(telegramUserId);
-  if (doc.exists) {
-    await updateRecentBotItem(String(telegramUserId), payload);
-
-    ctx.reply(
-      replyText ?? "Type @try_summon_bot to choose a stream for this item",
-      Markup.removeKeyboard()
-    );
-  } else {
-    ctx.reply(`${_.capitalize(payload.itemType)} has alreay been saved`);
-  }
-
-  await deleteCallbackQueryMessage(ctx);
-}
-
-async function deleteCallbackQueryMessage(ctx: any) {
-  await ctx.telegram.deleteMessage(
-    ctx.chat?.id as any,
-    ctx.update.callback_query.message?.message_id as any
-  );
-}
-
-async function updateRecentBotItem(id: string, payload: any) {
-  await db.collection(RECENT_BOT_ITEMS_COLLECTION).doc(id).update(payload);
-}
-
-async function replyWithInlineKeyboard(
-  ctx: any,
-  buttons: [string, string][],
-  replyText: string
-) {
-  const butttons = buttons.map((button) => [
-    Markup.button.callback(button[0], button[1]),
-  ]);
-
-  const keyboard = Markup.inlineKeyboard(butttons);
-  await ctx.reply(replyText, keyboard);
-}
 
 async function getBackyarStreamId(userId: string) {
   const docs = (
@@ -351,68 +107,6 @@ async function getBackyarStreamId(userId: string) {
     });
     return saved.data;
   }
-}
-
-async function getRecentBotItem(itemId: number) {
-  return await db
-    .collection(RECENT_BOT_ITEMS_COLLECTION)
-    .doc(String(itemId))
-    .get();
-}
-
-async function clearExistingItem(
-  ctx: NarrowedContext<
-    SummonTelegramContext,
-    Update.MessageUpdate<Record<"text", {}> & Message.TextMessage & {}>
-  >
-) {
-  const telegramUserId = ctx.update.message.from.id;
-  const telegramUser = (await getTelegramUser(
-    telegramUserId
-  )) as SummonTelegramUser;
-
-  const doc = await getRecentBotItem(telegramUserId);
-  if (doc.exists) {
-    const item = doc.data() as RecentBotItem;
-    const streamId = await getBackyarStreamId(telegramUser.userId);
-
-    if (item.itemType) {
-      if (item.itemType === "LINK") {
-        await saveLink({ url: item.text, userId: telegramUser.userId });
-      } else {
-        let payload: UpdateStreamPayload = {
-          userId: telegramUser.userId,
-          streamId: streamId,
-        };
-
-        payload = createPayload(item, payload);
-        await updateStream(streamId, payload);
-      }
-    } else {
-      if (isUrl(item.text)) {
-        await saveLink({ url: item.text, userId: telegramUser.userId });
-      } else {
-        await updateStream(streamId, {
-          snippet: {
-            chunks: [item.text],
-            createdOn: Timestamp.now().toMillis(),
-            sourceUrl: "try_summon_bot",
-          },
-          streamId: streamId,
-          userId: telegramUser.userId,
-        });
-      }
-    }
-
-    await deleteRecentBotItem(telegramUserId);
-  }
-}
-
-async function deleteRecentBotItem(telegramUserId: number) {
-  await db
-    .collection(RECENT_BOT_ITEMS_COLLECTION)
-    .doc(String(telegramUserId))
-    .delete();
 }
 
 export default bot;

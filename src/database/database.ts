@@ -3,6 +3,7 @@ import { DocumentReference, Query } from "firebase-admin/firestore";
 import { logger } from "../logger";
 import { FetchParams, QueryResult } from "../types/apiTypes";
 import {
+  NestedSummonCollections,
   NestedSummonItems,
   SummonCollections,
   SummonItems,
@@ -17,10 +18,18 @@ import {
   LINK_COLLECTION,
   SESSION,
   SESSION_COLLECTION,
+  STREAMS_COLLECTION,
   TAGS_BY_ALPHABETS_COLLECTION,
   TOPICS_BY_ALPHABETS_COLLECTION,
 } from "../utils/constants";
 import { db } from "./firebase";
+import {
+  StreamImage,
+  StreamItem,
+  StreamLink,
+  StreamNote,
+  StreamSnippet,
+} from "../types/streamTypes";
 
 export const saveSession = async (session: Session) => {
   let result: any = <QueryResult>{};
@@ -136,10 +145,18 @@ export const saveItem = async (
   return await db.collection(collection).add(item);
 };
 
+export const addNestedStreamItem = async (
+  streamRef: DocumentReference,
+  nestedCollection: NestedSummonCollections,
+  item: StreamLink | StreamImage | StreamSnippet | StreamNote
+) => {
+  return streamRef.collection(nestedCollection).add(item);
+};
+
 export const addNestedCollectionItem = async (
   docRef: DocumentReference,
-  nestedCollection: string,
-  item: NestedSummonItems
+  nestedCollection: NestedSummonCollections,
+  item: any
 ) => {
   return docRef.collection(nestedCollection).add(item);
 };
