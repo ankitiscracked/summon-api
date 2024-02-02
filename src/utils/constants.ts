@@ -57,6 +57,9 @@ export const CALLBACK_SAVE_STANDALONE = "callback_save_standalone";
 export const CALLBACK_SAVE_TO_STREAM = "callback_save_to_stream";
 export const CALLBACK_SAVE_TO_LINKMIX = "callback_save_to_linkmix";
 
+export const CREATED_ON = "createdOn";
+export const UPDATED_ON = "updatedOn";
+
 const tagColors = [
   { bg: "#ffe6e2", fg: "#ca3214" },
 

@@ -12,6 +12,7 @@ import {
   saveStream,
   saveStreamFromExistingItems,
   unpublishStream,
+  updateNote,
   updateStream,
   updateStreamFromExistingItems,
 } from "../services/streamsService";
@@ -25,9 +26,11 @@ import {
 import { sendResponse } from "../utils/apiUtils";
 import { INTERNAL_SERVER_ERROR } from "../utils/constants";
 import {
-  UpdateStreamFromExistingItemsSchema,
+  StreamNoteSchema,
   validateRequest,
+  UpdateStreamFromExistingItemsSchema,
 } from "../validation/apiSchema";
+import { z } from "zod";
 
 const router: Router = express.Router();
 
@@ -154,6 +157,25 @@ router.put(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     const result = await unpublishStream(streamId, req.body.userId);
+    sendResponse(result, res);
+  })
+);
+
+router.patch(
+  "/:streamId/note/:itemId",
+  asyncHandler(async (req, res) => {
+    const streamId = req.params.streamId;
+    const itemId = req.params.itemId;
+    validateRequest(
+      z.object({
+        itemType: z.enum(["IMAGE", "SNIPPET"]),
+        note: StreamNoteSchema,
+      }),
+      req.body,
+      req,
+      res
+    );
+    const result = await updateNote(streamId, itemId, req.body);
     sendResponse(result, res);
   })
 );

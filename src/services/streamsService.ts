@@ -1,4 +1,5 @@
 import {
+  CollectionReference,
   DocumentReference,
   FieldValue,
   Timestamp,
@@ -30,6 +31,7 @@ import {
 } from "../types/streamTypes";
 import { addStandloneLinksToCollection } from "../utils/appUtils";
 import {
+  CREATED_ON,
   IMAGE,
   IMAGE_COLLECTION,
   INTERNAL_SERVER_ERROR,
@@ -214,7 +216,8 @@ export const getStream = async (streamId: string) => {
   const result = <QueryResult>{};
   try {
     const docRef = db.collection(STREAMS_COLLECTION).doc(streamId);
-    const stream = (await docRef.get()).data() as StreamResult;
+    const doc = await docRef.get();
+    const stream = { id: doc.id, ...doc.data() } as StreamResult;
 
     const images = (await getStreamItems(streamId, "images")) as StreamItem[];
     const snippets = (await getStreamItems(
@@ -673,7 +676,7 @@ export async function publishStream(streamId: string, userId: string) {
     });
 
     result.data = {
-      publishUrl: `http://localhost:3000/public/streams/${uuid}`,
+      publishedUuid: uuid,
     };
     result.successCode = 200;
   } catch (error) {
@@ -736,12 +739,16 @@ export async function getPagedStreamItems(uuid: string, pageNumber = 1) {
             .subtract(pageNumber - 1, "w")
             .valueOf();
     const after = dayjs().subtract(pageNumber, "w").valueOf();
-    const items = await getDateWiseStreamItems(streamId, before, after);
+    const { items, nextPageExists } = await getDateWiseStreamItems(
+      streamId,
+      before,
+      after
+    );
 
     result.data = {
       ...rest,
       items: items,
-      nextPage: pageNumber + 1,
+      nextPage: nextPageExists ? pageNumber + 1 : null,
     } as StreamResult;
   } catch (error) {
     console.log(error);
@@ -755,25 +762,28 @@ async function getDateWiseStreamItems(
   beforeTimestamp: number,
   afterTimestamp: number
 ) {
-  console.log("after time stamp: ", afterTimestamp);
+  const linksRef = db
+    .collection(STREAMS_COLLECTION)
+    .doc(streamId)
+    .collection(LINK_COLLECTION);
+
   const links = (
-    await db
-      .collection(STREAMS_COLLECTION)
-      .doc(streamId)
-      .collection(LINK_COLLECTION)
+    await linksRef
       .where("createdOn", "<=", beforeTimestamp)
       .where("createdOn", ">=", afterTimestamp)
       .get()
   ).docs.map((doc) => ({
     ...doc.data(),
-    type: STREAM_LINK,
+    type: LINK,
   })) as unknown as StreamLink[];
 
+  const imagesRef = db
+    .collection(STREAMS_COLLECTION)
+    .doc(streamId)
+    .collection(IMAGE_COLLECTION);
+
   const images = (
-    await db
-      .collection(STREAMS_COLLECTION)
-      .doc(streamId)
-      .collection(IMAGE_COLLECTION)
+    await imagesRef
       .where("createdOn", "<=", beforeTimestamp)
       .where("createdOn", ">=", afterTimestamp)
       .get()
@@ -782,13 +792,13 @@ async function getDateWiseStreamItems(
     type: IMAGE,
   })) as unknown as StreamImage[];
 
-  console.log(images);
+  const snippetsRef = db
+    .collection(STREAMS_COLLECTION)
+    .doc(streamId)
+    .collection(SNIPPET_COLLECTION);
 
   const snippets = (
-    await db
-      .collection(STREAMS_COLLECTION)
-      .doc(streamId)
-      .collection(SNIPPET_COLLECTION)
+    await snippetsRef
       .where("createdOn", "<=", beforeTimestamp)
       .where("createdOn", ">=", afterTimestamp)
       .get()
@@ -797,11 +807,13 @@ async function getDateWiseStreamItems(
     type: SNIPPET,
   })) as unknown as StreamSnippet[];
 
+  const notesRef = db
+    .collection(STREAMS_COLLECTION)
+    .doc(streamId)
+    .collection(NOTES_COLLECTION);
+
   const notes = (
-    await db
-      .collection(STREAMS_COLLECTION)
-      .doc(streamId)
-      .collection(NOTES_COLLECTION)
+    await notesRef
       .where("createdOn", "<=", beforeTimestamp)
       .where("createdOn", ">=", afterTimestamp)
       .get()
@@ -817,5 +829,59 @@ async function getDateWiseStreamItems(
     ...notes,
   ] as unknown as StreamItem[];
 
-  return _.orderBy(streamItems, ["createdOn"], "desc");
+  const nextPageExists =
+    (await isNextPageExists(linksRef, beforeTimestamp)) ||
+    (await isNextPageExists(imagesRef, beforeTimestamp)) ||
+    (await isNextPageExists(snippetsRef, beforeTimestamp)) ||
+    (await isNextPageExists(notesRef, beforeTimestamp));
+
+  return {
+    items: _.orderBy(streamItems, ["createdOn"], "desc"),
+    nextPageExists: nextPageExists,
+  };
 }
+
+export const isNextPageExists = async (
+  nestedCollectionRef: CollectionReference,
+  afterTimestamp: number
+) => {
+  console.log("after time stamp: ", afterTimestamp);
+  const count = (
+    await nestedCollectionRef
+      .where(CREATED_ON, "<", afterTimestamp)
+      .count()
+      .get()
+  ).data().count;
+  return count > 0;
+};
+
+export const updateNote = async (
+  streamId: string,
+  itemId: string,
+  payload: any
+) => {
+  const result = <QueryResult>{};
+  try {
+    const itemType = payload.itemType;
+    const note = payload.note;
+    if (itemType === "IMAGE") {
+      await db
+        .collection(STREAMS_COLLECTION)
+        .doc(streamId)
+        .collection(IMAGE_COLLECTION)
+        .doc(itemId)
+        .update({ note: note });
+    } else {
+      await db
+        .collection(STREAMS_COLLECTION)
+        .doc(streamId)
+        .collection(SNIPPET_COLLECTION)
+        .doc(itemId)
+        .update({ note: note });
+    }
+    result.successCode = 200;
+  } catch (error) {
+    result.errorCode = 500;
+  }
+  return result;
+};

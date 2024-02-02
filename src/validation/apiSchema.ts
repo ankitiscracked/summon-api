@@ -209,9 +209,8 @@ export const UpdateLinkMixSchema = SaveLinkMixSchema.partial().extend({
 
 export const StreamNoteSchema = z.object({
   chunks: StringArrayLengthSchema(1),
-  createdOn: z.number(),
-  updatedOn: z.number(),
 });
+
 export const StreamImageSchema = z.object({
   url: z.string(),
   sourceUrl: z.string(),
