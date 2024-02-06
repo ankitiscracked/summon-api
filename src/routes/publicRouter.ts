@@ -33,7 +33,7 @@ router.get(
     const uuid = req.params.uuid as string;
     const pageNumber = req.query.pageNumber as string;
     const result = await getPagedStreamItems(uuid, parseInt(pageNumber));
-    sendResponse(result, res);
+    res.json(result);
   })
 );
 

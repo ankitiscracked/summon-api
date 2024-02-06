@@ -10,6 +10,7 @@ import {
   SaveStreamFromExistingItemsSchema,
 } from "../validation/apiSchema";
 import { Link } from "./linkTypes";
+import { NotePayload } from "./commonTypes";
 
 export type StreamPayload = z.infer<typeof StreamSchema>;
 export type SaveStreamPayload = z.infer<typeof SaveStreamSchema>;
@@ -42,11 +43,13 @@ export interface StreamItem {
   type: StreamItemType;
 }
 
-export interface StreamLink
-  extends Omit<Link, "title" | "topics" | "tags" | "userId" | "itemType"> {
+export type StreamLink = Omit<
+  Link,
+  "title" | "topics" | "tags" | "userId" | "itemType"
+> & {
   title?: string;
   itemType: StreamItemType;
-}
+};
 
 export type StreamImage = z.infer<typeof StreamImageSchema> & {
   createdOn: number;

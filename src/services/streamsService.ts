@@ -29,7 +29,7 @@ import {
   UpdateStreamFromExistingItemsPaylaod,
   UpdateStreamPayload,
 } from "../types/streamTypes";
-import { addStandloneLinksToCollection } from "../utils/appUtils";
+import { SummonError, addStandloneLinksToCollection } from "../utils/appUtils";
 import {
   CREATED_ON,
   IMAGE,
@@ -44,7 +44,6 @@ import {
   SNIPPET_COLLECTION,
   STREAMS_COLLECTION,
   STREAM_IMAGES_COLLECTION,
-  STREAM_LINK,
   STREAM_LINKS_COLLECTION,
   STREAM_LINK_SAVED_EVENT,
   STREAM_NOTES_COLLECTION,
@@ -328,17 +327,27 @@ async function getStreamItems(
   return (await nestedItemsQuery.get()).docs.map((doc) => ({
     id: doc.id,
     ...doc.data(),
-    type: mapStreamItemType(collection),
+    type: itemTypeFromCollection(collection),
   }));
 }
 
-function mapStreamItemType(
+function itemTypeFromCollection(
   collection: NestedSummonCollections
 ): StreamItemType {
   if (collection === "links") return LINK;
   else if (collection === "images") return IMAGE;
   else if (collection === "snippets") return SNIPPET;
   else if (collection === "notes") return NOTE;
+  else throw new Error("Stream item type is not supported");
+}
+
+function collectionFromItemType(
+  itemType: StreamItemType
+): NestedSummonCollections {
+  if (itemType === "LINK") return "links";
+  else if (itemType === "IMAGE") return "images";
+  else if (itemType === "SNIPPET") return "snippets";
+  else if (itemType === "NOTE") return "notes";
   else throw new Error("Stream item type is not supported");
 }
 
@@ -715,19 +724,16 @@ export async function unpublishStream(streamId: string, userId: string) {
 }
 
 export async function getPagedStreamItems(uuid: string, pageNumber = 1) {
-  const result = <QueryResult>{};
+  const doc = await db.collection(PUBLISHED_STREAMS_COLLECTION).doc(uuid).get();
+
+  if (!doc.exists) {
+    throw new SummonError(
+      `A pulished stream with id ${uuid} doesn't exist`,
+      404
+    );
+  }
 
   try {
-    const doc = await db
-      .collection(PUBLISHED_STREAMS_COLLECTION)
-      .doc(uuid)
-      .get();
-
-    if (!doc.exists) {
-      result.errorCode = 404;
-      return result;
-    }
-
     const streamId = doc.data()!.streamId;
 
     const { id, ...rest } = (await getStreamInfo(streamId)).data as Stream;
@@ -745,16 +751,15 @@ export async function getPagedStreamItems(uuid: string, pageNumber = 1) {
       after
     );
 
-    result.data = {
+    return {
       ...rest,
       items: items,
       nextPage: nextPageExists ? pageNumber + 1 : null,
     } as StreamResult;
   } catch (error) {
     console.log(error);
-    result.errorCode = 500;
+    throw new SummonError("Failed while getting public stream items", 500);
   }
-  return result;
 }
 
 async function getDateWiseStreamItems(
@@ -845,7 +850,6 @@ export const isNextPageExists = async (
   nestedCollectionRef: CollectionReference,
   afterTimestamp: number
 ) => {
-  console.log("after time stamp: ", afterTimestamp);
   const count = (
     await nestedCollectionRef
       .where(CREATED_ON, "<", afterTimestamp)
@@ -864,23 +868,16 @@ export const updateNote = async (
   try {
     const itemType = payload.itemType;
     const note = payload.note;
-    if (itemType === "IMAGE") {
-      await db
-        .collection(STREAMS_COLLECTION)
-        .doc(streamId)
-        .collection(IMAGE_COLLECTION)
-        .doc(itemId)
-        .update({ note: note });
-    } else {
-      await db
-        .collection(STREAMS_COLLECTION)
-        .doc(streamId)
-        .collection(SNIPPET_COLLECTION)
-        .doc(itemId)
-        .update({ note: note });
-    }
+    await db
+      .collection(STREAMS_COLLECTION)
+      .doc(streamId)
+      .collection(collectionFromItemType(itemType))
+      .doc(itemId)
+      .update({ note: note });
+
     result.successCode = 200;
   } catch (error) {
+    console.log(error);
     result.errorCode = 500;
   }
   return result;

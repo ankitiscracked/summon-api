@@ -18,6 +18,7 @@ import {
   StreamSnippet,
   UpdateStreamPayload,
 } from "../../types/streamTypes";
+import { SummonError } from "../../utils/appUtils";
 import {
   CALLBACK_IMAGE,
   CALLBACK_LINK,
@@ -28,6 +29,7 @@ import {
   CALLBACK_SNIPPET,
   IMAGE,
   IMAGE_COLLECTION,
+  LINK,
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
   NOTES_COLLECTION,
@@ -319,15 +321,14 @@ export async function handleLinkInput(
           );
 
           if (selectedStreamContext.callbackQuery) {
-            const choosenStreamId =
-              selectedStreamContext.callbackQuery.data?.split("_")[1]!;
-
-            await updateStream(choosenStreamId, {
-              userId: telegramUser.userId,
-              streamId: choosenStreamId,
-              link: { url: ctx.message?.text! },
-            });
-            await ctx.reply("Link has been saved to the stream");
+            await addStreamItemWithOptionalNote(
+              selectedStreamContext.callbackQuery,
+              convo,
+              ctx,
+              LINK,
+              { url: ctx.message?.text! },
+              telegramUser
+            );
             return;
           }
         }
@@ -454,7 +455,7 @@ async function addStreamItemWithOptionalNote(
   convo: SummonConversation,
   ctx: SummonContext,
   itemType: StreamItemType,
-  item: StreamImage | StreamSnippet,
+  item: any,
   user: SummonTelegramUser
 ) {
   const choosenStreamId = chooseStreamCallback.data?.split("_")[1]!;
@@ -474,10 +475,23 @@ async function addStreamItemWithOptionalNote(
     };
   }
 
-  const itemPatch =
-    itemType === "IMAGE"
-      ? { image: item as StreamImage }
-      : { snippet: item as StreamSnippet };
+  let itemPatch: any;
+
+  switch (itemType) {
+    case "LINK":
+      itemPatch = { link: item as StreamLink };
+      break;
+    case "SNIPPET":
+      itemPatch = { snippet: item as StreamSnippet };
+      break;
+    case "IMAGE":
+      itemPatch = { image: item as StreamImage };
+      break;
+    case "NOTE":
+      throw new SummonError("Adding note to a note is not supported");
+    default:
+      throw new SummonError("Item type is not supported");
+  }
 
   let payload: UpdateStreamPayload = {
     userId: user.userId,
@@ -486,7 +500,9 @@ async function addStreamItemWithOptionalNote(
   };
 
   await updateStream(choosenStreamId, payload);
-  await ctx.reply("Item has been saved");
+  await ctx.reply(
+    `${_.capitalize(itemType.toLocaleLowerCase())} has been saved`
+  );
 }
 
 async function replyWithInlineKeyboard(

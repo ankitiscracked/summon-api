@@ -3,8 +3,10 @@ import cors from "cors";
 import csurf from "csurf";
 import "dotenv/config";
 import express, { Express } from "express";
-import { webhookCallback } from "grammy";
+import asyncHandler from "express-async-handler";
+import { BotError, webhookCallback } from "grammy";
 import { registerEventListeners } from "./events/events";
+import { logger } from "./logger";
 
 import { requestUrlLogger } from "./middlewares/requestInfoMiddlewares";
 import analyticsRouter from "./routes/analyticsRouter";
@@ -32,7 +34,7 @@ app.use(cors());
 app.use(cookieParser());
 
 app.use("/public", publicRouter);
-app.use("/bot", webhookCallback(telegramBot, "express"));
+app.use("/bot", asyncHandler(webhookCallback(telegramBot, "express")));
 // app.use(csrfMiddleware);
 app.use(requestUrlLogger);
 
@@ -48,6 +50,19 @@ app.use("/analytics", analyticsRouter);
 app.use("/notes", notesRouter);
 app.use("/linkmixes", linkMixRouter);
 app.use("/streams", streamRouter);
+
+// global error handler
+app.use((error, req, res, next) => {
+  if (error instanceof BotError) {
+    logger.error(
+      error,
+      "Failed while handling a request from the telegram bot"
+    );
+  } else {
+    res.status(error.statusCode ?? 500);
+    res.json({ error: error.message ?? "Internal server error" });
+  }
+});
 
 let hostname = "127.0.0.1";
 if (process.env.NODE_ENV === "production") {

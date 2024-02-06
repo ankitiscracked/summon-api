@@ -62,7 +62,7 @@ export async function addStandloneLinksToCollection(
       await Promise.all(
         linkIds!.map((id) => db.collection(LINK_COLLECTION).doc(id).get())
       )
-    ).map((doc) => ({ id: doc.id, ...doc.data() })) as Link[];
+    ).map((doc) => doc.data()) as Link[];
 
     const nestedLinks = getNestedLinksFromStandaloneLinks(
       existingLinks,
@@ -130,3 +130,12 @@ export const isUrl = (text: string) => {
     return false;
   }
 };
+
+export class SummonError extends Error {
+  statusCode?: number;
+
+  constructor(message: string, statusCode?: number) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}

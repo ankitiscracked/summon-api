@@ -168,7 +168,7 @@ router.patch(
     const itemId = req.params.itemId;
     validateRequest(
       z.object({
-        itemType: z.enum(["IMAGE", "SNIPPET"]),
+        itemType: z.enum(["LINK", "IMAGE", "SNIPPET"]),
         note: StreamNoteSchema,
       }),
       req.body,

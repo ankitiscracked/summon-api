@@ -28,6 +28,10 @@ const CountSchema = (count: number) =>
     (val) => ({ message: `count can't be more than 50 😔. provided: ${val}` })
   );
 
+const NoteSchema = z.object({
+  chunks: z.string().array().optional(),
+});
+
 export const LinkIdsSchema = z.object({
   linkIds: z
     .string()
@@ -74,13 +78,13 @@ export const LinkSchema = z.object({
   url: z.string(),
   topic: StringLengthSchema(25).optional(),
   tags: StringArrayLengthSchema(5).optional(),
-  note: z.string().optional(),
+  note: NoteSchema.optional(),
 });
 
 export const NonStandaloneLinKSchema = z.object({
   title: z.string().optional(),
   url: z.string(),
-  note: z.string().optional(),
+  note: NoteSchema.optional(),
 });
 
 export const UpdateLinkSchema = z.object({
