@@ -139,3 +139,23 @@ export class SummonError extends Error {
     this.statusCode = statusCode;
   }
 }
+
+export const validateIfDocExists = async (
+  collection: SummonCollections,
+  docId: string,
+  userId?: string
+) => {
+  const snapshot = await db.collection(collection).doc(docId).get();
+  const itemName = collection.toLocaleLowerCase().split("_").join(" ");
+
+  if (!snapshot.exists) {
+    throw new SummonError(`A ${itemName} with id ${docId} doesn't exist`, 404);
+  }
+
+  const doc = snapshot.data()!;
+
+  if (userId && doc.userId !== userId) {
+    throw new SummonError("You are not allowed to access this resource", 403);
+  }
+  return { id: snapshot.id, ...doc } as any;
+};

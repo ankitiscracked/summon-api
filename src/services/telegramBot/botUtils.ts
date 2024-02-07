@@ -85,9 +85,7 @@ export async function replyWithRecentItemsAndOffset(
     } else {
       await ctx.reply(`Here are the recent ${itemsLabel.split("_").join(" ")}`);
 
-      const promises = _.slice(docs, 0, docs.length - 1).map((doc) =>
-        replyPromise(ctx, [doc])
-      );
+      const promises = _.initial(docs).map((doc) => replyPromise(ctx, [doc]));
 
       promises.concat(replyPromise(ctx, [_.last(docs)], keyboard));
 

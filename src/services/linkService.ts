@@ -14,6 +14,7 @@ import {
 } from "../types/linkTypes";
 import {
   COPIED_LINKS_COLLECTION,
+  CREATED_ON,
   INTERNAL_SERVER_ERROR,
   LINK,
   LINK_COLLECTION,
@@ -218,7 +219,7 @@ export const getPagedLinks = async (pageNumber: number, userId: number) => {
       .where("userId", "==", userId)
       .limit(20)
       .offset(offset)
-      .orderBy("createdOn", "desc")
+      .orderBy(CREATED_ON, "desc")
       .get();
 
     result.data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));

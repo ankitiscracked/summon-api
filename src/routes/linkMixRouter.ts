@@ -7,6 +7,7 @@ import {
   getCoverImageUrl,
   getLinkMix,
   getLinkMixes,
+  getPagedMixLinks,
   getTopLinkMixes,
   publishLinkmix,
   saveLinkMix,
@@ -61,10 +62,13 @@ router.get(
 );
 
 router.get(
-  "/:id",
+  "/:mixId",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await getLinkMix(req.params.id);
-    sendResponse(result, res);
+    const mixId = req.params.mixId;
+    const pageNumber = req.query.pageNumber as string;
+    const userId = req.body.userId;
+    const result = await getPagedMixLinks(mixId, parseInt(pageNumber), userId);
+    res.json(result);
   })
 );
 

@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { getAuth } from "firebase-admin/auth";
-import { INTERNAL_SERVER_ERROR } from "../utils/constants";
+import { SummonError } from "../utils/appUtils";
+import _ from "lodash";
 
 
   req: Request,
@@ -10,20 +11,17 @@ import { INTERNAL_SERVER_ERROR } from "../utils/constants";
 
 
 
-    res.status(403).send("Unauthorized access");
+    throw new SummonError(
+
+      403
+    );
   }
 
-  getAuth()
 
 
 
-
-      if (uid) {
-        req.body.userId = uid;
-        next();
-      }
-    })
-    .catch((error) => {
-      res.status(500).send(INTERNAL_SERVER_ERROR);
-    });
+  if (uid) {
+    req.body.userId = uid;
+    next();
+  }
 };

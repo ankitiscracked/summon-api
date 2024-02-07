@@ -4,6 +4,7 @@ import asyncHandler from "express-async-handler";
 import {
   deleteSteamItems,
   deleteStream,
+  getPagedStreamItems,
   getStream,
   getStreamOptions,
   getStreams,
@@ -71,8 +72,14 @@ router.get(
   "/:streamId",
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
-    const result = await getStream(streamId);
-    sendResponse(result, res);
+    const pageNumber = req.query.pageNumber as string;
+    const userId = req.body.userId;
+    const result = await getPagedStreamItems(
+      streamId,
+      parseInt(pageNumber),
+      userId
+    );
+    res.json(result);
   })
 );
 

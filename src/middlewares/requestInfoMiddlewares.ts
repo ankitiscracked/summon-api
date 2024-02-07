@@ -8,4 +8,5 @@ export const requestUrlLogger = (
 ) => {
   logger.info(`${req.method}: ${req.url} `);
   next();
+  logger.info("Request completed");
 };

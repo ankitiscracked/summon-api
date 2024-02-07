@@ -15,8 +15,13 @@ import {
   UpdateLinkMixPayload,
 } from "../types/linkMixTypes";
 import { Link } from "../types/linkTypes";
-import { addStandloneLinksToCollection } from "../utils/appUtils";
 import {
+  SummonError,
+  addStandloneLinksToCollection,
+  validateIfDocExists,
+} from "../utils/appUtils";
+import {
+  CREATED_ON,
   INTERNAL_SERVER_ERROR,
   LINKMIX_LINK,
   LINKMIX_LINK_SAVED_EVENT,
@@ -93,27 +98,63 @@ export const getLinkMix = async (linkMixId: string) => {
     const docRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
     const linkMix = (await docRef.get()).data() as LinkMix;
 
-    let finalLinks: Array<Link | LinkMixLink> = [];
-
-    if (linkMix.linkIds) {
-      const links = await getLinksFromIds(linkMix.linkIds);
-      finalLinks = [...finalLinks, ...links];
-    }
-
     const snapshot = await docRef.collection(LINK_COLLECTION).get();
     const links = snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
     })) as LinkMixLink[];
 
-    finalLinks = _.orderBy([...finalLinks, ...links], "createdOn", "desc");
+    const sorted = _.orderBy([links], "createdOn", "desc");
 
-    result.data = { id: docRef.id, ...linkMix, links: finalLinks };
+    result.data = { id: docRef.id, ...linkMix, links: sorted };
     result.successCode = 200;
   } catch (error) {
     console.log(error);
   }
   return result;
+};
+
+export const getPagedMixLinks = async (
+  mixId: string,
+  pageNumber = 0,
+  userId: string
+) => {
+  const mixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
+  const mix = await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
+
+  try {
+    const offset = pageNumber * 20;
+    const totalLinks = (
+      await mixRef.collection(LINK_COLLECTION).count().get()
+    ).data().count;
+
+    const snapshot = await mixRef
+      .collection(LINK_COLLECTION)
+      .limit(20)
+      .offset(offset)
+      .orderBy(CREATED_ON)
+      .get();
+
+    const links = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as LinkMixLink[];
+
+    const sorted = _.orderBy([links], "createdOn", "desc");
+
+    let nextPage: any;
+    if (snapshot.size < 20) nextPage = null;
+    else if (offset + snapshot.size === totalLinks) nextPage = null;
+    else nextPage = pageNumber + 1;
+
+    return { ...mix, id: mixRef.id, links: sorted, nextPage: nextPage };
+  } catch (error) {
+    console.log(error);
+    throw new SummonError(
+      `Failed while link mix items. Page number:${pageNumber} `,
+      500
+    );
+  }
 };
 
 export const getLinkmixInfo = async (mixIs: string) => {

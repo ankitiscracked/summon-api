@@ -29,7 +29,11 @@ import {
   UpdateStreamFromExistingItemsPaylaod,
   UpdateStreamPayload,
 } from "../types/streamTypes";
-import { SummonError, addStandloneLinksToCollection } from "../utils/appUtils";
+import {
+  SummonError,
+  addStandloneLinksToCollection,
+  validateIfDocExists,
+} from "../utils/appUtils";
 import {
   CREATED_ON,
   IMAGE,
@@ -723,20 +727,32 @@ export async function unpublishStream(streamId: string, userId: string) {
   return result;
 }
 
-export async function getPagedStreamItems(uuid: string, pageNumber = 1) {
-  const doc = await db.collection(PUBLISHED_STREAMS_COLLECTION).doc(uuid).get();
+export async function getPublishedPagedStreamItems(
+  uuid: string,
+  pageNumber = 1
+) {
+  const publishedStream = await validateIfDocExists(
+    PUBLISHED_STREAMS_COLLECTION,
+    uuid
+  );
 
-  if (!doc.exists) {
-    throw new SummonError(
-      `A pulished stream with id ${uuid} doesn't exist`,
-      404
-    );
-  }
+  const streamId = publishedStream.streamId;
+  return await getPagedStreamItems(streamId, pageNumber);
+}
+
+export async function getPagedStreamItems(
+  streamId: string,
+  pageNumber = 1,
+  userId?: string
+) {
+  const stream: Stream = await validateIfDocExists(
+    STREAMS_COLLECTION,
+    streamId,
+    userId
+  );
 
   try {
-    const streamId = doc.data()!.streamId;
-
-    const { id, ...rest } = (await getStreamInfo(streamId)).data as Stream;
+    const { id, ...rest } = stream;
 
     const before =
       pageNumber === 1

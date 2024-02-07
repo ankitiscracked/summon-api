@@ -3,15 +3,10 @@ import { error } from "console";
 import { Bot, session } from "grammy";
 import _ from "lodash";
 import { db } from "../../database/firebase";
-import { SummonContext, SummonTelegramUser } from "../../types/commonTypes";
+import { SummonContext } from "../../types/commonTypes";
 import { STREAMS_COLLECTION, TRY_SUMMON_BOT } from "../../utils/constants";
-import { saveStream, updateStream } from "../streamsService";
-import {
-  createdOnAndUpdatedOn,
-  getTelegramUser,
-  handleLinkInput,
-  handleTextInput,
-} from "./botUtils";
+import { saveStream } from "../streamsService";
+import { handleLinkInput, handleTextInput } from "./botUtils";
 import { registerLinkCommandHandlers } from "./commands/linkCommandHandlers";
 import {
   handleCreateLinkmix,
@@ -21,7 +16,6 @@ import {
   handleCreateStream,
   registerStreamCommandHandlers,
 } from "./commands/streamCommandHandlers";
-import { saveLink } from "../linkService";
 
 const bot = new Bot<SummonContext>(process.env.TELEGRAM_BOT_TOKEN!);
 bot.api.setWebhook(process.env.TELEGRAM_BOT_WEBHOOK_URL!);

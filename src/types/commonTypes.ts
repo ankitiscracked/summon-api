@@ -151,7 +151,8 @@ export type SummonCollections =
   | "itemActions"
   | "linkMixes"
   | "streams"
-  | "waitlist";
+  | "waitlist"
+  | "published_streams";
 
 export type NestedSummonCollections =
   | "links"

@@ -1,11 +1,11 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
-import { sendResponse } from "../utils/apiUtils";
 import {
   addEmailToWaitlist,
   emailExistsInWaitlist,
 } from "../services/appService";
-import { getPagedStreamItems } from "../services/streamsService";
+import { getPublishedPagedStreamItems } from "../services/streamsService";
+import { sendResponse } from "../utils/apiUtils";
 
 const router: Router = express.Router();
 
@@ -32,7 +32,11 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const uuid = req.params.uuid as string;
     const pageNumber = req.query.pageNumber as string;
-    const result = await getPagedStreamItems(uuid, parseInt(pageNumber));
+
+    const result = await getPublishedPagedStreamItems(
+      uuid,
+      parseInt(pageNumber)
+    );
     res.json(result);
   })
 );
