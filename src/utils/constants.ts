@@ -38,6 +38,8 @@ export const STREAM_SNIPPETS_COLLECTION = "stream_snippets";
 export const STREAM_NOTES_COLLECTION = "stream_notes";
 export const PUBLISHED_STREAMS_COLLECTION = "published_streams";
 export const PUBLISHED_LINKMIXS_COLLECTION = "published_linkmixes";
+export const PINNED_LINKS_COLLECTION = "pinned_links";
+export const PINNED_SESSIONS_COLLECTION = "pinned_sessions";
 
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";
@@ -59,6 +61,7 @@ export const CALLBACK_SAVE_TO_LINKMIX = "callback_save_to_linkmix";
 
 export const CREATED_ON = "createdOn";
 export const UPDATED_ON = "updatedOn";
+export const USER_ID = "userId";
 
 const tagColors = [
   { bg: "#ffe6e2", fg: "#ca3214" },

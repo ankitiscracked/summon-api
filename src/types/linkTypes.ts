@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ColoredTag, ItemType } from "./commonTypes";
-import { LinkSchema, UpdateLinkSchema } from "../validation/apiSchema";
+import { LinkSchema, UpdateLinkSchema } from "../validation/linkSchema";
 
 export interface LinkPayload extends z.infer<typeof LinkSchema> {
   userId: string;

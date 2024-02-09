@@ -1,10 +1,10 @@
+import { z } from "zod";
 import {
   SaveLinkMixSchema,
   UpdateLinkMixSchema,
-} from "../validation/apiSchema";
+} from "../validation/linkmixSchema";
 import { ItemType } from "./commonTypes";
 import { Link } from "./linkTypes";
-import { z } from "zod";
 
 export type SaveLinkMixPayload = z.infer<typeof SaveLinkMixSchema>;
 

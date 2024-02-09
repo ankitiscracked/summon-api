@@ -1,7 +1,7 @@
 import { Session } from "inspector";
-import { InboxSchema } from "../validation/apiSchema";
 import { Link } from "./linkTypes";
 import { z } from "zod";
+import { InboxSchema } from "../validation/userSchema";
 
 export type InboxPayload = z.infer<typeof InboxSchema>;
 

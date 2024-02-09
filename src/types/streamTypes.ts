@@ -1,16 +1,16 @@
 import { z } from "zod";
+
 import {
-  UpdateStreamFromExistingItemsSchema,
+  SaveStreamFromExistingItemsSchema,
   SaveStreamSchema,
   StreamImageSchema,
   StreamNoteSchema,
   StreamSchema,
   StreamSnippetSchema,
+  UpdateStreamFromExistingItemsSchema,
   UpdateStreamSchema,
-  SaveStreamFromExistingItemsSchema,
-} from "../validation/apiSchema";
+} from "../validation/streamSchema";
 import { Link } from "./linkTypes";
-import { NotePayload } from "./commonTypes";
 
 export type StreamPayload = z.infer<typeof StreamSchema>;
 export type SaveStreamPayload = z.infer<typeof SaveStreamSchema>;

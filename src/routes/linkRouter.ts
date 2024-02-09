@@ -3,23 +3,18 @@ import asyncHandler from "express-async-handler";
 import { getPins } from "../services/appService";
 import {
   deleteLink,
-  getCopiedLinks,
-  getLinkMetadata,
   getLinks,
   getPagedLinks,
-  logLinksCopied,
+  getPinnedLinks,
+  pinLink,
   saveLink,
+  unpinLink,
   updateLink,
 } from "../services/linkService";
 import { sendResponse } from "../utils/apiUtils";
 import { INTERNAL_SERVER_ERROR, LINK } from "../utils/constants";
-import {
-  LinkIdsSchema,
-  LinkSchema,
-  UpdateLinkSchema,
-  UrlSchema,
-  validateRequest,
-} from "../validation/apiSchema";
+import { LinkSchema, UpdateLinkSchema } from "../validation/linkSchema";
+
 const router: Router = express.Router();
 
 router.get(
@@ -33,7 +28,7 @@ router.get(
 router.get(
   "/homepage",
   asyncHandler(async (req: Request, res: Response) => {
-    // validateRequest(GetSchema, req.query, req, res);
+    // GetSchema, req.query, req, res);
 
     try {
       const result = await Promise.all([
@@ -52,10 +47,36 @@ router.get(
   })
 );
 
+router.get(
+  "/pinned",
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.userId;
+    const result = await getPinnedLinks(userId);
+    res.status(200).json(result);
+  })
+);
+
+router.post(
+  "/pinned",
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.userId;
+    const linkId = req.body.linkId;
+    await pinLink(linkId, userId);
+  })
+);
+
+router.delete(
+  "/pinned/:pinnedLinkId",
+  asyncHandler(async (req: Request, res: Response) => {
+    const pinnedLinkId = req.body.pinnedLinkId;
+    await unpinLink(pinnedLinkId);
+  })
+);
+
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(LinkSchema, req.body, req, res);
+    await LinkSchema.parseAsync(req.body);
     const payload = req.body;
     const result = await saveLink(payload);
     sendResponse(result, res);
@@ -65,38 +86,9 @@ router.post(
 router.put(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(UpdateLinkSchema, req.body, req, res);
+    await UpdateLinkSchema.parseAsync(req.body);
     const payload = req.body;
     const result = await updateLink(payload);
-    sendResponse(result, res);
-  })
-);
-
-router.get(
-  "/metadata",
-  asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(UrlSchema, req.query, req, res);
-    const result = await getLinkMetadata(req.query.url as string);
-    sendResponse(result, res);
-  })
-);
-
-router.post(
-  "/copied",
-  asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(LinkIdsSchema, req.body, req, res);
-    const result = await logLinksCopied(
-      req.body.linkIds as string[],
-      req.body.userId
-    );
-    sendResponse(result, res);
-  })
-);
-
-router.get(
-  "/copied",
-  asyncHandler(async (req: Request, res: Response) => {
-    const result = await getCopiedLinks(req.body.userId);
     sendResponse(result, res);
   })
 );

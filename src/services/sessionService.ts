@@ -14,6 +14,7 @@ import {
 } from "../types/sessionTypes";
 import { deleteNestedCollection } from "../utils/appUtils";
 import {
+  CREATED_ON,
   INTERNAL_SERVER_ERROR,
   LINK_BUNDLE_COLLECTION,
   LINK_COLLECTION,
@@ -23,6 +24,7 @@ import {
   SESSION_LINK_SAVED_EVENT,
   SESSION_SAVED_EVENT,
   TAB_GROUPS_COLLECTION,
+  USER_ID,
   getTagColors,
 } from "../utils/constants";
 
@@ -126,23 +128,24 @@ export const updateSession = async (payload: UpdateSessionPayload) => {
 export const getPagedSessions = async (pageNumber: number, userId: number) => {
   const result = <QueryResult>{};
   try {
-    const offset = pageNumber * 20;
-    const totalLinks = (await db.collection("sessions").count().get()).data()
-      .count;
+    const offset = (pageNumber - 1) * 20;
+    const totalSessions = (
+      await db.collection(SESSION_COLLECTION).count().get()
+    ).data().count;
 
     const snapshot = await db
-      .collection("sessions")
-      .where("userId", "==", userId)
+      .collection(SESSION_COLLECTION)
+      .where(USER_ID, "==", userId)
       .limit(20)
       .offset(offset)
-      .orderBy("createdOn", "desc")
+      .orderBy(CREATED_ON, "desc")
       .get();
 
     const sessionPromises = await getSessionsFromSnap(snapshot);
     result.data = (await Promise.all(sessionPromises)) as unknown as Session[];
 
     if (snapshot.size < 20) result.nextPage = null;
-    else if (offset + snapshot.size === totalLinks) result.nextPage = null;
+    else if (offset + snapshot.size === totalSessions) result.nextPage = null;
     else result.nextPage = pageNumber + 1;
 
     result.successCode = 200;

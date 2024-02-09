@@ -13,8 +13,7 @@ import { INTERNAL_SERVER_ERROR, SESSION } from "../utils/constants";
 import {
   SessionSchema,
   UpdateSessionSchema,
-  validateRequest,
-} from "../validation/apiSchema";
+} from "../validation/sessionSchema";
 
 const router: Router = express.Router();
 
@@ -54,7 +53,7 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(SessionSchema, req.body, req, res);
+    await SessionSchema.parseAsync(req.body);
     const payload = req.body;
     const result = await createSession(payload);
 
@@ -65,7 +64,7 @@ router.post(
 router.put(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(UpdateSessionSchema, req.body, req, res);
+    await UpdateSessionSchema.parseAsync(req.body);
     const payload = req.body;
     const result = await updateSession(payload);
 

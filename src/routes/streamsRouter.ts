@@ -26,12 +26,11 @@ import {
 } from "../types/streamTypes";
 import { sendResponse } from "../utils/apiUtils";
 import { INTERNAL_SERVER_ERROR } from "../utils/constants";
+import { z } from "zod";
 import {
   StreamNoteSchema,
-  validateRequest,
   UpdateStreamFromExistingItemsSchema,
-} from "../validation/apiSchema";
-import { z } from "zod";
+} from "../validation/streamSchema";
 
 const router: Router = express.Router();
 
@@ -95,7 +94,7 @@ router.post(
 router.post(
   "/migrate_items",
   asyncHandler(async (req, res) => {
-    validateRequest(UpdateStreamFromExistingItemsSchema, req.body, req, res);
+    UpdateStreamFromExistingItemsSchema.parseAsync(req.body);
     const payload = req.body as SaveStreamFromExistingItemsPaylaod;
     const result = await saveStreamFromExistingItems(payload);
     sendResponse(result, res);
@@ -115,7 +114,7 @@ router.put(
 router.put(
   "/:streamId/migrate_items",
   asyncHandler(async (req, res) => {
-    validateRequest(UpdateStreamFromExistingItemsSchema, req.body, req, res);
+    UpdateStreamFromExistingItemsSchema.parseAsync(req.body);
     const payload = req.body as UpdateStreamFromExistingItemsPaylaod;
     const streamId = req.params.streamId;
     const result = await updateStreamFromExistingItems(streamId, payload);
@@ -173,15 +172,14 @@ router.patch(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     const itemId = req.params.itemId;
-    validateRequest(
-      z.object({
+
+    await z
+      .object({
         itemType: z.enum(["LINK", "IMAGE", "SNIPPET"]),
         note: StreamNoteSchema,
-      }),
-      req.body,
-      req,
-      res
-    );
+      })
+      .parseAsync(req.body);
+
     const result = await updateNote(streamId, itemId, req.body);
     sendResponse(result, res);
   })

@@ -794,6 +794,7 @@ async function getDateWiseStreamItems(
       .where("createdOn", ">=", afterTimestamp)
       .get()
   ).docs.map((doc) => ({
+    id: doc.id,
     ...doc.data(),
     type: LINK,
   })) as unknown as StreamLink[];
@@ -809,6 +810,7 @@ async function getDateWiseStreamItems(
       .where("createdOn", ">=", afterTimestamp)
       .get()
   ).docs.map((doc) => ({
+    id: doc.id,
     ...doc.data(),
     type: IMAGE,
   })) as unknown as StreamImage[];
@@ -824,6 +826,7 @@ async function getDateWiseStreamItems(
       .where("createdOn", ">=", afterTimestamp)
       .get()
   ).docs.map((doc) => ({
+    id: doc.id,
     ...doc.data(),
     type: SNIPPET,
   })) as unknown as StreamSnippet[];
@@ -839,6 +842,7 @@ async function getDateWiseStreamItems(
       .where("createdOn", ">=", afterTimestamp)
       .get()
   ).docs.map((doc) => ({
+    id: doc.id,
     ...doc.data(),
     type: NOTE,
   })) as unknown as StreamNote[];

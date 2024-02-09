@@ -1,11 +1,12 @@
 import { z } from "zod";
+
 import {
   SessionSchema,
   TabGroupSchema,
   UpdateSessionSchema,
-} from "../validation/apiSchema";
-import { Link, LinkMetadata } from "./linkTypes";
+} from "../validation/sessionSchema";
 import { ColoredTag, ItemType } from "./commonTypes";
+import { LinkMetadata } from "./linkTypes";
 
 export interface TabGroup extends z.infer<typeof TabGroupSchema> {
   docId: string;

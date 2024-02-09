@@ -8,11 +8,8 @@ import {
   recordItemAction,
 } from "../services/analyticsService";
 import { sendResponse } from "../utils/apiUtils";
-import {
-  ItemActionSchema,
-  ItemActionsQuerySchema,
-  validateRequest,
-} from "../validation/apiSchema";
+
+import { QueryResult } from "../types/apiTypes";
 import {
   ActionType,
   AppComponent,
@@ -21,14 +18,17 @@ import {
   ItemType,
   TimeRange,
 } from "../types/commonTypes";
-import { QueryResult } from "../types/apiTypes";
+import {
+  ItemActionSchema,
+  ItemActionsQuerySchema,
+} from "../validation/appSchema";
 
 const router: Router = express.Router();
 
 router.post(
   "/actions",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(ItemActionSchema, req.body, req, res);
+    await ItemActionSchema.parseAsync(req.body);
     const action = req.body as ItemAction;
     action.createdOn = Timestamp.now().toMillis();
     const result = await recordItemAction(action);
@@ -40,7 +40,7 @@ router.get(
   "/actions",
   asyncHandler(async (req: Request, res: Response) => {
     let result = <QueryResult>{};
-    await validateRequest(ItemActionsQuerySchema, req.query, req, res);
+    await ItemActionsQuerySchema.parseAsync(req.query);
     const query: ItemActionsQuery = {
       itemType: req.query.itemType as ItemType,
       actionType: req.query.actionType as ActionType,

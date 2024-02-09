@@ -5,7 +5,6 @@ import {
   deleteLinkMix,
   getAllLinkMixOptions,
   getCoverImageUrl,
-  getLinkMix,
   getLinkMixes,
   getPagedMixLinks,
   getTopLinkMixes,
@@ -22,8 +21,7 @@ import { INTERNAL_SERVER_ERROR } from "../utils/constants";
 import {
   SaveLinkMixSchema,
   UpdateLinkMixSchema,
-  validateRequest,
-} from "../validation/apiSchema";
+} from "../validation/linkmixSchema";
 
 const router = express.Router();
 
@@ -83,7 +81,7 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(SaveLinkMixSchema, req.body, req, res);
+    await SaveLinkMixSchema.parseAsync(req.body);
     const result = await saveLinkMix(req.body);
     sendResponse(result, res);
   })
@@ -100,7 +98,7 @@ router.post(
 router.put(
   "/:linkMixId",
   asyncHandler(async (req: Request, res: Response) => {
-    validateRequest(UpdateLinkMixSchema, req.body, req, res);
+    UpdateLinkMixSchema.parseAsync(req.body);
     const result = await updateLinkMix(req.params.linkMixId, req.body);
     sendResponse(result, res);
   })

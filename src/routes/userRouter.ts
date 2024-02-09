@@ -5,8 +5,9 @@ import {
   saveUserPreference,
 } from "../services/userService";
 import { sendResponse } from "../utils/apiUtils";
-import { UserPreferenceSchema, validateRequest } from "../validation/apiSchema";
+
 import { UserPreferencePayload } from "../types/userTypes";
+import { UserPreferenceSchema } from "../validation/userSchema";
 
 const router: Router = express.Router();
 
@@ -21,7 +22,7 @@ router.get(
 router.post(
   "/preferences",
   asyncHandler(async (req: Request, res: Response) => {
-    await validateRequest(UserPreferenceSchema, req.body, req, res);
+    UserPreferenceSchema.parseAsync(req.body);
     const result = await saveUserPreference(req.body as UserPreferencePayload);
     sendResponse(result, res);
   })

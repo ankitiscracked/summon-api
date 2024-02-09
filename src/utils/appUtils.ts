@@ -13,6 +13,7 @@ import {
 } from "../types/commonTypes";
 import { Link } from "../types/linkTypes";
 import { LINK_COLLECTION, STREAMS_COLLECTION } from "./constants";
+import { logger } from "../logger";
 
 export const getTotalSecondsSaved = (
   itemActions: Array<QueryDocumentSnapshot<ItemAction>>,
@@ -158,4 +159,13 @@ export const validateIfDocExists = async (
     throw new SummonError("You are not allowed to access this resource", 403);
   }
   return { id: snapshot.id, ...doc } as any;
+};
+
+export const logAndRethrowError = (
+  error: any,
+  message: string,
+  loggerArgs?: any[]
+) => {
+  logger.error(error, message, loggerArgs);
+  throw new SummonError(message);
 };

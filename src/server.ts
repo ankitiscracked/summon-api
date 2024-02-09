@@ -20,6 +20,7 @@ import sessRouter from "./routes/sessRouter";
 import streamRouter from "./routes/streamsRouter";
 import userRouter from "./routes/userRouter";
 import telegramBot from "./services/telegramBot/telegramBotService";
+import { ZodError } from "zod";
 
 const app: Express = express();
 const port = 3001;
@@ -52,11 +53,24 @@ app.use("/streams", streamRouter);
 
 // global error handler
 app.use((error: any, req: Request, res: Response, next: NextFunction) => {
-  if (error instanceof BotError) {
+  if (error instanceof ZodError) {
+    logger.error(error, "Validation failed for request");
+
+    res.status(400).json({
+      error: error.errors
+        .map((e) => {
+          if (e.code == "invalid_type") {
+            return `${e.path} contains an invalid value: ${e.received}`;
+          }
+        })
+        .join("\n"),
+    });
+  } else if (error instanceof BotError) {
     logger.error(
       error,
       "Failed while handling a request from the telegram bot"
     );
+    res.status(500).send();
   } else {
     logger.error(error, "Failed while handling a request");
     res
