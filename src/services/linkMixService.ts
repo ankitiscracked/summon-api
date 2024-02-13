@@ -123,14 +123,15 @@ export const getPagedMixLinks = async (
   const mix = await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
 
   try {
-    const offset = pageNumber * 20;
+    const limit = 5;
+    const offset = (pageNumber - 1) * limit;
     const totalLinks = (
       await mixRef.collection(LINK_COLLECTION).count().get()
     ).data().count;
 
     const snapshot = await mixRef
       .collection(LINK_COLLECTION)
-      .limit(20)
+      .limit(limit)
       .offset(offset)
       .orderBy(CREATED_ON)
       .get();
@@ -140,10 +141,10 @@ export const getPagedMixLinks = async (
       ...doc.data(),
     })) as LinkMixLink[];
 
-    const sorted = _.orderBy([links], "createdOn", "desc");
+    const sorted = _.orderBy(links, "createdOn", "desc");
 
     let nextPage: any;
-    if (snapshot.size < 20) nextPage = null;
+    if (snapshot.size < limit) nextPage = null;
     else if (offset + snapshot.size === totalLinks) nextPage = null;
     else nextPage = pageNumber + 1;
 
