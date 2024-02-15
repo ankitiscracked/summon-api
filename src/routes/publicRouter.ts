@@ -6,6 +6,7 @@ import {
 } from "../services/appService";
 import { getPublishedPagedStreamItems } from "../services/streamsService";
 import { sendResponse } from "../utils/apiUtils";
+import { getPublishedPageMixLinks } from "../services/linkMixService";
 
 const router: Router = express.Router();
 
@@ -37,6 +38,17 @@ router.get(
       uuid,
       parseInt(pageNumber)
     );
+    res.json(result);
+  })
+);
+
+router.get(
+  "/linkmixes/:uuid",
+  asyncHandler(async (req: Request, res: Response) => {
+    const uuid = req.params.uuid as string;
+    const pageNumber = req.query.pageNumber as string;
+
+    const result = await getPublishedPageMixLinks(uuid, parseInt(pageNumber));
     res.json(result);
   })
 );

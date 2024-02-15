@@ -18,6 +18,7 @@ import { Link } from "../types/linkTypes";
 import {
   SummonError,
   addStandloneLinksToCollection,
+  logAndRethrowError,
   validateIfDocExists,
 } from "../utils/appUtils";
 import {
@@ -117,7 +118,7 @@ export const getLinkMix = async (linkMixId: string) => {
 export const getPagedMixLinks = async (
   mixId: string,
   pageNumber = 0,
-  userId: string
+  userId?: string
 ) => {
   const mixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
   const mix = await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
@@ -156,6 +157,19 @@ export const getPagedMixLinks = async (
       500
     );
   }
+};
+
+export const getPublishedPageMixLinks = async (
+  uuid: string,
+  pageNumber = 0
+) => {
+  const publishedStream = await validateIfDocExists(
+    PUBLISHED_LINKMIXS_COLLECTION,
+    uuid
+  );
+
+  const mixId = publishedStream.linkmixId;
+  return await getPagedMixLinks(mixId, pageNumber);
 };
 
 export const getLinkmixInfo = async (mixIs: string) => {
@@ -400,18 +414,16 @@ export const getCoverImageUrl = async (linkMixId: string) => {
 
   try {
     const linkMixRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
-    const linkIds = (
-      await linkMixRef.collection(LINK_COLLECTION).listDocuments()
-    ).map((doc) => doc.id);
+    const links = (await linkMixRef.collection(LINK_COLLECTION).get()).docs.map(
+      (doc) => doc.data() as LinkMixLink
+    );
 
-    const linkForCoverImage = (
-      await linkMixRef
-        .collection(LINK_COLLECTION)
-        .doc(getRandomLinkId(linkIds))
-        .get()
-    ).data() as unknown as LinkMixLink;
+    const linksWithImage = links.filter(
+      (link) => !_.isEmpty(link.metadata?.image)
+    );
+    const linkForCoverImage = _.sample(linksWithImage);
 
-    result.data = { coverImageUrl: linkForCoverImage.metadata?.image };
+    result.data = { coverImageUrl: linkForCoverImage?.metadata!.image };
     result.successCode = 200;
   } catch (error) {
     console.log(error);
@@ -419,11 +431,6 @@ export const getCoverImageUrl = async (linkMixId: string) => {
   }
 
   return result;
-};
-
-const getRandomLinkId = (linkIds: string[]) => {
-  const randomIndex = Math.floor(Math.random() * linkIds.length);
-  return linkIds[randomIndex];
 };
 
 export const saveLinkMixFromExistingLinks = async (
@@ -539,9 +546,7 @@ export async function publishLinkmix(mixId: string, userId: string) {
       publishedUuid: uuid,
     });
 
-    result.data = {
-      publishUrl: `http://localhost:3000/public/linkmixes/${uuid}`,
-    };
+    result.data = { publishedUuid: uuid };
     result.successCode = 200;
   } catch (error) {
     console.log(error);
@@ -577,3 +582,25 @@ export async function unpublishLinkmix(mixId: string, userId: string) {
   }
   return result;
 }
+
+export const updateNote = async (
+  mixId: string,
+  linkId: string,
+  payload: any
+) => {
+  try {
+    const note = payload.note;
+    await db
+      .collection(LINK_MIX_COLLECTION)
+      .doc(mixId)
+      .collection(LINK_COLLECTION)
+      .doc(linkId)
+      .update({ note: note });
+  } catch (error) {
+    logAndRethrowError(
+      error,
+      "Failed while updating note for link {} in link mix {}",
+      [linkId, mixId]
+    );
+  }
+};

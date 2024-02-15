@@ -1,5 +1,6 @@
 import express, { Request, Response } from "express";
 import asyncHandler from "express-async-handler";
+import { z } from "zod";
 import {
   delelteLinkmixLinks,
   deleteLinkMix,
@@ -14,10 +15,12 @@ import {
   unpublishLinkmix,
   updateLinkMix,
   updateLinkMixFromExistingLinks,
+  updateNote,
 } from "../services/linkMixService";
 import { QueryResult } from "../types/apiTypes";
 import { sendResponse } from "../utils/apiUtils";
 import { INTERNAL_SERVER_ERROR } from "../utils/constants";
+import { NoteSchema } from "../validation/commonSchema";
 import {
   SaveLinkMixSchema,
   UpdateLinkMixSchema,
@@ -147,6 +150,23 @@ router.put(
     const mixid = req.params.mixId;
     const result = await unpublishLinkmix(mixid, req.body.userId);
     sendResponse(result, res);
+  })
+);
+
+router.patch(
+  "/:mixId/note/:linkId",
+  asyncHandler(async (req, res) => {
+    const mixId = req.params.mixId;
+    const linkId = req.params.linkId;
+
+    await z
+      .object({
+        note: NoteSchema,
+      })
+      .parseAsync(req.body);
+
+    await updateNote(mixId, linkId, req.body);
+    res.status(200).send();
   })
 );
 

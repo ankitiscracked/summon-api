@@ -153,7 +153,8 @@ export type SummonCollections =
   | "linkMixes"
   | "streams"
   | "waitlist"
-  | "published_streams";
+  | "published_streams"
+  | "published_linkmixes";
 
 export type NestedSummonCollections =
   | "links"
