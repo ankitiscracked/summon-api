@@ -1,6 +1,5 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
-import { getPins } from "../services/appService";
 import {
   deleteLink,
   getLinks,
@@ -9,11 +8,10 @@ import {
   pinLink,
   saveLink,
   unpinLink,
-  updateLink,
 } from "../services/linkService";
-import { sendResponse } from "../utils/apiUtils";
-import { INTERNAL_SERVER_ERROR, LINK } from "../utils/constants";
-import { LinkSchema, UpdateLinkSchema } from "../validation/linkSchema";
+import { StringLengthSchema } from "../validation/commonSchema";
+import { LinkSchema } from "../validation/linkSchema";
+import { z } from "zod";
 
 const router: Router = express.Router();
 
@@ -21,29 +19,35 @@ router.get(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
     const result = await getLinks(req.body.userId);
-    sendResponse(result, res);
+    res.json(result);
   })
 );
 
 router.get(
-  "/homepage",
+  "/paged",
   asyncHandler(async (req: Request, res: Response) => {
-    // GetSchema, req.query, req, res);
+    const pageNumber = z
+      .string()
+      .transform((val) => parseInt(val))
+      .parse(req.query.pageNumber);
+    const result = await getPagedLinks(pageNumber, req.body.userId);
+    res.json(result);
+  })
+);
 
-    try {
-      const result = await Promise.all([
-        getPins(LINK, 10, req.body.userId),
-        getPagedLinks(parseInt(req.query.pageNumber as any), req.body.userId),
-      ]);
-      const homePageLinks = {
-        pinned: result[0].data,
-        timed: result[1].data,
-        nextPage: result[1].nextPage,
-      };
-      res.status(200).json(homePageLinks);
-    } catch (error) {
-      res.status(500).send(INTERNAL_SERVER_ERROR);
-    }
+router.post(
+  "/",
+  asyncHandler(async (req: Request, res: Response) => {
+    const payload = LinkSchema.parse(req.body);
+    await saveLink(payload);
+  })
+);
+
+router.delete(
+  "/:linkId",
+  asyncHandler(async (req: Request, res: Response) => {
+    const linkId = StringLengthSchema(25).parse(req.params.linkId);
+    await deleteLink(linkId, req.body.userId);
   })
 );
 
@@ -70,34 +74,6 @@ router.delete(
   asyncHandler(async (req: Request, res: Response) => {
     const pinnedLinkId = req.body.pinnedLinkId;
     await unpinLink(pinnedLinkId);
-  })
-);
-
-router.post(
-  "/",
-  asyncHandler(async (req: Request, res: Response) => {
-    await LinkSchema.parseAsync(req.body);
-    const payload = req.body;
-    const result = await saveLink(payload);
-    sendResponse(result, res);
-  })
-);
-
-router.put(
-  "/",
-  asyncHandler(async (req: Request, res: Response) => {
-    await UpdateLinkSchema.parseAsync(req.body);
-    const payload = req.body;
-    const result = await updateLink(payload);
-    sendResponse(result, res);
-  })
-);
-
-router.delete(
-  "/:linkId",
-  asyncHandler(async (req: Request, res: Response) => {
-    const result = await deleteLink(req.params.linkId);
-    sendResponse(result, res);
   })
 );
 

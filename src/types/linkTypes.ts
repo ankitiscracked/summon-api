@@ -43,3 +43,8 @@ export interface CopiedLinks {
   createdOn: number;
   links: Link[];
 }
+
+export interface PagedLinks {
+  links: Link[];
+  nextPage: number | null;
+}

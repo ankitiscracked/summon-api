@@ -16,10 +16,7 @@ const OffsetSchema = (offset: number) =>
   );
 
 export const StringLengthSchema = (length: number) =>
-  z.string().refine(
-    async (val) => val && val.length <= length,
-    (value) => ({})
-  );
+  z.string().refine((val) => val && val.length <= length);
 
 export const StringArrayLengthSchema = (length: number) =>
   z

@@ -8,9 +8,10 @@ import {
 export const LinkSchema = z.object({
   title: z.string().optional(),
   url: z.string(),
-  topic: StringLengthSchema(25).optional(),
-  tags: StringArrayLengthSchema(5).optional(),
+  topic: StringLengthSchema(50).optional(),
+  tags: z.string().array().optional(),
   note: NoteSchema.optional(),
+  userId: z.string(),
 });
 
 export const NonStandaloneLinKSchema = z.object({

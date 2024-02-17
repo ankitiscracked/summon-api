@@ -1,15 +1,17 @@
 import { Timestamp } from "firebase-admin/firestore";
 
-import { saveItem, updateItem } from "../database/database";
+import { saveItem } from "../database/database";
 import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
-import { logger } from "../logger";
 import { QueryResult } from "../types/apiTypes";
-import { Link, LinkPayload, UpdateLinkPayload } from "../types/linkTypes";
-import { SummonError, logAndRethrowError } from "../utils/appUtils";
+import { Link, LinkPayload, PagedLinks } from "../types/linkTypes";
+import {
+  SummonError,
+  logAndRethrowError,
+  validateIfDocExists,
+} from "../utils/appUtils";
 import {
   CREATED_ON,
-  INTERNAL_SERVER_ERROR,
   LINK,
   LINK_COLLECTION,
   LINK_SAVED_EVENT,
@@ -19,24 +21,15 @@ import {
 } from "../utils/constants";
 
 export const getLinks = async (userId: string) => {
-  let result = <QueryResult>{};
   try {
     const snapshots = await db
       .collection(LINK_COLLECTION)
-      .where("userId", "==", userId)
+      .where(USER_ID, "==", userId)
       .get();
-    result.successCode = 200;
-    if (!snapshots.empty) {
-      result.data = snapshots.docs.map((doc) => doc.data());
-    } else {
-      result.data = [];
-    }
-  } catch (err) {
-    logger.error(err, "Error occurred while fetching links");
-    result.errorCode = 500;
-    result.errorMessage = "Error occurred while fetching links";
+    return snapshots.docs.map((doc) => doc.data());
+  } catch (error) {
+    logAndRethrowError(error, "Failed to fetch all links");
   }
-  return result;
 };
 
 const createLink = (payload: LinkPayload) => {
@@ -75,104 +68,62 @@ const createLink = (payload: LinkPayload) => {
   return link;
 };
 
-const getPartialLink = (payload: UpdateLinkPayload) => {
-  const link: Partial<Link> = {
-    title: payload.title,
-    updatedOn: Timestamp.now().toMillis(),
-  };
-
-  if (payload.topic) {
-    const colors = getTagColors();
-
-    link.topic = {
-      name: payload.topic,
-      bgColor: colors.bg,
-      fgColor: colors.fg,
-    };
-  }
-
-  if (payload.tags) {
-    link.tags = payload.tags.map((tag) => {
-      const colors = getTagColors();
-
-      return {
-        name: tag,
-        bgColor: colors.bg,
-        fgColor: colors.fg,
-      };
-    });
-  }
-
-  return link;
-};
-
 export const getPagedLinks = async (pageNumber: number, userId: number) => {
-  const result = <QueryResult>{};
+  let result = <PagedLinks>{};
+
   try {
     const offset = (pageNumber - 1) * 20;
-    const totalLinks = (await db.collection("links").count().get()).data()
-      .count;
+    const totalLinks = (
+      await db.collection(LINK_COLLECTION).count().get()
+    ).data().count;
+
     const snapshot = await db
-      .collection("links")
-      .where("userId", "==", userId)
+      .collection(LINK_COLLECTION)
+      .where(USER_ID, "==", userId)
       .limit(20)
       .offset(offset)
       .orderBy(CREATED_ON, "desc")
       .get();
 
-    result.data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-    if (snapshot.size < 20) result.nextPage = null;
-    else if (offset + snapshot.size === totalLinks) result.nextPage = null;
-    else result.nextPage = pageNumber + 1;
+    result.links = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as Link[];
 
-    result.successCode = 200;
+    let nextPage: number | null;
+
+    if (snapshot.size < 20) nextPage = null;
+    else if (offset + snapshot.size === totalLinks) nextPage = null;
+    else nextPage = pageNumber + 1;
+
+    result.nextPage = nextPage;
   } catch (error) {
-    console.log(error);
+    logAndRethrowError(error, "Failed to fetch links for page {}", [
+      pageNumber,
+    ]);
   }
+
   return result;
 };
 
 export const saveLink = async (payload: LinkPayload) => {
-  const result = <QueryResult>{};
   try {
     const link = createLink(payload);
     const docRef = await saveItem(LINK_COLLECTION, link);
     const savedLink = await docRef.get();
     linksEmitter.emit(LINK_SAVED_EVENT, { id: docRef.id, ...savedLink.data() });
-    result.successCode = 200;
   } catch (error) {
-    logger.error(error, "Failed to save link", payload);
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
+    logAndRethrowError(error, "Failed to save link\n, {}", [payload]);
   }
-
-  return result;
 };
 
-export const updateLink = async (payload: UpdateLinkPayload) => {
-  const result = <QueryResult>{};
-  try {
-    const link = getPartialLink(payload);
-    await updateItem(LINK_COLLECTION, payload.id, payload);
-    result.successCode = 200;
-  } catch (error) {
-    logger.error(error, "Error occured while updating link", payload);
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
-  }
-
-  return result;
-};
-
-export const deleteLink = async (linkId: string) => {
-  const result = <QueryResult>{};
+export const deleteLink = async (linkId: string, userId: string) => {
+  validateIfDocExists(LINK_COLLECTION, linkId, userId);
   try {
     await db.collection(LINK_COLLECTION).doc(linkId).delete();
-    result.successCode = 200;
   } catch (error) {
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to delete link with id {}", [linkId]);
   }
-  return result;
 };
 
 export const pinLink = async (linkId: string, userId: string) => {
