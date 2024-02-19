@@ -71,7 +71,7 @@ router.get(
   "/topics/top",
   asyncHandler(async (req: Request, res: Response) => {
     const result = await getTopTopics(req.body.userId);
-    sendResponse(result, res);
+    res.json(result);
   })
 );
 
@@ -79,7 +79,7 @@ router.get(
   "/tags/top",
   asyncHandler(async (req: Request, res: Response) => {
     const result = await getTopTags(req.body.userId);
-    sendResponse(result, res);
+    res.json(result);
   })
 );
 

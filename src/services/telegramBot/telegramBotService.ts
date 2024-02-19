@@ -83,24 +83,24 @@ bot.on("message:text", async (ctx) => {
   // }, 120000);
 });
 
-async function getBackyarStreamId(userId: string) {
-  const docs = (
-    await db
-      .collection(STREAMS_COLLECTION)
-      .where("title", "==", "Backyard")
-      .where("userId", "==", userId)
-      .get()
-  ).docs;
+// async function getBackyarStreamId(userId: string) {
+//   const docs = (
+//     await db
+//       .collection(STREAMS_COLLECTION)
+//       .where("title", "==", "Backyard")
+//       .where("userId", "==", userId)
+//       .get()
+//   ).docs;
 
-  if (!_.isEmpty(docs)) {
-    return docs[0].id;
-  } else {
-    const saved = await saveStream({
-      title: "Backyard",
-      userId: userId,
-    });
-    return saved.data;
-  }
-}
+//   if (!_.isEmpty(docs)) {
+//     return docs[0].id;
+//   } else {
+//     const saved = await saveStream({
+//       title: "Backyard",
+//       userId: userId,
+//     });
+//     return saved.data;
+//   }
+// }
 
 export default bot;

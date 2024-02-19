@@ -2,7 +2,9 @@ import {
   CollectionReference,
   DocumentReference,
   FieldValue,
+  Firestore,
   Timestamp,
+  Transaction,
 } from "firebase-admin/firestore";
 import _ from "lodash";
 
@@ -26,12 +28,14 @@ import {
   StreamNote,
   StreamResult,
   StreamSnippet,
+  UpdateNotePayload,
   UpdateStreamFromExistingItemsPaylaod,
   UpdateStreamPayload,
 } from "../types/streamTypes";
 import {
   SummonError,
   addStandloneLinksToCollection,
+  logAndRethrowError,
   validateIfDocExists,
 } from "../utils/appUtils";
 import {
@@ -52,18 +56,16 @@ import {
   STREAM_LINK_SAVED_EVENT,
   STREAM_NOTES_COLLECTION,
   STREAM_SNIPPETS_COLLECTION,
+  TOTAL_ITEMS,
+  USER_ID,
   getTagColors,
 } from "../utils/constants";
 
 export const saveStream = async (payload: SaveStreamPayload) => {
-  const result = <QueryResult>{};
-
   try {
-    const streamRef = await createNewStream(payload);
+    const streamRef = await createStreamDoc(payload);
 
-    let backgroundUpdate = <
-      Pick<Stream, "updatedOn"> | { totalItems: FieldValue }
-    >{};
+    let backgroundUpdate = <Partial<Stream>>{};
 
     if (payload.link || payload.image || payload.note || payload.snippet) {
       await addStreamItem(payload, streamRef);
@@ -85,7 +87,6 @@ export const saveStream = async (payload: SaveStreamPayload) => {
       backgroundUpdate = {
         totalItems: FieldValue.increment(payload.linkIds.length),
       };
-    } else if (payload.noteIds) {
     }
 
     backgroundUpdate = {
@@ -94,32 +95,28 @@ export const saveStream = async (payload: SaveStreamPayload) => {
     };
 
     streamRef.update(backgroundUpdate);
-    result.data = streamRef.id;
-    result.successCode = 200;
   } catch (error) {
-    logger.error(error, "Error occured while saving a stream.", payload);
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
+    logAndRethrowError(error, "Failed while save stream. Payload: {} \n", [
+      payload,
+    ]);
   }
-
-  return result;
 };
 
 export const updateStream = async (
   streamId: string,
   payload: UpdateStreamPayload
 ) => {
-  const result = <QueryResult>{};
   try {
     const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
 
-    let backgroundUpdate = <
-      | Pick<Stream, "title" | "description" | "updatedOn">
-      | { totalItems: FieldValue }
-    >{};
+    let backgroundUpdate = <Partial<Stream>>{};
 
     if (payload.link || payload.image || payload.note || payload.snippet) {
       await addStreamItem(payload, streamRef);
+
+      backgroundUpdate = {
+        totalItems: FieldValue.increment(1),
+      };
     } else if (payload.linkIds) {
       const savedLinkRefs = await addStandloneLinksToCollection(
         payload.linkIds!,
@@ -144,15 +141,11 @@ export const updateStream = async (
     };
 
     await streamRef.update(backgroundUpdate);
-
-    result.successCode = 200;
   } catch (error) {
-    logger.error(error, "Error occured while saving a stream.", payload);
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
+    logAndRethrowError(error, "Failed while updating stream. Paylaod:\n {}", [
+      payload,
+    ]);
   }
-
-  return result;
 };
 
 const addStreamItem = async (
@@ -290,34 +283,28 @@ export const getStreams = async (
   limit?: number,
   offset: number = 0
 ) => {
-  const result = <QueryResult>{};
   try {
     const query = db
       .collection(STREAMS_COLLECTION)
-      .where("userId", "==", userId)
-      .orderBy("updatedOn", "desc")
+      .where(USER_ID, "==", userId)
+      .orderBy(CREATED_ON, "desc")
       .offset(offset);
 
     if (limit) query.limit(limit);
 
     const snapshot = await query.get();
-    result.data = snapshot.docs.map((doc) => ({
+    return snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
       itemType: "STREAM",
     }));
-    result.successCode = 200;
   } catch (error) {
-    logger.error(
+    logAndRethrowError(
       error,
       "Error occured while getting all streams for user id: ",
-      userId
+      [userId]
     );
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
   }
-
-  return result;
 };
 
 async function getStreamItems(
@@ -356,41 +343,35 @@ function collectionFromItemType(
 }
 
 export const getTopStreams = async (userId: string) => {
-  const result = <QueryResult>{};
-
   try {
     const snapshot = await db
-      .collection("streams")
+      .collection(STREAMS_COLLECTION)
+      .where(USER_ID, "==", userId)
       .orderBy("totalItems", "desc")
       .limit(5)
       .get();
-    result.data = snapshot.docs.map((doc) => ({
+
+    return snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
     }));
-    result.successCode = 200;
   } catch (error) {
     logger.error(
       error,
       "Error occured while getting top streams for user id: ",
       userId
     );
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
   }
-  return result;
 };
 
-export const deleteStream = async (streamId: string) => {
-  const result = <QueryResult>{};
+export const deleteStream = async (streamId: string, userId: string) => {
+  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
   try {
     await deleteAllStreamItems(streamId);
     await db.collection(STREAMS_COLLECTION).doc(streamId).delete();
-    result.successCode = 200;
   } catch (error) {
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed while deleting stream {}", [streamId]);
   }
-  return result;
 };
 
 const createLink = (payload: SaveStreamPayload | UpdateStreamPayload) => {
@@ -408,48 +389,57 @@ const createLink = (payload: SaveStreamPayload | UpdateStreamPayload) => {
 
 export const deleteSteamItems = async (
   streamId: string,
-  items: SelectedStreamItem[]
+  items: SelectedStreamItem[],
+  userId: string
 ) => {
-  const result = <QueryResult>{};
+  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
   try {
-    const batch = db.batch();
-    const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
-    items.forEach((item) => {
-      switch (item.type) {
-        case LINK:
-          batch.delete(streamRef.collection(LINK_COLLECTION).doc(item.id));
-          break;
-        case IMAGE:
-          batch.delete(streamRef.collection(IMAGE_COLLECTION).doc(item.id));
-          break;
-        case SNIPPET:
-          batch.delete(streamRef.collection(SNIPPET_COLLECTION).doc(item.id));
-          break;
-        case NOTE:
-          batch.delete(streamRef.collection(NOTES_COLLECTION).doc(item.id));
-          break;
-        default:
-          assertNever(item.type);
-      }
-    });
+    await db.runTransaction(async (transaction) => {
+      const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
+      items.forEach((item) => {
+        switch (item.type) {
+          case LINK:
+            transaction.delete(
+              streamRef.collection(LINK_COLLECTION).doc(item.id)
+            );
+            break;
+          case IMAGE:
+            transaction.delete(
+              streamRef.collection(IMAGE_COLLECTION).doc(item.id)
+            );
+            break;
+          case SNIPPET:
+            transaction.delete(
+              streamRef.collection(SNIPPET_COLLECTION).doc(item.id)
+            );
+            break;
+          case NOTE:
+            transaction.delete(
+              streamRef.collection(NOTES_COLLECTION).doc(item.id)
+            );
+            break;
+          default:
+            assertNever(item.type);
+        }
+      });
 
-    await batch.commit();
-    result.successCode = 200;
+      transaction.update(streamRef, {
+        [TOTAL_ITEMS]: FieldValue.increment(-items.length),
+      });
+    });
   } catch (error) {
-    console.log(error);
-    console.log("Failed while deleting items from the stream");
+    logAndRethrowError(error, "Failed while deleting items from the stream");
   }
-  return result;
 };
 
 const deleteAllStreamItems = async (streamId: string) => {
   const batch = db.batch();
   const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
 
-  await deleteStreamCollection(streamRef, batch, IMAGE_COLLECTION);
-  await deleteStreamCollection(streamRef, batch, SNIPPET_COLLECTION);
-  await deleteStreamCollection(streamRef, batch, LINK_COLLECTION);
-  await deleteStreamCollection(streamRef, batch, NOTES_COLLECTION);
+  await batchDeleteNestedStreamCollection(streamRef, batch, IMAGE_COLLECTION);
+  await batchDeleteNestedStreamCollection(streamRef, batch, SNIPPET_COLLECTION);
+  await batchDeleteNestedStreamCollection(streamRef, batch, LINK_COLLECTION);
+  await batchDeleteNestedStreamCollection(streamRef, batch, NOTES_COLLECTION);
 
   await batch.commit();
 };
@@ -457,85 +447,147 @@ const deleteAllStreamItems = async (streamId: string) => {
 export const saveStreamFromExistingItems = async (
   payload: SaveStreamFromExistingItemsPaylaod
 ) => {
-  const result = <QueryResult>{};
   try {
-    const createdStreamRef = await createNewStream(payload);
+    const sourceStreamRef = db
+      .collection(STREAMS_COLLECTION)
+      .doc(payload.sourceStreamId);
 
-    await db.runTransaction(async (t) => {
-      const existingItems = await getStreamItemsById(payload);
+    await db.runTransaction(async (transaction) => {
+      const sourceStreamItems = await getStreamItemsByItemIds(
+        sourceStreamRef,
+        payload.items,
+        transaction
+      );
 
-      addExistingItemsToStream(payload, createdStreamRef, existingItems);
+      const createdStreamRef = await createStreamDoc(payload, transaction);
 
-      await deleteExistingItemsById(payload);
+      addSelectedItemsToStream(
+        payload.items,
+        createdStreamRef,
+        sourceStreamItems,
+        transaction
+      );
+      transaction.update(createdStreamRef, {
+        [TOTAL_ITEMS]: FieldValue.increment(payload.items.length),
+      });
+
+      await deleteStreamItemsById(sourceStreamRef, payload.items, transaction);
+      transaction.update(sourceStreamRef, {
+        [TOTAL_ITEMS]: FieldValue.increment(-payload.items.length),
+      });
     });
   } catch (error) {
-    console.log("Failed while saving stream with existing items");
+    logAndRethrowError(
+      error,
+      "Failed while creating stream with existing items. Payload: \n {}",
+      [payload]
+    );
   }
-  return result;
 };
 
 export const updateStreamFromExistingItems = async (
   streamId: string,
   payload: UpdateStreamFromExistingItemsPaylaod
 ) => {
-  const result = <QueryResult>{};
   try {
-    const toBeUpdatedStreamRef = db
+    const sourceStreamRef = db
+      .collection(STREAMS_COLLECTION)
+      .doc(payload.sourceStreamId);
+
+    const destinationStreamRef = db
       .collection(STREAMS_COLLECTION)
       .doc(streamId);
 
-    await db.runTransaction(async (t) => {
-      const existingItems = await getStreamItemsById(payload);
+    await db.runTransaction(async (transaction) => {
+      const existingItems = await getStreamItemsByItemIds(
+        sourceStreamRef,
+        payload.items,
+        transaction
+      );
 
-      addExistingItemsToStream(payload, toBeUpdatedStreamRef, existingItems);
+      addSelectedItemsToStream(
+        payload.items,
+        destinationStreamRef,
+        existingItems,
+        transaction
+      );
+      transaction.update(destinationStreamRef, {
+        [TOTAL_ITEMS]: FieldValue.increment(payload.items.length),
+      });
 
-      await deleteExistingItemsById(payload);
+      await deleteStreamItemsById(sourceStreamRef, payload.items, transaction);
+      transaction.update(sourceStreamRef, {
+        [TOTAL_ITEMS]: FieldValue.increment(-payload.items.length),
+      });
     });
-    result.successCode = 200;
   } catch (error) {
-    result.errorCode = 500;
-    console.log(error);
-    console.log("Failed while saving stream with existing items");
+    logAndRethrowError(
+      error,
+      "Failed while updating stream with existing items"
+    );
   }
-  return result;
 };
 
-async function deleteStreamCollection(
+async function batchDeleteNestedStreamCollection(
   streamRef: DocumentReference<FirebaseFirestore.DocumentData>,
   batch: FirebaseFirestore.WriteBatch,
   collection: NestedSummonCollections
 ) {
-  (await streamRef.collection(collection).get()).docs.forEach((doc) =>
-    batch.delete(doc.ref)
+  (await streamRef.collection(collection).listDocuments()).forEach((ref) =>
+    batch.delete(ref)
   );
 }
 
-function addExistingItemsToStream(
-  payload: UpdateStreamFromExistingItemsPaylaod,
+function addSelectedItemsToStream(
+  selectedItems: SelectedStreamItem[],
   createdStreamRef: DocumentReference<FirebaseFirestore.DocumentData>,
-  existingItems: { id: string }[]
+  existingItems: any[],
+  transaction: Transaction
 ) {
-  payload.items.forEach(async (item, i) => {
+  selectedItems.forEach(async (item, i) => {
+    let docRef: DocumentReference<any>;
+
     switch (item.type) {
-      case "STREAM_LINK":
-        await createdStreamRef
-          .collection(LINK_COLLECTION)
-          .add(existingItems[i]);
+      case LINK:
+        docRef = createdStreamRef.collection(LINK_COLLECTION).doc();
         break;
-      case "IMAGE":
-        await createdStreamRef
-          .collection(IMAGE_COLLECTION)
-          .add(existingItems[i]);
+      case IMAGE:
+        docRef = createdStreamRef.collection(IMAGE_COLLECTION).doc();
         break;
-      case "SNIPPET":
-        await createdStreamRef
-          .collection(SNIPPET_COLLECTION)
-          .add(existingItems[i]);
+      case SNIPPET:
+        docRef = createdStreamRef.collection(SNIPPET_COLLECTION).doc();
         break;
-      case "NOTE":
-        await createdStreamRef
-          .collection(NOTES_COLLECTION)
-          .add(existingItems[i]);
+      case NOTE:
+        docRef = createdStreamRef.collection(NOTES_COLLECTION).doc();
+        break;
+      default:
+        assertNever(item.type);
+    }
+
+    transaction.create(docRef, existingItems[i]);
+  });
+}
+
+async function deleteStreamItemsById(
+  streamRef: DocumentReference,
+  itemsPayload: SelectedStreamItem[],
+  transaction: Transaction
+) {
+  itemsPayload.map((item) => {
+    switch (item.type) {
+      case LINK:
+        transaction.delete(streamRef.collection(LINK_COLLECTION).doc(item.id));
+        break;
+      case IMAGE:
+        transaction.delete(streamRef.collection(IMAGE_COLLECTION).doc(item.id));
+        break;
+      case SNIPPET:
+        transaction.delete(
+          streamRef.collection(SNIPPET_COLLECTION).doc(item.id)
+        );
+        break;
+      case NOTE:
+        transaction.delete(streamRef.collection(NOTES_COLLECTION).doc(item.id));
         break;
       default:
         assertNever(item.type);
@@ -543,86 +595,38 @@ function addExistingItemsToStream(
   });
 }
 
-async function deleteExistingItemsById(
-  payload: UpdateStreamFromExistingItemsPaylaod
+async function getStreamItemsByItemIds(
+  streamRef: DocumentReference,
+  itemsPayload: SelectedStreamItem[],
+  transaction: Transaction
 ) {
-  await Promise.all(
-    payload.items.map((item) => {
-      const sourceStreamRef = db
-        .collection(STREAMS_COLLECTION)
-        .doc(payload.sourceStreamId);
-
-      let promise: Promise<FirebaseFirestore.WriteResult>;
-      switch (item.type) {
-        case "STREAM_LINK":
-          promise = sourceStreamRef
-            .collection(LINK_COLLECTION)
-            .doc(item.id)
-            .delete();
-          break;
-        case "IMAGE":
-          promise = sourceStreamRef
-            .collection(IMAGE_COLLECTION)
-            .doc(item.id)
-            .delete();
-          break;
-        case "SNIPPET":
-          promise = sourceStreamRef
-            .collection(SNIPPET_COLLECTION)
-            .doc(item.id)
-            .delete();
-          break;
-        case "NOTE":
-          promise = sourceStreamRef
-            .collection(NOTES_COLLECTION)
-            .doc(item.id)
-            .delete();
-          break;
-        default:
-          assertNever(item.type);
-      }
-      return promise;
-    })
-  );
-}
-
-async function getStreamItemsById(
-  payload: UpdateStreamFromExistingItemsPaylaod
-) {
-  const sourceStreamRef = db
-    .collection(STREAMS_COLLECTION)
-    .doc(payload.sourceStreamId);
-
   const existingItems = (
     await Promise.all(
-      payload.items.map((item) => {
+      itemsPayload.map((item) => {
         let promise: Promise<
           FirebaseFirestore.DocumentSnapshot<FirebaseFirestore.DocumentData>
         >;
+
         switch (item.type) {
-          case "STREAM_LINK":
-            promise = sourceStreamRef
-              .collection(LINK_COLLECTION)
-              .doc(item.id)
-              .get();
+          case LINK:
+            promise = transaction.get(
+              streamRef.collection(LINK_COLLECTION).doc(item.id)
+            );
             break;
-          case "IMAGE":
-            promise = sourceStreamRef
-              .collection(IMAGE_COLLECTION)
-              .doc(item.id)
-              .get();
+          case IMAGE:
+            promise = transaction.get(
+              streamRef.collection(IMAGE_COLLECTION).doc(item.id)
+            );
             break;
-          case "SNIPPET":
-            promise = sourceStreamRef
-              .collection(SNIPPET_COLLECTION)
-              .doc(item.id)
-              .get();
+          case SNIPPET:
+            promise = transaction.get(
+              streamRef.collection(SNIPPET_COLLECTION).doc(item.id)
+            );
             break;
-          case "NOTE":
-            promise = sourceStreamRef
-              .collection(NOTES_COLLECTION)
-              .doc(item.id)
-              .get();
+          case NOTE:
+            promise = transaction.get(
+              streamRef.collection(NOTES_COLLECTION).doc(item.id)
+            );
             break;
           default:
             assertNever(item.type);
@@ -632,23 +636,32 @@ async function getStreamItemsById(
       })
     )
   ).map((doc) => ({ id: doc.id, ...doc.data() }));
+
   return existingItems;
 }
 
-async function createNewStream(
-  payload: SaveStreamPayload | SaveStreamFromExistingItemsPaylaod
+async function createStreamDoc(
+  payload: SaveStreamPayload | SaveStreamFromExistingItemsPaylaod,
+  transaction?: FirebaseFirestore.Transaction
 ) {
   const { bg, fg } = getTagColors();
-  const stream = db.collection(STREAMS_COLLECTION).doc();
-  await stream.create({
+  const newStreamRef = db.collection(STREAMS_COLLECTION).doc();
+
+  const data: Stream = {
     title: payload.title,
     description: payload.description,
-    createdOn: Timestamp.now().toMillis(),
-    userId: payload.userId,
     bgColor: bg,
     fgColor: fg,
-  });
-  return stream;
+    totalItems: 0,
+    createdOn: Timestamp.now().toMillis(),
+    userId: payload.userId,
+  };
+
+  transaction
+    ? transaction.create(newStreamRef, data)
+    : await newStreamRef.create(data);
+
+  return newStreamRef;
 }
 
 function assertNever(x: never): never {
@@ -656,75 +669,54 @@ function assertNever(x: never): never {
 }
 
 export async function publishStream(streamId: string, userId: string) {
-  const result = <QueryResult>{};
+  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
 
   try {
     const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
-    const streamDoc = await streamRef.get();
-
-    if (!streamDoc.exists) {
-      result.errorCode = 404;
-      return result;
-    }
-
-    const stream = streamDoc.data() as Stream;
-    if (stream.userId !== userId) {
-      result.errorCode = 403;
-      return result;
-    }
 
     const uuid = uuidv4();
-    const doc = db.collection("published_streams").doc(uuid);
+    const docRef = db.collection(PUBLISHED_STREAMS_COLLECTION).doc(uuid);
 
-    await doc.set({
+    const publishedOn = Timestamp.now().toMillis();
+
+    await docRef.set({
       streamId: streamId,
-      publishedOn: Timestamp.now().toMillis(),
+      publishedOn: publishedOn,
       userId: userId,
     });
 
     await streamRef.update({
       published: true,
-      publishedOn: Timestamp.now().toMillis(),
+      publishedOn: publishedOn,
       publishedUuid: uuid,
     });
 
-    result.data = {
+    return {
       publishedUuid: uuid,
     };
-    result.successCode = 200;
   } catch (error) {
-    console.log(error);
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to publish stream {}", [streamId]);
   }
-  return result;
 }
 
 export async function unpublishStream(streamId: string, userId: string) {
-  const result = <QueryResult>{};
-
+  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
   try {
     const stream = (await getStreamInfo(streamId)).data as Stream;
-
-    if (stream.userId !== userId) {
-      result.errorCode = 403;
-      return result;
-    }
 
     await db
       .collection(PUBLISHED_STREAMS_COLLECTION)
       .doc(stream.publishedUuid!)
       .delete();
+
     await db.collection(STREAMS_COLLECTION).doc(streamId).update({
-      published: false,
+      published: FieldValue.delete(),
       publishedOn: FieldValue.delete(),
       publishedUuid: FieldValue.delete(),
     });
-    result.successCode = 200;
   } catch (error) {
-    console.log(error);
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to unpublish stream {}", [streamId]);
   }
-  return result;
 }
 
 export async function getPublishedPagedStreamItems(
@@ -882,9 +874,10 @@ export const isNextPageExists = async (
 export const updateNote = async (
   streamId: string,
   itemId: string,
-  payload: any
+  payload: UpdateNotePayload,
+  userId: string
 ) => {
-  const result = <QueryResult>{};
+  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
   try {
     const itemType = payload.itemType;
     const note = payload.note;
@@ -894,11 +887,11 @@ export const updateNote = async (
       .collection(collectionFromItemType(itemType))
       .doc(itemId)
       .update({ note: note });
-
-    result.successCode = 200;
   } catch (error) {
-    console.log(error);
-    result.errorCode = 500;
+    logAndRethrowError(
+      error,
+      "Failed to update note for stream item. Paylaod:\n",
+      [payload]
+    );
   }
-  return result;
 };

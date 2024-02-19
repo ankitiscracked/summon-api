@@ -1,11 +1,11 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 
+import { z } from "zod";
 import {
   deleteSteamItems,
   deleteStream,
   getPagedStreamItems,
-  getStream,
   getStreamOptions,
   getStreams,
   getTopStreams,
@@ -17,7 +17,6 @@ import {
   updateStream,
   updateStreamFromExistingItems,
 } from "../services/streamsService";
-import { QueryResult } from "../types/apiTypes";
 import {
   SaveStreamFromExistingItemsPaylaod,
   SaveStreamPayload,
@@ -26,25 +25,32 @@ import {
 } from "../types/streamTypes";
 import { sendResponse } from "../utils/apiUtils";
 import { INTERNAL_SERVER_ERROR } from "../utils/constants";
-import { z } from "zod";
 import {
+  DeleteStreamItemsSchema,
+  SaveStreamFromExistingItemsSchema,
   StreamNoteSchema,
+  UpdateNoteSchema,
   UpdateStreamFromExistingItemsSchema,
 } from "../validation/streamSchema";
+import { StringLengthSchema } from "../validation/commonSchema";
+import { logAndRethrowError } from "../utils/appUtils";
 
 const router: Router = express.Router();
 
 router.get(
   "/",
   asyncHandler(async (req, res) => {
-    let result: QueryResult;
+    const result = await getStreams(req.body.userId);
+    res.json(result);
+  })
+);
+
+router.get(
+  "/options",
+  asyncHandler(async (req, res) => {
     const query = req.query.query as any;
-    if (!query) {
-      result = await getStreams(req.body.userId);
-    } else {
-      result = await getStreamOptions(req.body.userId, query);
-    }
-    sendResponse(result, res);
+    const result = await getStreamOptions(req.body.userId, query);
+    res.json(result);
   })
 );
 
@@ -56,13 +62,13 @@ router.get(
         getTopStreams(req.body.userId),
         getStreams(req.body.userId),
       ]);
-      const homePageLinks = {
-        top: result[0].data,
-        recent: result[1].data,
+      const homePageStreams = {
+        top: result[0],
+        recent: result[1],
       };
-      res.status(200).json(homePageLinks);
+      res.json(homePageStreams);
     } catch (error) {
-      res.status(500).send(INTERNAL_SERVER_ERROR);
+      logAndRethrowError(error, "Failed to fetch homepages streams");
     }
   })
 );
@@ -86,18 +92,15 @@ router.post(
   "/",
   asyncHandler(async (req, res) => {
     const stream = req.body as SaveStreamPayload;
-    const result = await saveStream(stream);
-    sendResponse(result, res);
+    await saveStream(stream);
   })
 );
 
 router.post(
   "/migrate_items",
   asyncHandler(async (req, res) => {
-    UpdateStreamFromExistingItemsSchema.parseAsync(req.body);
-    const payload = req.body as SaveStreamFromExistingItemsPaylaod;
-    const result = await saveStreamFromExistingItems(payload);
-    sendResponse(result, res);
+    const payload = SaveStreamFromExistingItemsSchema.parse(req.body);
+    await saveStreamFromExistingItems(payload);
   })
 );
 
@@ -106,28 +109,16 @@ router.put(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     const stream = req.body as UpdateStreamPayload;
-    const result = await updateStream(streamId, stream);
-    sendResponse(result, res);
+    await updateStream(streamId, stream);
   })
 );
 
 router.put(
   "/:streamId/migrate_items",
   asyncHandler(async (req, res) => {
-    UpdateStreamFromExistingItemsSchema.parseAsync(req.body);
-    const payload = req.body as UpdateStreamFromExistingItemsPaylaod;
+    const payload = UpdateStreamFromExistingItemsSchema.parse(req.body);
     const streamId = req.params.streamId;
-    const result = await updateStreamFromExistingItems(streamId, payload);
-    sendResponse(result, res);
-  })
-);
-
-router.put(
-  "/:streamId",
-  asyncHandler(async (req, res) => {
-    const streamId = req.params.streamId;
-    const result = await deleteStream(streamId);
-    sendResponse(result, res);
+    await updateStreamFromExistingItems(streamId, payload);
   })
 );
 
@@ -135,17 +126,17 @@ router.delete(
   "/:streamId",
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
-    const result = await deleteStream(streamId);
-    sendResponse(result, res);
+    await deleteStream(streamId, req.body.userId);
   })
 );
 
 router.delete(
   "/:streamId/items",
   asyncHandler(async (req, res) => {
-    const streamId = req.params.streamId;
-    const result = await deleteSteamItems(streamId, req.body.items);
-    sendResponse(result, res);
+    const streamId = StringLengthSchema(25).parse(req.params.streamId);
+    const payload = DeleteStreamItemsSchema.parse(req.body);
+
+    await deleteSteamItems(streamId, payload.items, req.body.userId);
   })
 );
 
@@ -154,7 +145,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     const result = await publishStream(streamId, req.body.userId);
-    sendResponse(result, res);
+    res.json(result);
   })
 );
 
@@ -162,8 +153,7 @@ router.put(
   "/:streamId/unpublish",
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
-    const result = await unpublishStream(streamId, req.body.userId);
-    sendResponse(result, res);
+    await unpublishStream(streamId, req.body.userId);
   })
 );
 
@@ -173,15 +163,8 @@ router.patch(
     const streamId = req.params.streamId;
     const itemId = req.params.itemId;
 
-    await z
-      .object({
-        itemType: z.enum(["LINK", "IMAGE", "SNIPPET"]),
-        note: StreamNoteSchema,
-      })
-      .parseAsync(req.body);
-
-    const result = await updateNote(streamId, itemId, req.body);
-    sendResponse(result, res);
+    const paylaod = UpdateNoteSchema.parse(req.body);
+    await updateNote(streamId, itemId, paylaod, req.body.userId);
   })
 );
 

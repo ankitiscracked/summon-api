@@ -1,11 +1,13 @@
 import { z } from "zod";
-import { IMAGE, NOTE, SNIPPET, STREAM_LINK } from "../utils/constants";
-import { StringArrayLengthSchema, StringLengthSchema } from "./commonSchema";
+import { IMAGE, LINK, NOTE, SNIPPET } from "../utils/constants";
+import {
+  NoteSchema,
+  StringArrayLengthSchema,
+  StringLengthSchema,
+} from "./commonSchema";
 import { NonStandaloneLinKSchema } from "./linkSchema";
 
-const StreamItemTypeSchema = z
-  .enum([STREAM_LINK, IMAGE, NOTE, SNIPPET])
-  .refine(async (val) => ({}));
+export const StreamItemTypeSchema = z.enum([LINK, IMAGE, NOTE, SNIPPET]);
 
 export const StreamNoteSchema = z.object({
   chunks: StringArrayLengthSchema(1),
@@ -46,14 +48,28 @@ export const UpdateStreamSchema = StreamSchema.extend({
   streamId: z.string(),
 });
 
+export const SeletectStreamItemSchema = z.object({
+  id: StringLengthSchema(25),
+  type: StreamItemTypeSchema,
+});
+
 export const UpdateStreamFromExistingItemsSchema = z.object({
-  items: z.array(z.object({ id: z.string(), type: StreamItemTypeSchema })),
-  sourceStreamId: z.string(),
-  userId: z.string(),
+  items: SeletectStreamItemSchema.array(),
+  sourceStreamId: StringLengthSchema(25),
+  userId: StringLengthSchema(25),
 });
 
 export const SaveStreamFromExistingItemsSchema =
   UpdateStreamFromExistingItemsSchema.extend({
     title: z.string(),
-    description: z.string(),
+    description: z.string().optional(),
   });
+
+export const DeleteStreamItemsSchema = z.object({
+  items: SeletectStreamItemSchema.array(),
+});
+
+export const UpdateNoteSchema = z.object({
+  itemType: StreamItemTypeSchema,
+  note: NoteSchema,
+});

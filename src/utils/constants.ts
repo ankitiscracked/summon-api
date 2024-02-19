@@ -62,6 +62,7 @@ export const CALLBACK_SAVE_TO_LINKMIX = "callback_save_to_linkmix";
 export const CREATED_ON = "createdOn";
 export const UPDATED_ON = "updatedOn";
 export const USER_ID = "userId";
+export const TOTAL_ITEMS = "totalItems";
 
 const tagColors = [
   { bg: "#ffe6e2", fg: "#ca3214" },

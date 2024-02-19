@@ -5,10 +5,13 @@ import { logger } from "../logger";
 import { QueryResult } from "../types/apiTypes";
 import { Tag } from "../types/commonTypes";
 import {
+  CREATED_ON,
   INTERNAL_SERVER_ERROR,
   TAGS_BY_ALPHABETS_COLLECTION,
   TAG_COLLECTION,
+  USER_ID,
 } from "../utils/constants";
+import { logAndRethrowError } from "../utils/appUtils";
 
 export const saveTag = async (tag: Tag) => {
   const result: QueryResult = <QueryResult>{};
@@ -100,26 +103,16 @@ export const getTagOptions = async (userId: string, query?: string) => {
 };
 
 export const getTopTags = async (userId: string) => {
-  const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection(TAG_COLLECTION)
-      .where("userId", "==", userId)
-      .orderBy("createdOn", "desc")
+      .where(USER_ID, "==", userId)
+      .orderBy(CREATED_ON, "desc")
       .limit(7)
       .get();
-    if (snapshot.empty) {
-      result.data = [];
-    } else {
-      result.data = snapshot.docs.map((doc) =>
-        Object.assign({}, { id: doc.id }, doc.data())
-      );
-      result.successCode = 200;
-    }
+
+    return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
   } catch (error) {
-    console.log(error);
-    logger.error("Error occured while fetching top tags");
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed while fetch top tags");
   }
-  return result;
 };

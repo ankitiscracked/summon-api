@@ -6,11 +6,13 @@ import {
 import { db } from "../database/firebase";
 import { logger } from "../logger";
 import {
+  CREATED_ON,
   INTERNAL_SERVER_ERROR,
   TELEGRAM_USERS_COLLECTION,
   TOPIC,
   TOPICS_BY_ALPHABETS_COLLECTION,
   TOPIC_COLLECTION,
+  USER_ID,
 } from "../utils/constants";
 import {
   logCreateError,
@@ -19,6 +21,7 @@ import {
 } from "../utils/apiUtils";
 import { Topic } from "../types/commonTypes";
 import { QueryResult } from "../types/apiTypes";
+import { logAndRethrowError } from "../utils/appUtils";
 
 export const saveTopic = async (topic: Topic) => {
   let result = <QueryResult>{};
@@ -113,26 +116,16 @@ export const getTopicOptions = async (userId: string, query?: string) => {
 };
 
 export const getTopTopics = async (userId: string) => {
-  const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection(TOPIC_COLLECTION)
-      .where("userId", "==", userId)
-      .orderBy("createdOn", "desc")
+      .where(USER_ID, "==", userId)
+      .orderBy(CREATED_ON, "desc")
       .limit(7)
       .get();
-    if (snapshot.empty) {
-      result.data = [];
-    } else {
-      result.data = snapshot.docs.map((doc) =>
-        Object.assign({}, { id: doc.id }, doc.data())
-      );
-      result.successCode = 200;
-    }
+
+    return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
   } catch (error) {
-    console.log(error);
-    logger.error("Error occured while fetching top topics");
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to fetch top topics");
   }
-  return result;
 };
