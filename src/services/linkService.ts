@@ -3,7 +3,6 @@ import { Timestamp } from "firebase-admin/firestore";
 import { saveItem } from "../database/database";
 import { db } from "../database/firebase";
 import { linksEmitter } from "../events/events";
-import { QueryResult } from "../types/apiTypes";
 import { Link, LinkPayload, PagedLinks } from "../types/linkTypes";
 import {
   SummonError,
@@ -118,7 +117,7 @@ export const saveLink = async (payload: LinkPayload) => {
 };
 
 export const deleteLink = async (linkId: string, userId: string) => {
-  validateIfDocExists(LINK_COLLECTION, linkId, userId);
+  await validateIfDocExists(LINK_COLLECTION, linkId, userId);
   try {
     await db.collection(LINK_COLLECTION).doc(linkId).delete();
   } catch (error) {
@@ -162,5 +161,18 @@ export const getPinnedLinks = async (userId: string) => {
       "Failed while fetching the pinned links for user id {}",
       [userId]
     );
+  }
+};
+
+export const bulkDeleteLinks = async (linkIds: string[]) => {
+  try {
+    const batch = db.batch();
+    linkIds.forEach((id) =>
+      batch.delete(db.collection(LINK_COLLECTION).doc(id))
+    );
+    await batch.commit();
+  } catch (error) {
+    console.log(error);
+    logAndRethrowError(error, "Links could not be deleted");
   }
 };

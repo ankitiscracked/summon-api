@@ -2,7 +2,6 @@ import {
   CollectionReference,
   DocumentReference,
   FieldValue,
-  Firestore,
   Timestamp,
   Transaction,
 } from "firebase-admin/firestore";
@@ -76,7 +75,6 @@ export const saveStream = async (payload: SaveStreamPayload) => {
     } else if (payload.linkIds) {
       const savedLinkRefs = await addStandloneLinksToCollection(
         payload.linkIds!,
-        STREAMS_COLLECTION,
         streamRef
       );
 
@@ -120,7 +118,6 @@ export const updateStream = async (
     } else if (payload.linkIds) {
       const savedLinkRefs = await addStandloneLinksToCollection(
         payload.linkIds!,
-        STREAMS_COLLECTION,
         streamRef
       );
 
@@ -254,7 +251,6 @@ export const getStreamInfo = async (streamId: string) => {
 };
 
 export const getStreamOptions = async (userId: string, query?: string) => {
-  const result = <QueryResult>{};
   try {
     const snapshot = await db
       .collection(STREAMS_COLLECTION)
@@ -262,20 +258,16 @@ export const getStreamOptions = async (userId: string, query?: string) => {
       .where("title", "<=", query + "\uf8ff")
       .where("userId", "==", userId)
       .get();
-    result.data = snapshot.docs
+    return snapshot.docs
       ?.map((doc) => ({ id: doc.id, ...doc.data() } as Stream))
       .map((stream) => ({
         id: stream.id,
         label: stream.title,
         value: stream.title,
       }));
-    result.successCode = 200;
   } catch (error) {
-    console.log(error);
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
+    logAndRethrowError(error, "Failed to fetch stream options");
   }
-  return result;
 };
 
 export const getStreams = async (

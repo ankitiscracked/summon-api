@@ -55,43 +55,38 @@ export const getTotalSecondsSaved = (
 
 export async function addStandloneLinksToCollection(
   linkIds: string[],
-  collection: SummonCollections,
-  itemRef: DocumentReference<FirebaseFirestore.DocumentData>
+  parentRef: DocumentReference<FirebaseFirestore.DocumentData>
 ) {
-  return await db.runTransaction(async (t) => {
+  return await db.runTransaction(async (transaction) => {
     const existingLinks = (
       await Promise.all(
-        linkIds!.map((id) => db.collection(LINK_COLLECTION).doc(id).get())
+        linkIds!.map((id) =>
+          transaction.get(db.collection(LINK_COLLECTION).doc(id))
+        )
       )
     ).map((doc) => doc.data()) as Link[];
 
-    const nestedLinks = getNestedLinksFromStandaloneLinks(
-      existingLinks,
-      collection === STREAMS_COLLECTION ? "STREAM_LINK" : "LINKMIX_LINK"
-    );
-
-    const nestedLinksRef = itemRef.collection(LINK_COLLECTION);
-
-    const batch = db.batch();
+    const nestedLinks = createNestedLinksPayload(existingLinks);
 
     // add existing links to the stream
-    const nesetedLinkRefs = linkIds?.map((id) => nestedLinksRef.doc());
+    const nesetedLinkRefs = linkIds?.map((id) =>
+      parentRef.collection(LINK_COLLECTION).doc()
+    );
 
-    nesetedLinkRefs.map((docRef, i) => batch.set(docRef, nestedLinks[i]));
+    nesetedLinkRefs.map((docRef, i) =>
+      transaction.create(docRef, nestedLinks[i])
+    );
 
     // delete the existing link
-    linkIds?.map((id) => batch.delete(db.collection(LINK_COLLECTION).doc(id)));
-
-    await batch.commit();
+    linkIds?.map((id) =>
+      transaction.delete(db.collection(LINK_COLLECTION).doc(id))
+    );
 
     return nesetedLinkRefs;
   });
 }
 
-function getNestedLinksFromStandaloneLinks(
-  standaloneLinks: Link[],
-  itemType: ItemType
-): NestedLink[] {
+function createNestedLinksPayload(standaloneLinks: Link[]): NestedLink[] {
   return standaloneLinks.map((link) => {
     delete link.topic;
     delete link.tags;
@@ -99,7 +94,6 @@ function getNestedLinksFromStandaloneLinks(
     return {
       ...link,
       createdOn: Timestamp.now().toMillis(),
-      itemType: itemType,
     };
   });
 }

@@ -1,6 +1,8 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
+import { z } from "zod";
 import {
+  bulkDeleteLinks,
   deleteLink,
   getLinks,
   getPagedLinks,
@@ -11,7 +13,6 @@ import {
 } from "../services/linkService";
 import { StringLengthSchema } from "../validation/commonSchema";
 import { LinkSchema } from "../validation/linkSchema";
-import { z } from "zod";
 
 const router: Router = express.Router();
 
@@ -44,10 +45,28 @@ router.post(
 );
 
 router.delete(
+  "/bulk",
+  asyncHandler(async (req: Request, res: Response) => {
+    const linkIds = z
+      .object({
+        linkIds: z
+          .string()
+          .array()
+          .refine((val) => val.length > 0),
+      })
+      .parse(req.body).linkIds;
+
+    await bulkDeleteLinks(linkIds);
+    res.sendStatus(200);
+  })
+);
+
+router.delete(
   "/:linkId",
   asyncHandler(async (req: Request, res: Response) => {
     const linkId = StringLengthSchema(25).parse(req.params.linkId);
     await deleteLink(linkId, req.body.userId);
+    res.sendStatus(200);
   })
 );
 

@@ -277,7 +277,6 @@ async function addLinksToLinkMix(
   } else if (payload.linkIds) {
     const savedLinkRefs = await addStandloneLinksToCollection(
       payload.linkIds,
-      LINK_MIX_COLLECTION,
       linkMixRef
     );
 

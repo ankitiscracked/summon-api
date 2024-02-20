@@ -53,6 +53,7 @@ app.use("/streams", streamRouter);
 
 // global error handler
 app.use((error: any, req: Request, res: Response, next: NextFunction) => {
+  console.log("running in error handler");
   if (error instanceof ZodError) {
     logger.error(error, "Validation failed for request");
 

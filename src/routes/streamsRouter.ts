@@ -93,6 +93,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const stream = req.body as SaveStreamPayload;
     await saveStream(stream);
+    res.sendStatus(200);
   })
 );
 
@@ -101,6 +102,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const payload = SaveStreamFromExistingItemsSchema.parse(req.body);
     await saveStreamFromExistingItems(payload);
+    res.sendStatus(200);
   })
 );
 
@@ -110,6 +112,7 @@ router.put(
     const streamId = req.params.streamId;
     const stream = req.body as UpdateStreamPayload;
     await updateStream(streamId, stream);
+    res.sendStatus(200);
   })
 );
 
@@ -119,6 +122,7 @@ router.put(
     const payload = UpdateStreamFromExistingItemsSchema.parse(req.body);
     const streamId = req.params.streamId;
     await updateStreamFromExistingItems(streamId, payload);
+    res.sendStatus(200);
   })
 );
 
@@ -127,6 +131,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     await deleteStream(streamId, req.body.userId);
+    res.sendStatus(200);
   })
 );
 
@@ -137,6 +142,7 @@ router.delete(
     const payload = DeleteStreamItemsSchema.parse(req.body);
 
     await deleteSteamItems(streamId, payload.items, req.body.userId);
+    res.sendStatus(200);
   })
 );
 
@@ -154,6 +160,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     await unpublishStream(streamId, req.body.userId);
+    res.sendStatus(200);
   })
 );
 
@@ -165,6 +172,7 @@ router.patch(
 
     const paylaod = UpdateNoteSchema.parse(req.body);
     await updateNote(streamId, itemId, paylaod, req.body.userId);
+    res.sendStatus(200);
   })
 );
 

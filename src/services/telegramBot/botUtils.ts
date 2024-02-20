@@ -521,8 +521,10 @@ async function getSelectedStreamContext(
   convo: SummonConversation,
   telegramUser: SummonTelegramUser
 ) {
-  const streamOptions = (await getStreamOptions(telegramUser.userId, ""))
-    .data as GenericOption[];
+  const streamOptions = (await getStreamOptions(
+    telegramUser.userId,
+    ""
+  )) as GenericOption[];
 
   const buttons = streamOptions.map((option) => [
     option.value,
