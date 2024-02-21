@@ -1,15 +1,13 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
-import { getPins } from "../services/appService";
+import { z } from "zod";
 import {
-  createSession,
   deleteSession,
   getPagedSessions,
   getSessions,
+  saveSession,
   updateSession,
 } from "../services/sessionService";
-import { sendResponse } from "../utils/apiUtils";
-import { INTERNAL_SERVER_ERROR, SESSION } from "../utils/constants";
 import {
   SessionSchema,
   UpdateSessionSchema,
@@ -21,54 +19,38 @@ router.get(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
     const result = await getSessions(req.body.userId);
-    sendResponse(result, res);
+    res.json(result);
   })
 );
 
 router.get(
-  "/homepage",
+  "/paged",
   asyncHandler(async (req: Request, res: Response) => {
-    // validateRequest(GetSchema, req.query, req, res);
+    const pageNumber = z
+      .string()
+      .transform((val) => parseInt(val))
+      .parse(req.query.pageNumber);
 
-    try {
-      const result = await Promise.all([
-        getPins(SESSION, 10, req.body.userId),
-        getPagedSessions(
-          parseInt(req.query.pageNumber as any),
-          req.body.userId
-        ),
-      ]);
-      const homePageLinks = {
-        pinned: result[0].data,
-        timed: result[1].data,
-        nextPage: result[1].nextPage,
-      };
-      res.status(200).json(homePageLinks);
-    } catch (error) {
-      res.status(500).send(INTERNAL_SERVER_ERROR);
-    }
+    const result = await getPagedSessions(pageNumber, req.body.userId);
+    res.json(result);
   })
 );
 
 router.post(
   "/",
   asyncHandler(async (req: Request, res: Response) => {
-    await SessionSchema.parseAsync(req.body);
-    const payload = req.body;
-    const result = await createSession(payload);
-
-    sendResponse(result, res);
+    const payload = SessionSchema.parse(req.body);
+    await saveSession(payload);
+    res.sendStatus(200);
   })
 );
 
 router.put(
-  "/",
+  "/:sessionId",
   asyncHandler(async (req: Request, res: Response) => {
-    await UpdateSessionSchema.parseAsync(req.body);
-    const payload = req.body;
-    const result = await updateSession(payload);
-
-    sendResponse(result, res);
+    const payload = UpdateSessionSchema.parse(req.body);
+    await updateSession(payload, req.params.sessionId, req.body.userId);
+    res.sendStatus(200);
   })
 );
 
@@ -76,9 +58,8 @@ router.delete(
   "/:sessionId",
   asyncHandler(async (req: Request, res: Response) => {
     const sessionId = req.params.sessionId;
-    const result = await deleteSession(sessionId);
-
-    sendResponse(result, res);
+    await deleteSession(sessionId, req.body.userId);
+    res.sendStatus(200);
   })
 );
 

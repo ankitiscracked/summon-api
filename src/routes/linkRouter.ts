@@ -41,6 +41,7 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     const payload = LinkSchema.parse(req.body);
     await saveLink(payload);
+    res.sendStatus(200);
   })
 );
 
@@ -85,6 +86,7 @@ router.post(
     const userId = req.body.userId;
     const linkId = req.body.linkId;
     await pinLink(linkId, userId);
+    res.sendStatus(200);
   })
 );
 
@@ -93,6 +95,7 @@ router.delete(
   asyncHandler(async (req: Request, res: Response) => {
     const pinnedLinkId = req.body.pinnedLinkId;
     await unpinLink(pinnedLinkId);
+    res.sendStatus(200);
   })
 );
 

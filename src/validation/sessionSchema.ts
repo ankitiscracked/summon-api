@@ -1,11 +1,16 @@
 import { z } from "zod";
-import { StringArrayLengthSchema, StringLengthSchema } from "./commonSchema";
+import {
+  NoteSchema,
+  StringArrayLengthSchema,
+  StringLengthSchema,
+} from "./commonSchema";
 import { LinkSchema } from "./linkSchema";
 
 export const UpdateSessionSchema = z.object({
-  id: z.string(),
   title: z.string(),
   tags: StringArrayLengthSchema(5).optional(),
+  description: NoteSchema.optional(),
+  userId: StringLengthSchema(25),
 });
 
 export const TabGroupSchema = z.object({
@@ -17,15 +22,16 @@ export const TabGroupSchema = z.object({
 });
 
 const LinkBundleSchema = z.object({
-  hostname: StringLengthSchema(25),
+  hostname: z.string(),
   links: z.array(LinkSchema.omit({ userId: true })),
 });
 
 export const SessionSchema = z.object({
   title: z.string(),
   tags: StringArrayLengthSchema(5).optional(),
-  note: StringLengthSchema(200).optional(),
+  description: NoteSchema.optional(),
   miscLinks: z.array(LinkSchema.omit({ userId: true })).optional(),
   tabGroups: z.array(TabGroupSchema).optional(),
   linkBundles: z.array(LinkBundleSchema).optional(),
+  userId: z.string(),
 });

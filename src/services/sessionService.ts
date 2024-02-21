@@ -2,20 +2,22 @@ import { Timestamp } from "firebase-admin/firestore";
 
 import { db } from "../database/firebase";
 import { sessionsEmitter } from "../events/events";
-import { logger } from "../logger";
-import { QueryResult } from "../types/apiTypes";
 import {
   LinkBundle,
+  PagedSessions,
   Session,
   SessionLink,
   SessionPaylaod,
   TabGroup,
   UpdateSessionPayload,
 } from "../types/sessionTypes";
-import { deleteNestedCollection } from "../utils/appUtils";
+import {
+  deleteNestedCollection,
+  logAndRethrowError,
+  validateIfDocExists,
+} from "../utils/appUtils";
 import {
   CREATED_ON,
-  INTERNAL_SERVER_ERROR,
   LINK_BUNDLE_COLLECTION,
   LINK_COLLECTION,
   MISC_LINKS_COLLECTION,
@@ -29,27 +31,19 @@ import {
 } from "../utils/constants";
 
 export const getSessions = async (userId: string) => {
-  let result = <QueryResult>{};
   try {
-    const snapshots = await db
+    const snapshot = await db
       .collection(SESSION_COLLECTION)
-      .where("userId", "==", userId)
+      .where(USER_ID, "==", userId)
       .get();
-    result.successCode = 200;
-    if (!snapshots.empty) {
-      result.data = snapshots.docs.map((doc) => doc.data());
-    } else {
-      result.data = [];
-    }
-  } catch (err) {
-    logger.error(err, "Error occurred while fetching sessions");
-    result.errorCode = 500;
-    result.errorMessage = "Error occurred while fetching sessions";
+
+    return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  } catch (error) {
+    logAndRethrowError(error, "Failed while fetching sessions");
   }
-  return result;
 };
 
-const getSessionFromPayload = (payload: SessionPaylaod) => {
+const getCreatePayload = (payload: SessionPaylaod) => {
   const sessionColors = getTagColors();
   const session: Session = {
     title: payload.title,
@@ -72,13 +66,16 @@ const getSessionFromPayload = (payload: SessionPaylaod) => {
     });
   }
 
+  if (payload.description) {
+    session.description = payload.description;
+  }
+
   return session;
 };
 
-export const createSession = async (payload: SessionPaylaod) => {
-  const result = <QueryResult>{};
+export const saveSession = async (payload: SessionPaylaod) => {
   try {
-    const session = getSessionFromPayload(payload);
+    const session = getCreatePayload(payload);
     const sessionRef = await db.collection(SESSION_COLLECTION).add(session);
 
     await addSessionItems(payload, sessionRef);
@@ -89,44 +86,29 @@ export const createSession = async (payload: SessionPaylaod) => {
     });
 
     sessionsEmitter.emit(SESSION_LINK_SAVED_EVENT, sessionRef.id);
-    result.successCode = 200;
   } catch (error) {
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed while creating a session");
   }
-
-  return result;
 };
 
-export const updateSession = async (payload: UpdateSessionPayload) => {
-  const result = <QueryResult>{};
+export const updateSession = async (
+  payload: UpdateSessionPayload,
+  sessionId: string,
+  userId: string
+) => {
+  await validateIfDocExists(SESSION_COLLECTION, sessionId, userId);
+
   try {
-    const session: Partial<Session> = {
-      title: payload.title,
-    };
-    if (payload.tags) {
-      session.tags = payload.tags.map((tag) => {
-        const colors = getTagColors();
-
-        return {
-          name: tag,
-          bgColor: colors.bg,
-          fgColor: colors.fg,
-        };
-      });
-    }
-    await db.collection(SESSION_COLLECTION).doc(payload.id).update(session);
-    result.successCode = 200;
+    const session: Partial<Session> = getUpdatePayload(payload);
+    await db.collection(SESSION_COLLECTION).doc(sessionId).update(session);
   } catch (error) {
-    logger.error(error, "Error occured while updating session", payload);
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
+    logAndRethrowError(error, "Failed to update session");
   }
-
-  return result;
 };
 
 export const getPagedSessions = async (pageNumber: number, userId: number) => {
-  const result = <QueryResult>{};
+  let result = <PagedSessions>{};
+
   try {
     const offset = (pageNumber - 1) * 20;
     const totalSessions = (
@@ -142,18 +124,47 @@ export const getPagedSessions = async (pageNumber: number, userId: number) => {
       .get();
 
     const sessionPromises = await getSessionsFromSnap(snapshot);
-    result.data = (await Promise.all(sessionPromises)) as unknown as Session[];
 
-    if (snapshot.size < 20) result.nextPage = null;
-    else if (offset + snapshot.size === totalSessions) result.nextPage = null;
-    else result.nextPage = pageNumber + 1;
+    result.sessions = (await Promise.all(
+      sessionPromises
+    )) as unknown as Session[];
 
-    result.successCode = 200;
+    let nextPage: number | null;
+
+    if (snapshot.size < 20) nextPage = null;
+    else if (offset + snapshot.size === totalSessions) nextPage = null;
+    else nextPage = pageNumber + 1;
+
+    result.nextPage = nextPage;
   } catch (error) {
-    console.log(error);
+    logAndRethrowError(error, "Failed while fetching session with page {}", [
+      pageNumber,
+    ]);
   }
+
   return result;
 };
+
+function getUpdatePayload(payload: UpdateSessionPayload) {
+  const session: Partial<Session> = {
+    title: payload.title,
+  };
+
+  if (payload.tags) {
+    session.tags = payload.tags.map((tag) => {
+      const colors = getTagColors();
+
+      return {
+        name: tag,
+        bgColor: colors.bg,
+        fgColor: colors.fg,
+      };
+    });
+  }
+
+  if (payload.description) session.description = payload.description;
+  return session;
+}
 
 async function getSessionsFromSnap(
   sessionSnap: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData>
@@ -179,17 +190,15 @@ async function getSessionsFromSnap(
   });
 }
 
-export const deleteSession = async (sessionId: string) => {
-  const result = <QueryResult>{};
+export const deleteSession = async (sessionId: string, userId: string) => {
+  await validateIfDocExists(SESSION_COLLECTION, sessionId, userId);
   try {
     const sessionRef = db.collection(SESSION_COLLECTION).doc(sessionId);
     await deleteAllSessionItems(sessionRef);
     await sessionRef.delete();
-    result.successCode = 200;
   } catch (error) {
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to delte session {}", [sessionId]);
   }
-  return result;
 };
 
 const deleteAllSessionItems = async (sessionRef: any) => {

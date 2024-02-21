@@ -52,3 +52,8 @@ export interface SessionLink {
   url: string;
   metadata?: LinkMetadata;
 }
+
+export interface PagedSessions {
+  sessions: Session[];
+  nextPage: number | null;
+}
