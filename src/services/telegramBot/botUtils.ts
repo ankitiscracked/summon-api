@@ -37,7 +37,7 @@ import {
   SNIPPET_COLLECTION,
   STREAMS_COLLECTION,
 } from "../../utils/constants";
-import { getAllLinkMixOptions, updateLinkMix } from "../linkMixService";
+import { getLinkMixOptions, updateLinkMix } from "../linkMixService";
 import { saveLink } from "../linkService";
 import {
   getStreamInfo,
@@ -303,10 +303,13 @@ export async function handleLinkInput(
             const choosenMixId =
               selectedLinkmixContext.callbackQuery.data?.split("_")[1]!;
 
-            await updateLinkMix(choosenMixId, {
-              userId: telegramUser.userId,
-              link: { url: ctx.message?.text! },
-            });
+            await updateLinkMix(
+              choosenMixId,
+              {
+                link: { url: ctx.message?.text! },
+              },
+              telegramUser.userId
+            );
 
             await ctx.reply("Link has been saved to the linkmix");
             return;
@@ -545,8 +548,9 @@ async function getSelectedLinkmixContext(
   convo: SummonConversation,
   telegramUser: SummonTelegramUser
 ) {
-  const linkmixOptions = (await getAllLinkMixOptions(telegramUser.userId, ""))
-    .data as GenericOption[];
+  const linkmixOptions = (await getLinkMixOptions(
+    telegramUser.userId
+  )) as GenericOption[];
 
   const buttons = linkmixOptions.map((option) => [
     option.value,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NonStandaloneLinKSchema } from "./linkSchema";
+import { NestedLinkSchema } from "./linkSchema";
 
 export const SaveLinkMixSchema = z.object({
   title: z
@@ -11,7 +11,7 @@ export const SaveLinkMixSchema = z.object({
       message: "Link mix descripton must not be more that 400 characters",
     })
     .optional(),
-  link: NonStandaloneLinKSchema.optional(),
+  link: NestedLinkSchema.optional(),
   linkIds: z.string().array().nonempty().optional(),
   userId: z.string(),
 });

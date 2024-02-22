@@ -63,6 +63,8 @@ export const CREATED_ON = "createdOn";
 export const UPDATED_ON = "updatedOn";
 export const USER_ID = "userId";
 export const TOTAL_ITEMS = "totalItems";
+export const TOTAL_LINKS = "totalLinks";
+export const TELEGRAM_USER_ID = "telegramUserId";
 
 const tagColors = [
   { bg: "#ffe6e2", fg: "#ca3214" },

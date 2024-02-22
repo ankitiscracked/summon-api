@@ -1,102 +1,90 @@
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import {
+  DocumentReference,
+  FieldValue,
+  Timestamp,
+} from "firebase-admin/firestore";
 
 import _ from "lodash";
+import { v4 as uuidv4 } from "uuid";
 import { addNestedCollectionItem, saveItem } from "../database/database";
 import { db } from "../database/firebase";
 import { linkMixEmitter } from "../events/events";
-import { logger } from "../logger";
 import { QueryResult } from "../types/apiTypes";
-import { ItemType } from "../types/commonTypes";
+import { NestedLink, NotePayload } from "../types/commonTypes";
 import {
   LinkMix,
   LinkMixLink,
-  SaveLinkMixPayload,
   MigrateLinksPayload,
+  SaveLinkMixPayload,
   UpdateLinkMixPayload,
 } from "../types/linkMixTypes";
-import { Link } from "../types/linkTypes";
 import {
-  SummonError,
   addStandloneLinksToCollection,
   logAndRethrowError,
   validateIfDocExists,
 } from "../utils/appUtils";
 import {
   CREATED_ON,
-  INTERNAL_SERVER_ERROR,
+  LINKMIX,
   LINKMIX_LINK,
   LINKMIX_LINK_SAVED_EVENT,
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
   PUBLISHED_LINKMIXS_COLLECTION,
+  TOTAL_LINKS,
+  USER_ID,
   getTagColors,
 } from "../utils/constants";
-import { v4 as uuidv4 } from "uuid";
+import { createdOnAndUpdatedOn } from "./telegramBot/botUtils";
 
 export const getLinkMixes = async (
   userId: string,
   limit?: number,
   offset: number = 0
 ) => {
-  const result = <QueryResult>{};
   try {
     const query = db
       .collection(LINK_MIX_COLLECTION)
-      .where("userId", "==", userId)
+      .where(USER_ID, "==", userId)
       .offset(offset)
-      .orderBy("createdOn", "desc");
+      .orderBy(CREATED_ON, "desc");
 
     if (limit) query.limit(limit);
     const snapshot = await query.get();
 
-    result.data = snapshot.docs.map((doc) => ({
+    return snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
-      itemType: "LINKMIX",
+      itemType: LINKMIX,
     }));
-
-    result.successCode = 200;
   } catch (error) {
-    logger.error(
-      error,
-      "Error occured while getting all streams for user id: ",
-      userId
-    );
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
+    logAndRethrowError(error, "Failed to fetch link mixes");
   }
-
-  return result;
 };
 
-export const getAllLinkMixOptions = async (userId: string, query?: string) => {
-  const result = <QueryResult>{};
+export const getLinkMixOptions = async (userId: string, query?: string) => {
   try {
     const snapshot = await db
       .collection(LINK_MIX_COLLECTION)
       .where("title", ">=", query)
       .where("title", "<=", query + "\uf8ff")
-      .where("userId", "==", userId)
+      .where(USER_ID, "==", userId)
       .get();
-    result.data = snapshot.docs
+    return snapshot.docs
       ?.map((doc) => ({ id: doc.id, ...doc.data() } as LinkMix))
       .map((linkMix) => ({
         id: linkMix.id,
         label: linkMix.title,
         value: linkMix.title,
       }));
-    result.successCode = 200;
   } catch (error) {
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
+    logAndRethrowError(error, "Failed to fetch link mix options");
   }
-  return result;
 };
 
-export const getLinkMix = async (linkMixId: string) => {
-  const result = <QueryResult>{};
+export const getLinkMix = async (mixId: string) => {
   try {
-    const docRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
+    const docRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
     const linkMix = (await docRef.get()).data() as LinkMix;
 
     const snapshot = await docRef.collection(LINK_COLLECTION).get();
@@ -107,12 +95,10 @@ export const getLinkMix = async (linkMixId: string) => {
 
     const sorted = _.orderBy([links], "createdOn", "desc");
 
-    result.data = { id: docRef.id, ...linkMix, links: sorted };
-    result.successCode = 200;
+    return { id: docRef.id, ...linkMix, links: sorted };
   } catch (error) {
-    console.log(error);
+    logAndRethrowError(error, "Failed to fetch link mix {}", [mixId]);
   }
-  return result;
 };
 
 export const getPagedMixLinks = async (
@@ -151,10 +137,10 @@ export const getPagedMixLinks = async (
 
     return { ...mix, id: mixRef.id, links: sorted, nextPage: nextPage };
   } catch (error) {
-    console.log(error);
-    throw new SummonError(
-      `Failed while link mix items. Page number:${pageNumber} `,
-      500
+    logAndRethrowError(
+      error,
+      "Failed while fetching link mix links for page number {}",
+      [pageNumber]
     );
   }
 };
@@ -173,34 +159,30 @@ export const getPublishedPageMixLinks = async (
 };
 
 export const getLinkmixInfo = async (mixIs: string) => {
-  const result = <QueryResult>{};
   try {
     const doc = await db.collection(LINK_MIX_COLLECTION).doc(mixIs).get();
-    result.data = { id: doc.id, ...doc.data() };
-    result.successCode = 200;
+    return { id: doc.id, ...doc.data() };
   } catch (error) {
-    logger.error(error, "Error occured while fetching link mix", mixIs);
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to fetch link mix info");
   }
-
-  return result;
 };
 
 export const saveLinkMix = async (payload: SaveLinkMixPayload) => {
-  const result = <QueryResult>{};
   try {
-    const linkMixRef = await createLinkMix(payload);
+    const mixRef = await createLinkMix(payload);
 
-    let backgroundUpdate = <
-      Pick<LinkMix, "updatedOn"> | { totalLinks: FieldValue }
-    >{};
+    let backgroundUpdate = <Partial<LinkMix>>{};
 
-    if (payload.link || payload.linkIds) {
-      backgroundUpdate = await addLinksToLinkMix(
-        payload,
-        linkMixRef,
-        backgroundUpdate
-      );
+    if (payload.link) {
+      await addLinkToLinkMix(mixRef, payload.link);
+      backgroundUpdate = {
+        totalLinks: 1,
+      };
+    } else if (payload.linkIds) {
+      await addStandaloneLinksToLinkmix(mixRef, payload.linkIds);
+      backgroundUpdate = {
+        totalLinks: payload.linkIds.length,
+      };
     }
 
     backgroundUpdate = {
@@ -208,35 +190,33 @@ export const saveLinkMix = async (payload: SaveLinkMixPayload) => {
       updatedOn: Timestamp.now().toMillis(),
     };
 
-    await linkMixRef.update(backgroundUpdate);
-
-    result.successCode = 200;
+    await mixRef.update(backgroundUpdate);
   } catch (error) {
-    logger.error(error, "Failed to save link mix", payload);
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to save link mix: {}", [payload.title]);
   }
-  return result;
 };
 
 export const updateLinkMix = async (
-  linkMixId: string,
-  payload: UpdateLinkMixPayload
+  mixId: string,
+  payload: UpdateLinkMixPayload,
+  userId: string
 ) => {
-  const result = <QueryResult>{};
+  await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
   try {
-    const linkMixRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
+    const mixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
 
-    let backgroundUpdate = <
-      | Pick<LinkMix, "title" | "description" | "updatedOn">
-      | { totalLinks: FieldValue }
-    >{};
+    let backgroundUpdate = <Partial<LinkMix>>{};
 
-    if (payload.link || payload.linkIds) {
-      backgroundUpdate = await addLinksToLinkMix(
-        payload,
-        linkMixRef,
-        backgroundUpdate
-      );
+    if (payload.link) {
+      await addLinkToLinkMix(mixRef, payload.link);
+      backgroundUpdate = {
+        totalLinks: 1,
+      };
+    } else if (payload.linkIds) {
+      await addStandaloneLinksToLinkmix(mixRef, payload.linkIds);
+      backgroundUpdate = {
+        totalLinks: payload.linkIds.length,
+      };
     }
 
     backgroundUpdate = {
@@ -246,173 +226,130 @@ export const updateLinkMix = async (
       updatedOn: Timestamp.now().toMillis(),
     };
 
-    await linkMixRef.update(backgroundUpdate);
-
-    result.successCode = 200;
+    await mixRef.update(backgroundUpdate);
   } catch (error) {
-    console.log(error);
+    logAndRethrowError(error, "Failed to update link mix: {}", [mixId]);
   }
-  return result;
 };
 
-async function addLinksToLinkMix(
-  payload: SaveLinkMixPayload | UpdateLinkMixPayload,
-  linkMixRef: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData>,
-  backgroundUpdate: any
-) {
-  if (payload.link) {
-    const savedDocRef = await addNestedCollectionItem(
-      linkMixRef,
-      LINK_COLLECTION,
-      getLinkMixLinkFromPayload(payload)
-    );
-
-    linkMixEmitter.emit(
-      LINKMIX_LINK_SAVED_EVENT,
-      linkMixRef.id,
-      savedDocRef.id
-    );
-
-    backgroundUpdate = { totalLinks: FieldValue.increment(1) };
-  } else if (payload.linkIds) {
-    const savedLinkRefs = await addStandloneLinksToCollection(
-      payload.linkIds,
-      linkMixRef
-    );
-
-    // populate the metadata for all the saved link mix links
-    savedLinkRefs.forEach((ref) =>
-      linkMixEmitter.emit(LINKMIX_LINK_SAVED_EVENT, linkMixRef.id, ref.id)
-    );
-
-    backgroundUpdate = {
-      totalLinks: FieldValue.increment(payload.linkIds.length),
-    };
-  }
-  return backgroundUpdate;
-}
-
-async function getLinksFromIds(linkIds: string[]) {
-  const promises = linkIds.map((linkId) =>
-    db.collection(LINK_COLLECTION).doc(linkId).get()
+async function addLinkToLinkMix(mixRef: DocumentReference, link: NestedLink) {
+  const savedDocRef = await addNestedCollectionItem(
+    mixRef,
+    LINK_COLLECTION,
+    createNestedLinkPayload(link)
   );
 
-  const snapshots = await Promise.all(promises);
-  return snapshots.map((doc) => ({ id: doc.id, ...doc.data() })) as Link[];
+  linkMixEmitter.emit(LINKMIX_LINK_SAVED_EVENT, mixRef, savedDocRef.id);
+}
+
+async function addStandaloneLinksToLinkmix(
+  mixRef: DocumentReference,
+  linkIds: string[]
+) {
+  const savedLinkRefs = await addStandloneLinksToCollection(linkIds, mixRef);
+
+  // populate the metadata for all the saved link mix links
+  savedLinkRefs.forEach((ref) =>
+    linkMixEmitter.emit(LINKMIX_LINK_SAVED_EVENT, mixRef.id, ref.id)
+  );
 }
 
 async function createLinkMix(
   payload: SaveLinkMixPayload | MigrateLinksPayload
 ) {
   const { fg, bg } = getTagColors();
+
   const linkMix: LinkMix = {
     title: payload.title!,
     description: payload.description,
     published: false,
     createdOn: Timestamp.now().toMillis(),
-    views: 0,
-    hearts: 0,
     bgColor: bg,
     fgColor: fg,
-    itemType: "LINKMIX",
+    itemType: LINKMIX,
     userId: payload.userId,
   };
+
   return await saveItem(LINK_MIX_COLLECTION, linkMix);
 }
 
-const getLinkMixLinkFromPayload = (
-  payload: SaveLinkMixPayload | UpdateLinkMixPayload
-) => {
-  const link: LinkMixLink = {
-    url: payload.link!.url,
-    createdOn: Timestamp.now().toMillis(),
-    updatedOn: Timestamp.now().toMillis(),
+const createNestedLinkPayload = (link: NestedLink) => {
+  const nestedLink: LinkMixLink = {
+    url: link!.url,
+    ...createdOnAndUpdatedOn(),
     itemType: LINKMIX_LINK,
   };
 
-  if (payload.link!.title) link.title = payload.link!.title;
-  if (payload.link!.note) link.note = payload.link!.note;
+  if (link!.title) nestedLink.title = link!.title;
+  if (link!.note) nestedLink.note = link!.note;
 
   return link;
 };
 
 export const getTopLinkMixes = async (userId: string) => {
-  const result = <QueryResult>{};
-
   try {
     const snapshot = await db
       .collection(LINK_MIX_COLLECTION)
-      .orderBy("totalLinks", "desc")
+      .where(USER_ID, "==", userId)
+      .orderBy(TOTAL_LINKS, "desc")
       .limit(5)
       .get();
 
-    result.data = snapshot.docs.map((doc) => ({
+    return snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
-      itemType: "LINKMIX",
+      itemType: LINKMIX,
     }));
-
-    result.successCode = 200;
   } catch (error) {
-    logger.error(
-      error,
-      "Error occured while getting top streams for user id: ",
-      userId
-    );
-    result.errorCode = 500;
-    result.errorMessage = INTERNAL_SERVER_ERROR;
+    logAndRethrowError(error, "Failed to fetch top link mixes");
   }
-  return result;
 };
 
 export const deleteLinkMixLink = async (
   mixId: string,
   linkId: string,
-  itemType: ItemType
+  userId: string
 ) => {
-  const result = <QueryResult>{};
-
+  await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
   try {
-    const docRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
-    if (itemType === "LINK") {
-      await docRef.update({ linkids: FieldValue.arrayRemove(linkId) });
-    } else if (itemType === LINKMIX_LINK) {
-      await docRef.collection(LINK_COLLECTION).doc(linkId).delete();
-    } else throw new Error("Item type is not supported");
-    result.successCode = 200;
+    await db
+      .collection(LINK_MIX_COLLECTION)
+      .doc(mixId)
+      .collection(LINK_COLLECTION)
+      .doc(linkId)
+      .delete();
   } catch (error) {
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to delete link {} from link mix {}", [
+      linkId,
+      mixId,
+    ]);
   }
-  return result;
 };
 
 export const delelteLinkmixLinks = async (
-  linkMixId: string,
-  linkIds: string[]
+  mixId: string,
+  linkIds: string[],
+  userId: string
 ) => {
-  const result = <QueryResult>{};
+  await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
   try {
     const batch = db.batch();
     const nestedLinksRef = db
       .collection(LINK_MIX_COLLECTION)
-      .doc(linkMixId)
+      .doc(mixId)
       .collection(LINK_COLLECTION);
 
     linkIds.forEach((id) => batch.delete(nestedLinksRef.doc(id)));
 
     await batch.commit();
-    result.successCode = 200;
   } catch (error) {
-    console.log("Failed while deleting links from the link mix");
+    logAndRethrowError(error, "Failed while deleting links from the link mix");
   }
-  return result;
 };
 
-export const getCoverImageUrl = async (linkMixId: string) => {
-  const result = <QueryResult>{};
-
+export const getCoverImageUrl = async (mixId: string) => {
   try {
-    const linkMixRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
+    const linkMixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
     const links = (await linkMixRef.collection(LINK_COLLECTION).get()).docs.map(
       (doc) => doc.data() as LinkMixLink
     );
@@ -422,14 +359,12 @@ export const getCoverImageUrl = async (linkMixId: string) => {
     );
     const linkForCoverImage = _.sample(linksWithImage);
 
-    result.data = { coverImageUrl: linkForCoverImage?.metadata!.image };
-    result.successCode = 200;
+    return { coverImageUrl: linkForCoverImage?.metadata!.image };
   } catch (error) {
-    console.log(error);
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to get image cover for link mix {}", [
+      mixId,
+    ]);
   }
-
-  return result;
 };
 
 export const saveLinkMixFromExistingLinks = async (
@@ -493,42 +428,29 @@ async function migrateExistingLinks(
   });
 }
 
-export const deleteLinkMix = async (linkMixId: string) => {
-  const result = <QueryResult>{};
+export const deleteLinkMix = async (mixId: string, userId: string) => {
+  await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
   try {
-    const linkMixRef = db.collection(LINK_MIX_COLLECTION).doc(linkMixId);
-    const linksRef = linkMixRef.collection(LINK_COLLECTION);
+    const mixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
+    const linksRef = mixRef.collection(LINK_COLLECTION);
 
     await delelteLinkmixLinks(
-      linkMixId,
-      (await linksRef.listDocuments()).map((doc) => doc.id)
+      mixId,
+      (await linksRef.listDocuments()).map((doc) => doc.id),
+      userId
     );
 
-    await linkMixRef.delete();
-    result.successCode = 200;
+    await mixRef.delete();
   } catch (error) {
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to delete link mix {}", [mixId]);
   }
-  return result;
 };
 
 export async function publishLinkmix(mixId: string, userId: string) {
-  const result = <QueryResult>{};
+  await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
 
   try {
     const mixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
-    const mixDoc = await mixRef.get();
-
-    if (!mixDoc.exists) {
-      result.errorCode = 404;
-      return result;
-    }
-
-    const mix = mixDoc.data() as LinkMix;
-    if (mix.userId !== userId) {
-      result.errorCode = 403;
-      return result;
-    }
 
     const uuid = uuidv4();
     const doc = db.collection(PUBLISHED_LINKMIXS_COLLECTION).doc(uuid);
@@ -544,26 +466,16 @@ export async function publishLinkmix(mixId: string, userId: string) {
       publishedOn: Timestamp.now().toMillis(),
       publishedUuid: uuid,
     });
-
-    result.data = { publishedUuid: uuid };
-    result.successCode = 200;
   } catch (error) {
-    console.log(error);
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to publish link mix {}", [mixId]);
   }
-  return result;
 }
 
 export async function unpublishLinkmix(mixId: string, userId: string) {
-  const result = <QueryResult>{};
+  await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
 
   try {
-    const mix = (await getLinkmixInfo(mixId)).data as LinkMix;
-
-    if (mix.userId !== userId) {
-      result.errorCode = 403;
-      return result;
-    }
+    const mix = (await getLinkmixInfo(mixId)) as LinkMix;
 
     await db
       .collection(PUBLISHED_LINKMIXS_COLLECTION)
@@ -574,21 +486,19 @@ export async function unpublishLinkmix(mixId: string, userId: string) {
       publishedOn: FieldValue.delete(),
       publishedUuid: FieldValue.delete(),
     });
-    result.successCode = 200;
   } catch (error) {
-    console.log(error);
-    result.errorCode = 500;
+    logAndRethrowError(error, "Failed to unpublish link mix {}", [mixId]);
   }
-  return result;
 }
 
 export const updateNote = async (
   mixId: string,
   linkId: string,
-  payload: any
+  note: NotePayload,
+  userId: string
 ) => {
+  await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
   try {
-    const note = payload.note;
     await db
       .collection(LINK_MIX_COLLECTION)
       .doc(mixId)

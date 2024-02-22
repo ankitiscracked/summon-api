@@ -14,7 +14,7 @@ export const LinkSchema = z.object({
   userId: z.string(),
 });
 
-export const NonStandaloneLinKSchema = z.object({
+export const NestedLinkSchema = z.object({
   title: z.string().optional(),
   url: z.string(),
   note: NoteSchema.optional(),

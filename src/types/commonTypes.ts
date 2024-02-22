@@ -20,6 +20,8 @@ import {
   StreamNote,
   StreamSnippet,
 } from "./streamTypes";
+import { NestedLinkSchema } from "../validation/linkSchema";
+import { NoteSchema } from "../validation/commonSchema";
 
 export interface ItemAction extends z.infer<typeof ItemActionSchema> {
   createdOn: number;
@@ -50,11 +52,7 @@ export type ColoredTag = {
   fgColor: string;
 };
 
-export interface NotePayload {
-  chunks: string[];
-  userId: string;
-}
-
+export type NotePayload = z.infer<typeof NoteSchema>;
 export interface Topic {
   topicId?: string;
   title: string;
@@ -165,10 +163,7 @@ export type NestedSummonCollections =
   | "linkBundles"
   | "miscLinks";
 
-export interface NestedLink
-  extends Omit<Link, "title" | "userId" | "topics" | "tags"> {
-  title?: string;
-}
+export type NestedLink = z.infer<typeof NestedLinkSchema>;
 interface SessionData {
   lastInlineMessageId: number;
   // ... more session data go here

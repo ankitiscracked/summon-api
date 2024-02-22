@@ -324,12 +324,14 @@ export const addEmailToWaitlist = async (email: string) => {
 };
 
 export const getTelegramUser = async (userId: string) => {
+  console.log(userId);
   let result = <QueryResult>{};
   try {
     const doc = await db
       .collection(TELEGRAM_USERS_COLLECTION)
       .doc(userId)
       .get();
+    console.log(doc.data());
     if (!doc.exists) {
       result.errorCode = 404;
     } else {

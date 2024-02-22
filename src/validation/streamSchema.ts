@@ -5,7 +5,7 @@ import {
   StringArrayLengthSchema,
   StringLengthSchema,
 } from "./commonSchema";
-import { NonStandaloneLinKSchema } from "./linkSchema";
+import { NestedLinkSchema } from "./linkSchema";
 
 export const StreamItemTypeSchema = z.enum([LINK, IMAGE, NOTE, SNIPPET]);
 
@@ -29,7 +29,7 @@ export const StreamSnippetSchema = z.object({
 
 export const StreamSchema = z.object({
   description: z.string().optional(),
-  link: NonStandaloneLinKSchema.optional(),
+  link: NestedLinkSchema.optional(),
   image: StreamImageSchema.optional(),
   snippet: StreamSnippetSchema.optional(),
   note: StreamNoteSchema.optional(),

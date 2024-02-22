@@ -16,10 +16,13 @@ import {
   handleCreateStream,
   registerStreamCommandHandlers,
 } from "./commands/streamCommandHandlers";
+import { verifyTelegramUser } from "../../middlewares/authMiddlewares";
 
 const bot = new Bot<SummonContext>(process.env.TELEGRAM_BOT_TOKEN!);
 bot.api.setWebhook(process.env.TELEGRAM_BOT_WEBHOOK_URL!);
 
+// register middlewares
+bot.use(verifyTelegramUser);
 bot.use(
   session({
     initial() {

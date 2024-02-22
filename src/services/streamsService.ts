@@ -357,7 +357,7 @@ export const getTopStreams = async (userId: string) => {
 };
 
 export const deleteStream = async (streamId: string, userId: string) => {
-  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
+  await validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
   try {
     await deleteAllStreamItems(streamId);
     await db.collection(STREAMS_COLLECTION).doc(streamId).delete();
@@ -384,7 +384,7 @@ export const deleteSteamItems = async (
   items: SelectedStreamItem[],
   userId: string
 ) => {
-  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
+  await validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
   try {
     await db.runTransaction(async (transaction) => {
       const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
@@ -661,7 +661,7 @@ function assertNever(x: never): never {
 }
 
 export async function publishStream(streamId: string, userId: string) {
-  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
+  await validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
 
   try {
     const streamRef = db.collection(STREAMS_COLLECTION).doc(streamId);
@@ -692,7 +692,7 @@ export async function publishStream(streamId: string, userId: string) {
 }
 
 export async function unpublishStream(streamId: string, userId: string) {
-  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
+  await validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
   try {
     const stream = (await getStreamInfo(streamId)).data as Stream;
 
@@ -737,6 +737,7 @@ export async function getPagedStreamItems(
 
   try {
     const { id, ...rest } = stream;
+    const exposedStream = userId ? stream : rest;
 
     const before =
       pageNumber === 1
@@ -752,7 +753,7 @@ export async function getPagedStreamItems(
     );
 
     return {
-      ...rest,
+      ...exposedStream,
       items: items,
       nextPage: nextPageExists ? pageNumber + 1 : null,
     } as StreamResult;
@@ -869,7 +870,7 @@ export const updateNote = async (
   payload: UpdateNotePayload,
   userId: string
 ) => {
-  validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
+  await validateIfDocExists(STREAMS_COLLECTION, streamId, userId);
   try {
     const itemType = payload.itemType;
     const note = payload.note;

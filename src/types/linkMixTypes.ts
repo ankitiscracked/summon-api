@@ -14,8 +14,6 @@ export interface LinkMix extends SaveLinkMixPayload {
   links?: LinkMixLink[];
   published: boolean;
   publishedOn?: number;
-  views: number;
-  hearts: number;
   bgColor: string;
   fgColor: string;
   itemType: ItemType;
