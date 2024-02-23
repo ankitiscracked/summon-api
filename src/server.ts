@@ -19,6 +19,7 @@ import publicRouter from "./routes/publicRouter";
 import sessRouter from "./routes/sessRouter";
 import streamRouter from "./routes/streamsRouter";
 import userRouter from "./routes/userRouter";
+import searchRouter from "./routes/searchRouter";
 import telegramBot from "./services/telegramBot/telegramBotService";
 import { ZodError } from "zod";
 
@@ -50,6 +51,7 @@ app.use("/analytics", analyticsRouter);
 app.use("/notes", notesRouter);
 app.use("/linkmixes", linkMixRouter);
 app.use("/streams", streamRouter);
+app.use("/search", searchRouter);
 
 // global error handler
 app.use((error: any, req: Request, res: Response, next: NextFunction) => {

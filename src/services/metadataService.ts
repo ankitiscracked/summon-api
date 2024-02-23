@@ -23,6 +23,7 @@ const scraper = require("metascraper")([
   require("metascraper-logo")(),
   require("metascraper-logo-favicon")(),
   require("metascraper-twitter")(),
+  require("metascraper-instagram")(),
 ]);
 
 export const updateAndIndexLinkMetadata = async (link: Link) => {

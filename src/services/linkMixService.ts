@@ -62,7 +62,7 @@ export const getLinkMixes = async (
   }
 };
 
-export const getLinkMixOptions = async (userId: string, query?: string) => {
+export const getLinkMixOptions = async (userId: string, query = "") => {
   try {
     const snapshot = await db
       .collection(LINK_MIX_COLLECTION)
@@ -239,7 +239,7 @@ async function addLinkToLinkMix(mixRef: DocumentReference, link: NestedLink) {
     createNestedLinkPayload(link)
   );
 
-  linkMixEmitter.emit(LINKMIX_LINK_SAVED_EVENT, mixRef, savedDocRef.id);
+  linkMixEmitter.emit(LINKMIX_LINK_SAVED_EVENT, mixRef.id, savedDocRef.id);
 }
 
 async function addStandaloneLinksToLinkmix(
@@ -283,7 +283,7 @@ const createNestedLinkPayload = (link: NestedLink) => {
   if (link!.title) nestedLink.title = link!.title;
   if (link!.note) nestedLink.note = link!.note;
 
-  return link;
+  return nestedLink;
 };
 
 export const getTopLinkMixes = async (userId: string) => {

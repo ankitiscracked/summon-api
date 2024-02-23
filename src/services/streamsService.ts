@@ -250,7 +250,7 @@ export const getStreamInfo = async (streamId: string) => {
   return result;
 };
 
-export const getStreamOptions = async (userId: string, query?: string) => {
+export const getStreamOptions = async (userId: string, query = "") => {
   try {
     const snapshot = await db
       .collection(STREAMS_COLLECTION)

@@ -21,7 +21,7 @@ import {
   StreamSnippet,
 } from "./streamTypes";
 import { NestedLinkSchema } from "../validation/linkSchema";
-import { NoteSchema } from "../validation/commonSchema";
+import { NoteSchema, SearchParamsSchema } from "../validation/commonSchema";
 
 export interface ItemAction extends z.infer<typeof ItemActionSchema> {
   createdOn: number;
@@ -186,3 +186,5 @@ export interface GenericOption {
   label: string;
   value: string;
 }
+
+export type SearchParams = z.infer<typeof SearchParamsSchema>;

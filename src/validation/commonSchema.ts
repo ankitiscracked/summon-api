@@ -27,9 +27,15 @@ export const StringArrayLengthSchema = (length: number) =>
       (val) => ({})
     );
 
-export const ItemTypeSchema = z
-  .enum([LINK, SESSION, TAG, TOPIC, LINKMIX, LINKMIX_LINK, STREAM_LINK])
-  .refine(async (val) => ({}));
+export const ItemTypeSchema = z.enum([
+  LINK,
+  SESSION,
+  TAG,
+  TOPIC,
+  LINKMIX,
+  LINKMIX_LINK,
+  STREAM_LINK,
+]);
 
 export const CountSchema = (count: number) =>
   z.string().refine(
@@ -48,4 +54,11 @@ export const GetSchema = z.object({
 
 export const UrlSchema = z.object({
   url: z.string().url({ message: "Provided string is not a valid URL" }),
+});
+
+export const SearchParamsSchema = z.object({
+  type: z.enum(["TAG", "TOPIC"]),
+  itemType: ItemTypeSchema.optional(),
+  value: z.string(),
+  pageNumber: z.string().transform((val) => parseInt(val)),
 });
