@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { Timestamp } from "firebase-admin/firestore";
+import { Timestamp, WhereFilterOp } from "firebase-admin/firestore";
 import { Session } from "inspector";
 import { db } from "../database/firebase";
 import { SearchParams } from "../types/commonTypes";
@@ -19,7 +19,7 @@ export const getSearchResults = async (
   let result = <{ items: Array<Link | Session>; nextPage: number | null }>{};
 
   if (searchParams.type === "TOPIC") {
-    if (searchParams.itemType !== "LINK") {
+    if (searchParams.itemType && searchParams.itemType !== "LINK") {
       throw new SummonError(
         `Item type ${searchParams.itemType} doesn't support topics`
       );
@@ -30,31 +30,37 @@ export const getSearchResults = async (
       LINK_COLLECTION,
       "topic",
       searchParams.value,
+      "==",
       userId
     );
   } else {
-    if (searchParams.itemType && searchParams.itemType === "SESSION") {
+    if (searchParams.itemType) {
       result = await getPageSearchResults<Session>(
         searchParams.pageNumber,
-        SESSION_COLLECTION,
-        "tag",
+        searchParams.itemType === "LINK" ? LINK_COLLECTION : SESSION_COLLECTION,
+        "tags",
         searchParams.value,
+        "array-contains",
         userId
       );
     } else {
       const linkResults = await getPageSearchResults<Link>(
         searchParams.pageNumber,
         LINK_COLLECTION,
-        "topic",
+        "tags",
         searchParams.value,
+        "array-contains",
         userId
       );
+
+      console.log("link results", linkResults);
 
       const sessionResults = await getPageSearchResults<Session>(
         searchParams.pageNumber,
         SESSION_COLLECTION,
-        "tag",
+        "tags",
         searchParams.value,
+        "array-contains",
         userId
       );
 
@@ -72,40 +78,33 @@ async function getPageSearchResults<T>(
   pageNumber: number,
   collection: string,
   queryKey: string,
-  queryValue: string,
+  queryValue: any,
+  operator: WhereFilterOp,
   userId: string
 ) {
-  const before =
-    pageNumber === 1
-      ? Timestamp.now().toMillis()
-      : dayjs()
-          .subtract(pageNumber - 1, "m")
-          .valueOf();
-  const after = dayjs().subtract(pageNumber, "m").valueOf();
+  const offset = (pageNumber - 1) * 20;
+  const totalItems = (await db.collection(collection).count().get()).data()
+    .count;
 
   const snapshot = await db
     .collection(collection)
     .where(USER_ID, "==", userId)
-    .where(queryKey, "==", queryValue)
-    .where("createdOn", "<=", before)
-    .where("createdOn", ">=", after)
+    .where(queryKey, operator, queryValue)
+    .limit(20)
+    .offset(offset)
+    .orderBy(CREATED_ON, "desc")
     .get();
-
-  const nextPageExists =
-    (
-      await db
-        .collection(collection)
-        .where(CREATED_ON, "<", before)
-        .count()
-        .get()
-    ).data().count > 0;
 
   const items = snapshot.docs.map((doc) => ({
     id: doc.id,
     ...doc.data(),
   })) as T[];
 
-  const nextPage = nextPageExists ? pageNumber + 1 : null;
+  let nextPage: number | null;
+
+  if (snapshot.size < 20) nextPage = null;
+  else if (offset + snapshot.size === totalItems) nextPage = null;
+  else nextPage = pageNumber + 1;
 
   return { items, nextPage };
 }

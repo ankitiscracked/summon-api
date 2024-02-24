@@ -5,6 +5,7 @@ import {
 } from "../validation/linkmixSchema";
 import { ItemType } from "./commonTypes";
 import { Link } from "./linkTypes";
+import { FieldValue } from "firebase-admin/firestore";
 
 export type SaveLinkMixPayload = z.infer<typeof SaveLinkMixSchema>;
 
@@ -20,7 +21,7 @@ export interface LinkMix extends SaveLinkMixPayload {
   createdOn: number;
   updatedOn?: number;
   userId: string;
-  totalLinks?: number;
+  totalLinks?: FieldValue | number;
   publishedUuid?: string;
 }
 

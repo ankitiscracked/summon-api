@@ -30,8 +30,8 @@ export type Link = Omit<z.infer<typeof LinkSchema>, "topic" | "tags"> & {
   itemType: ItemType;
   metadata?: LinkMetadata;
   userId: string;
-  topic?: ColoredTag;
-  tags?: ColoredTag[];
+  topic?: string;
+  tags?: string[];
 };
 
 export interface CopiedLinkIds {

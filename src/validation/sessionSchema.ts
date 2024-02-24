@@ -8,7 +8,7 @@ import { LinkSchema } from "./linkSchema";
 
 export const UpdateSessionSchema = z.object({
   title: z.string(),
-  tags: StringArrayLengthSchema(5).optional(),
+  tags: z.string().array().optional(),
   description: NoteSchema.optional(),
   userId: StringLengthSchema(25),
 });
@@ -28,7 +28,7 @@ const LinkBundleSchema = z.object({
 
 export const SessionSchema = z.object({
   title: z.string(),
-  tags: StringArrayLengthSchema(5).optional(),
+  tags: z.string().array().optional(),
   description: NoteSchema.optional(),
   miscLinks: z.array(LinkSchema.omit({ userId: true })).optional(),
   tabGroups: z.array(TabGroupSchema).optional(),

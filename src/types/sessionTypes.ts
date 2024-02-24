@@ -39,7 +39,7 @@ export type Session = Omit<z.infer<typeof SessionSchema>, "tags"> & {
   openCount: number;
   itemType: ItemType;
   userId: string;
-  tags?: ColoredTag[];
+  tags?: string[];
   bgColor: string;
   fgColor: string;
 };

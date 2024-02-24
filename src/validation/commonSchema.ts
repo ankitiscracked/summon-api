@@ -23,7 +23,7 @@ export const StringArrayLengthSchema = (length: number) =>
     .string()
     .array()
     .refine(
-      async (val) => val && val.length <= length,
+      (val) => val && val.length <= length,
       (val) => ({})
     );
 

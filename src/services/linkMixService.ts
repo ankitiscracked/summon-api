@@ -25,6 +25,7 @@ import {
 } from "../utils/appUtils";
 import {
   CREATED_ON,
+  UPDATED_ON,
   LINKMIX,
   LINKMIX_LINK,
   LINKMIX_LINK_SAVED_EVENT,
@@ -47,7 +48,7 @@ export const getLinkMixes = async (
       .collection(LINK_MIX_COLLECTION)
       .where(USER_ID, "==", userId)
       .offset(offset)
-      .orderBy(CREATED_ON, "desc");
+      .orderBy(UPDATED_ON, "desc");
 
     if (limit) query.limit(limit);
     const snapshot = await query.get();
@@ -120,7 +121,7 @@ export const getPagedMixLinks = async (
       .collection(LINK_COLLECTION)
       .limit(limit)
       .offset(offset)
-      .orderBy(CREATED_ON)
+      .orderBy(UPDATED_ON, "desc")
       .get();
 
     const links = snapshot.docs.map((doc) => ({
@@ -210,12 +211,12 @@ export const updateLinkMix = async (
     if (payload.link) {
       await addLinkToLinkMix(mixRef, payload.link);
       backgroundUpdate = {
-        totalLinks: 1,
+        totalLinks: FieldValue.increment(1),
       };
     } else if (payload.linkIds) {
       await addStandaloneLinksToLinkmix(mixRef, payload.linkIds);
       backgroundUpdate = {
-        totalLinks: payload.linkIds.length,
+        totalLinks: FieldValue.increment(payload.linkIds.length),
       };
     }
 
@@ -334,14 +335,14 @@ export const delelteLinkmixLinks = async (
   await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
   try {
     const batch = db.batch();
-    const nestedLinksRef = db
-      .collection(LINK_MIX_COLLECTION)
-      .doc(mixId)
-      .collection(LINK_COLLECTION);
+    const mixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
 
-    linkIds.forEach((id) => batch.delete(nestedLinksRef.doc(id)));
+    linkIds.forEach((id) =>
+      batch.delete(mixRef.collection(LINK_COLLECTION).doc(id))
+    );
 
     await batch.commit();
+    await mixRef.update({ TOTAL_LINKS: FieldValue.increment(-linkIds.length) });
   } catch (error) {
     logAndRethrowError(error, "Failed while deleting links from the link mix");
   }

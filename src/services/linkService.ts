@@ -40,28 +40,8 @@ const createLink = (payload: LinkPayload) => {
   };
 
   if (payload.title) link.title = payload.title;
-
-  if (payload.topic) {
-    const colors = getTagColors();
-
-    link.topic = {
-      name: payload.topic,
-      bgColor: colors.bg,
-      fgColor: colors.fg,
-    };
-  }
-
-  if (payload.tags) {
-    link.tags = payload.tags.map((tag) => {
-      const colors = getTagColors();
-
-      return {
-        name: tag,
-        bgColor: colors.bg,
-        fgColor: colors.fg,
-      };
-    });
-  }
+  if (payload.topic) link.topic = payload.topic;
+  if (payload.tags) link.tags = payload.tags;
   if (payload.note) link.note = payload.note;
 
   return link;

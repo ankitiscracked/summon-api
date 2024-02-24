@@ -55,16 +55,7 @@ const getCreatePayload = (payload: SessionPaylaod) => {
     bgColor: sessionColors.bg,
     fgColor: sessionColors.fg,
   };
-  if (payload.tags) {
-    session.tags = payload.tags.map((tag) => {
-      const colors = getTagColors();
-      return {
-        name: tag,
-        bgColor: colors.bg,
-        fgColor: colors.fg,
-      };
-    });
-  }
+  if (payload.tags) session.tags = payload.tags;
 
   if (payload.description) {
     session.description = payload.description;
@@ -150,18 +141,7 @@ function getUpdatePayload(payload: UpdateSessionPayload) {
     title: payload.title,
   };
 
-  if (payload.tags) {
-    session.tags = payload.tags.map((tag) => {
-      const colors = getTagColors();
-
-      return {
-        name: tag,
-        bgColor: colors.bg,
-        fgColor: colors.fg,
-      };
-    });
-  }
-
+  if (payload.tags) session.tags = payload.tags;
   if (payload.description) session.description = payload.description;
   return session;
 }
