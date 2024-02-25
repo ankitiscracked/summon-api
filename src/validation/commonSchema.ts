@@ -44,7 +44,7 @@ export const CountSchema = (count: number) =>
   );
 
 export const NoteSchema = z.object({
-  chunks: z.string().array().optional(),
+  chunks: z.string().array(),
 });
 
 export const GetSchema = z.object({

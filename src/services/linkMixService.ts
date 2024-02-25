@@ -83,6 +83,26 @@ export const getLinkMixOptions = async (userId: string, query = "") => {
   }
 };
 
+export const getAllLinkMixOptionsAscByUpdated = async (userId: string) => {
+  try {
+    const snapshot = await db
+      .collection(LINK_MIX_COLLECTION)
+      .where(USER_ID, "==", userId)
+      .orderBy(UPDATED_ON, "asc")
+      .get();
+
+    return snapshot.docs
+      ?.map((doc) => ({ id: doc.id, ...doc.data() } as LinkMix))
+      .map((linkMix) => ({
+        id: linkMix.id,
+        label: linkMix.title,
+        value: linkMix.title,
+      }));
+  } catch (error) {
+    logAndRethrowError(error, "Failed to fetch link mix options");
+  }
+};
+
 export const getLinkMix = async (mixId: string) => {
   try {
     const docRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);

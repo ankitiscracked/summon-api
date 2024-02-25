@@ -6,7 +6,11 @@ import { db } from "../../database/firebase";
 import { SummonContext } from "../../types/commonTypes";
 import { STREAMS_COLLECTION, TRY_SUMMON_BOT } from "../../utils/constants";
 import { saveStream } from "../streamsService";
-import { handleLinkInput, handleTextInput } from "./botUtils";
+import {
+  handleForwardedMessageInput,
+  handleLinkInput,
+  handleTextInput,
+} from "./botUtils";
 import { registerLinkCommandHandlers } from "./commands/linkCommandHandlers";
 import {
   handleCreateLinkmix,
@@ -37,6 +41,7 @@ bot.use(createConversation(handleLinkInput));
 bot.use(createConversation(handleTextInput));
 bot.use(createConversation(handleCreateStream));
 bot.use(createConversation(handleCreateLinkmix));
+bot.use(createConversation(handleForwardedMessageInput));
 
 registerLinkCommandHandlers(bot);
 registerLinkmixCommandHandlers(bot);
@@ -50,6 +55,10 @@ bot.command("start", (ctx) => {
   ctx.reply(
     "So happy to see you here. Drop web links or text here to save them to Summon"
   );
+});
+
+bot.on("message:forward_origin:user", async (ctx) => {
+  await ctx.conversation.enter("handleForwardedMessageInput");
 });
 
 bot.on("message::url", async (ctx) => {

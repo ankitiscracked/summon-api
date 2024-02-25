@@ -22,6 +22,10 @@ const scraper = require("metascraper")([
   require("metascraper-image")(),
   require("metascraper-logo")(),
   require("metascraper-logo-favicon")(),
+  require("metascraper-author")(),
+  require("metascraper-date")(),
+  require("metascraper-publisher")(),
+  require("metascraper-iframe")(),
   require("metascraper-twitter")(),
   require("metascraper-instagram")(),
 ]);

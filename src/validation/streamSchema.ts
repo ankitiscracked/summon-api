@@ -45,7 +45,6 @@ export const SaveStreamSchema = StreamSchema.extend({
 export const UpdateStreamSchema = StreamSchema.extend({
   title: z.string().optional(),
   description: z.string().optional(),
-  streamId: z.string(),
 });
 
 export const SeletectStreamItemSchema = z.object({

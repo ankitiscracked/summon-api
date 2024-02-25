@@ -1,6 +1,6 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { InlineKeyboard } from "grammy";
-import { CallbackQuery } from "grammy/types";
+import { CallbackQuery, MessageOriginUser } from "grammy/types";
 import _ from "lodash";
 import { db } from "../../database/firebase";
 import {
@@ -37,13 +37,21 @@ import {
   SNIPPET_COLLECTION,
   STREAMS_COLLECTION,
 } from "../../utils/constants";
-import { getLinkMixOptions, updateLinkMix } from "../linkMixService";
+import {
+  getAllLinkMixOptionsAscByUpdated,
+  getLinkMixOptions,
+  updateLinkMix,
+} from "../linkMixService";
 import { saveLink } from "../linkService";
 import {
+  getAllStreamOptionsAscByUpdated,
   getStreamInfo,
   getStreamOptions,
+  getStreamRefByTitle,
   updateStream,
 } from "../streamsService";
+import { isUrl } from "../../utils/appUtils";
+import { NotePayload } from "../../types/commonTypes";
 
 export async function replyWithRecentItemsAndOffset(
   telegramUserId: number,
@@ -250,6 +258,68 @@ export function getCurrentOffset(callbackQuery: CallbackQuery) {
   return parseInt(offset);
 }
 
+export async function handleForwardedMessageInput(
+  convo: SummonConversation,
+  ctx: SummonContext
+) {
+  const telegramUserId = ctx.from?.id!;
+  const telegramUser = (await getTelegramUser(
+    telegramUserId
+  )) as SummonTelegramUser;
+
+  await replyWithInlineKeyboard(
+    ctx,
+    [["Pass", "pass"]],
+    "Add a note or click pass to save the item"
+  );
+
+  const noteContext = await convo.wait();
+
+  let note: NotePayload | undefined;
+  if (noteContext.message) {
+    note = {
+      chunks: noteContext.message.text!.split("\n"),
+      ...createdOnAndUpdatedOn(),
+    };
+  }
+
+  const sender = ctx.message?.forward_origin as MessageOriginUser;
+  const senderName = sender.sender_user.first_name;
+  const receiverName = ctx.from?.first_name;
+
+  const streamRef = await getStreamRefByTitle(
+    `${senderName} <> ${receiverName}`,
+    telegramUser.userId
+  );
+
+  let payload: UpdateStreamPayload;
+  if (isUrl(ctx.message?.text!)) {
+    payload = {
+      link: { url: ctx.message?.text! },
+      userId: telegramUser.userId,
+    };
+    if (note) payload.link!.note = note;
+  } else {
+    const message = ctx.message?.text!;
+    payload = {
+      snippet: {
+        chunks: message.split("\n"),
+        ...createdOnAndUpdatedOn(),
+        sourceUrl: `${senderName} said`,
+      },
+      userId: telegramUser.userId,
+    };
+    if (note) payload.snippet!.note = note;
+  }
+
+  await updateStream(streamRef?.id!, {
+    title: `${senderName} <> ${receiverName}`,
+    ...payload,
+  });
+  ctx.reply(`Item has been saved to stream: ${senderName} <> ${receiverName}`);
+  return;
+}
+
 export async function handleLinkInput(
   convo: SummonConversation,
   ctx: SummonContext
@@ -426,7 +496,6 @@ export async function handleTextInput(
 
         let payload: UpdateStreamPayload = {
           userId: telegramUser.userId,
-          streamId: choosenStreamId,
           note: {
             chunks: ctx.message?.text?.split("\n")!,
             ...createdOnAndUpdatedOn(),
@@ -496,7 +565,6 @@ async function addStreamItemWithOptionalNote(
 
   let payload: UpdateStreamPayload = {
     userId: user.userId,
-    streamId: choosenStreamId,
     ...itemPatch,
   };
 
@@ -524,9 +592,8 @@ async function getSelectedStreamContext(
   convo: SummonConversation,
   telegramUser: SummonTelegramUser
 ) {
-  const streamOptions = (await getStreamOptions(
-    telegramUser.userId,
-    ""
+  const streamOptions = (await getAllStreamOptionsAscByUpdated(
+    telegramUser.userId
   )) as GenericOption[];
 
   const buttons = streamOptions.map((option) => [
@@ -548,7 +615,7 @@ async function getSelectedLinkmixContext(
   convo: SummonConversation,
   telegramUser: SummonTelegramUser
 ) {
-  const linkmixOptions = (await getLinkMixOptions(
+  const linkmixOptions = (await getAllLinkMixOptionsAscByUpdated(
     telegramUser.userId
   )) as GenericOption[];
 

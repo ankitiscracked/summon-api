@@ -2,6 +2,7 @@ import {
   CollectionReference,
   DocumentReference,
   FieldValue,
+  OrderByDirection,
   Timestamp,
   Transaction,
 } from "firebase-admin/firestore";
@@ -56,6 +57,7 @@ import {
   STREAM_NOTES_COLLECTION,
   STREAM_SNIPPETS_COLLECTION,
   TOTAL_ITEMS,
+  UPDATED_ON,
   USER_ID,
   getTagColors,
 } from "../utils/constants";
@@ -93,6 +95,7 @@ export const saveStream = async (payload: SaveStreamPayload) => {
     };
 
     streamRef.update(backgroundUpdate);
+    return streamRef;
   } catch (error) {
     logAndRethrowError(error, "Failed while save stream. Payload: {} \n", [
       payload,
@@ -250,14 +253,38 @@ export const getStreamInfo = async (streamId: string) => {
   return result;
 };
 
-export const getStreamOptions = async (userId: string, query = "") => {
+export const getStreamOptions = async (
+  userId: string,
+  query = "",
+  orderBy: OrderByDirection = "desc"
+) => {
   try {
     const snapshot = await db
       .collection(STREAMS_COLLECTION)
       .where("title", ">=", query)
       .where("title", "<=", query + "\uf8ff")
-      .where("userId", "==", userId)
+      .where(USER_ID, "==", userId)
       .get();
+    return snapshot.docs
+      ?.map((doc) => ({ id: doc.id, ...doc.data() } as Stream))
+      .map((stream) => ({
+        id: stream.id,
+        label: stream.title,
+        value: stream.title,
+      }));
+  } catch (error) {
+    logAndRethrowError(error, "Failed to fetch stream options");
+  }
+};
+
+export const getAllStreamOptionsAscByUpdated = async (userId: string) => {
+  try {
+    const snapshot = await db
+      .collection(STREAMS_COLLECTION)
+      .where(USER_ID, "==", userId)
+      .orderBy(UPDATED_ON, "asc")
+      .get();
+
     return snapshot.docs
       ?.map((doc) => ({ id: doc.id, ...doc.data() } as Stream))
       .map((stream) => ({
@@ -279,7 +306,7 @@ export const getStreams = async (
     const query = db
       .collection(STREAMS_COLLECTION)
       .where(USER_ID, "==", userId)
-      .orderBy(CREATED_ON, "desc")
+      .orderBy(UPDATED_ON, "desc")
       .offset(offset);
 
     if (limit) query.limit(limit);
@@ -886,5 +913,21 @@ export const updateNote = async (
       "Failed to update note for stream item. Paylaod:\n",
       [payload]
     );
+  }
+};
+
+export const getStreamRefByTitle = async (title: string, userId: string) => {
+  try {
+    let ref = (
+      await db.collection(STREAMS_COLLECTION).where("title", "==", title).get()
+    ).docs[0]?.ref;
+
+    if (!ref) {
+      ref = (await saveStream({ title: "", userId: userId }))!;
+    }
+
+    return ref;
+  } catch (error) {
+    logAndRethrowError(error, "Failed to fetch stream: {}", [title]);
   }
 };
