@@ -55,7 +55,7 @@ export const SeletectStreamItemSchema = z.object({
 export const UpdateStreamFromExistingItemsSchema = z.object({
   items: SeletectStreamItemSchema.array(),
   sourceStreamId: StringLengthSchema(25),
-  userId: StringLengthSchema(25),
+  userId: z.string(),
 });
 
 export const SaveStreamFromExistingItemsSchema =

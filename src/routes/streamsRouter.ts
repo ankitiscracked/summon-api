@@ -1,7 +1,6 @@
 import express, { Request, Response, Router } from "express";
 import asyncHandler from "express-async-handler";
 
-import { z } from "zod";
 import {
   deleteSteamItems,
   deleteStream,
@@ -17,23 +16,15 @@ import {
   updateStream,
   updateStreamFromExistingItems,
 } from "../services/streamsService";
-import {
-  SaveStreamFromExistingItemsPaylaod,
-  SaveStreamPayload,
-  UpdateStreamFromExistingItemsPaylaod,
-  UpdateStreamPayload,
-} from "../types/streamTypes";
-import { sendResponse } from "../utils/apiUtils";
-import { INTERNAL_SERVER_ERROR } from "../utils/constants";
+import { SaveStreamPayload, UpdateStreamPayload } from "../types/streamTypes";
+import { logAndRethrowError } from "../utils/appUtils";
+import { StringLengthSchema } from "../validation/commonSchema";
 import {
   DeleteStreamItemsSchema,
   SaveStreamFromExistingItemsSchema,
-  StreamNoteSchema,
   UpdateNoteSchema,
   UpdateStreamFromExistingItemsSchema,
 } from "../validation/streamSchema";
-import { StringLengthSchema } from "../validation/commonSchema";
-import { logAndRethrowError } from "../utils/appUtils";
 
 const router: Router = express.Router();
 

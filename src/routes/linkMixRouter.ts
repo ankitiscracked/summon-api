@@ -19,6 +19,7 @@ import {
 import { sendResponse } from "../utils/apiUtils";
 import { NoteSchema } from "../validation/commonSchema";
 import {
+  MigrateLinksSchema,
   SaveLinkMixSchema,
   UpdateLinkMixSchema,
 } from "../validation/linkmixSchema";
@@ -89,16 +90,17 @@ router.post(
 router.post(
   "/migrate_links",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await saveLinkMixFromExistingLinks(req.body);
-    sendResponse(result, res);
+    const payload = MigrateLinksSchema.parse(req.body);
+    await saveLinkMixFromExistingLinks(payload);
+    res.sendStatus(200);
   })
 );
 
 router.put(
-  "/:linkMixId",
+  "/:mixId",
   asyncHandler(async (req: Request, res: Response) => {
     const payload = UpdateLinkMixSchema.parse(req.body);
-    await updateLinkMix(req.params.linkMixId, payload, req.body.userId);
+    await updateLinkMix(req.params.mixId, payload, req.body.userId);
     res.sendStatus(200);
   })
 );
@@ -106,11 +108,9 @@ router.put(
 router.put(
   "/:linkMixId/migrate_links",
   asyncHandler(async (req: Request, res: Response) => {
-    const result = await updateLinkMixFromExistingLinks(
-      req.params.linkMixId,
-      req.body
-    );
-    sendResponse(result, res);
+    const payload = MigrateLinksSchema.parse(req.body);
+    await updateLinkMixFromExistingLinks(req.params.linkMixId, payload);
+    res.sendStatus(200);
   })
 );
 

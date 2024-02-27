@@ -51,7 +51,8 @@ export const getPagedLinks = async (pageNumber: number, userId: number) => {
   let result = <PagedLinks>{};
 
   try {
-    const offset = (pageNumber - 1) * 20;
+    const limit = 50;
+    const offset = (pageNumber - 1) * limit;
     const totalLinks = (
       await db.collection(LINK_COLLECTION).count().get()
     ).data().count;
@@ -59,7 +60,7 @@ export const getPagedLinks = async (pageNumber: number, userId: number) => {
     const snapshot = await db
       .collection(LINK_COLLECTION)
       .where(USER_ID, "==", userId)
-      .limit(20)
+      .limit(limit)
       .offset(offset)
       .orderBy(CREATED_ON, "desc")
       .get();
@@ -71,7 +72,7 @@ export const getPagedLinks = async (pageNumber: number, userId: number) => {
 
     let nextPage: number | null;
 
-    if (snapshot.size < 20) nextPage = null;
+    if (snapshot.size < limit) nextPage = null;
     else if (offset + snapshot.size === totalLinks) nextPage = null;
     else nextPage = pageNumber + 1;
 

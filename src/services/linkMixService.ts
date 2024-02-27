@@ -105,18 +105,19 @@ export const getAllLinkMixOptionsAscByUpdated = async (userId: string) => {
 
 export const getLinkMix = async (mixId: string) => {
   try {
-    const docRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
-    const linkMix = (await docRef.get()).data() as LinkMix;
+    const mixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
+    const linkMix = (await mixRef.get()).data() as LinkMix;
 
-    const snapshot = await docRef.collection(LINK_COLLECTION).get();
-    const links = snapshot.docs.map((doc) => ({
+    const links = (
+      await mixRef.collection(LINK_COLLECTION).orderBy(CREATED_ON, "desc").get()
+    ).docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
     })) as LinkMixLink[];
 
-    const sorted = _.orderBy([links], "createdOn", "desc");
+    console.log(links);
 
-    return { id: docRef.id, ...linkMix, links: sorted };
+    return { id: mixRef.id, ...linkMix, links: links };
   } catch (error) {
     logAndRethrowError(error, "Failed to fetch link mix {}", [mixId]);
   }
@@ -131,7 +132,7 @@ export const getPagedMixLinks = async (
   const mix = await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
 
   try {
-    const limit = 5;
+    const limit = 50;
     const offset = (pageNumber - 1) * limit;
     const totalLinks = (
       await mixRef.collection(LINK_COLLECTION).count().get()
@@ -141,7 +142,7 @@ export const getPagedMixLinks = async (
       .collection(LINK_COLLECTION)
       .limit(limit)
       .offset(offset)
-      .orderBy(UPDATED_ON, "desc")
+      .orderBy(CREATED_ON, "desc")
       .get();
 
     const links = snapshot.docs.map((doc) => ({
@@ -149,14 +150,12 @@ export const getPagedMixLinks = async (
       ...doc.data(),
     })) as LinkMixLink[];
 
-    const sorted = _.orderBy(links, "createdOn", "desc");
-
     let nextPage: any;
     if (snapshot.size < limit) nextPage = null;
     else if (offset + snapshot.size === totalLinks) nextPage = null;
     else nextPage = pageNumber + 1;
 
-    return { ...mix, id: mixRef.id, links: sorted, nextPage: nextPage };
+    return { id: mixRef.id, ...mix, links: links, nextPage: nextPage };
   } catch (error) {
     logAndRethrowError(
       error,
@@ -362,7 +361,10 @@ export const delelteLinkmixLinks = async (
     );
 
     await batch.commit();
-    await mixRef.update({ TOTAL_LINKS: FieldValue.increment(-linkIds.length) });
+    await mixRef.update({
+      [TOTAL_LINKS]: FieldValue.increment(-linkIds.length),
+      [UPDATED_ON]: Timestamp.now().toMillis(),
+    });
   } catch (error) {
     logAndRethrowError(error, "Failed while deleting links from the link mix");
   }
@@ -391,61 +393,69 @@ export const getCoverImageUrl = async (mixId: string) => {
 export const saveLinkMixFromExistingLinks = async (
   payload: MigrateLinksPayload
 ) => {
-  const result = <QueryResult>{};
   try {
     const savedLinkMixRef = await createLinkMix(payload);
     await migrateExistingLinks(payload, savedLinkMixRef.id);
-    result.successCode = 200;
   } catch (error) {
-    result.errorCode = 500;
+    logAndRethrowError(
+      error,
+      "Failed to create link mix from existing links from link mix"
+    );
   }
-  return result;
 };
 
 export const updateLinkMixFromExistingLinks = async (
   destinationLinkMixId: string,
   payload: MigrateLinksPayload
 ) => {
-  const result = <QueryResult>{};
   try {
     await migrateExistingLinks(payload, destinationLinkMixId);
-    result.successCode = 200;
   } catch (error) {
-    result.errorCode = 500;
+    logAndRethrowError(
+      error,
+      "Failed to update link mix with existing links from link mix"
+    );
   }
-  return result;
 };
 
+//todo: use transaction for operations, update updatedOn and totalLinks for source and destination links
 async function migrateExistingLinks(
   payload: MigrateLinksPayload,
-  destinationLinkMixId: string
+  destinationMixId: string
 ) {
-  await db.runTransaction(async (t) => {
-    const sourceLinkMixRef = db
+  await db.runTransaction(async (transaction) => {
+    const sourceMixRef = db
       .collection(LINK_MIX_COLLECTION)
       .doc(payload.sourceLinkMixId);
 
-    const existingLinks = (
+    const destinationMixRef = db
+      .collection(LINK_MIX_COLLECTION)
+      .doc(destinationMixId);
+
+    const sourceMixLinks = (
       await Promise.all(
         payload.linkIds.map((id) =>
-          sourceLinkMixRef.collection(LINK_COLLECTION).doc(id).get()
+          transaction.get(sourceMixRef.collection(LINK_COLLECTION).doc(id))
         )
       )
-    ).map((doc) => doc.data()) as LinkMix[];
+    ).map((doc) => doc.data()) as LinkMixLink[];
 
-    existingLinks.map((doc) =>
-      db
-        .collection(LINK_MIX_COLLECTION)
-        .doc(destinationLinkMixId)
-        .collection(LINK_COLLECTION)
-        .add(doc)
-    );
+    sourceMixLinks.map((link) => {
+      const docRef = destinationMixRef.collection(LINK_COLLECTION).doc();
+      transaction.create(docRef, link);
+    });
+    transaction.update(destinationMixRef, {
+      [TOTAL_LINKS]: FieldValue.increment(payload.linkIds.length),
+      [UPDATED_ON]: Timestamp.now().toMillis(),
+    });
 
-    await Promise.all(
-      payload.linkIds.map((id) =>
-        sourceLinkMixRef.collection(LINK_COLLECTION).doc(id).delete()
-      )
+    payload.linkIds.map((id) =>
+      transaction.delete(sourceMixRef.collection(LINK_COLLECTION).doc(id))
     );
+    transaction.update(sourceMixRef, {
+      [TOTAL_LINKS]: FieldValue.increment(-payload.linkIds.length),
+      [UPDATED_ON]: Timestamp.now().toMillis(),
+    });
   });
 }
 

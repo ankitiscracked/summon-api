@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  MigrateLinksSchema,
   SaveLinkMixSchema,
   UpdateLinkMixSchema,
 } from "../validation/linkmixSchema";
@@ -29,10 +30,4 @@ export interface LinkMixLink
   extends Omit<Link, "title" | "userId" | "topics" | "tags"> {
   title?: string;
 }
-export interface MigrateLinksPayload {
-  title?: string;
-  description?: string;
-  sourceLinkMixId: string;
-  linkIds: string[];
-  userId: string;
-}
+export type MigrateLinksPayload = z.infer<typeof MigrateLinksSchema>;

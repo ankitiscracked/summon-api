@@ -463,6 +463,7 @@ const deleteAllStreamItems = async (streamId: string) => {
   await batch.commit();
 };
 
+//todo: check why some links have only the id field in the destination stream
 export const saveStreamFromExistingItems = async (
   payload: SaveStreamFromExistingItemsPaylaod
 ) => {
@@ -488,11 +489,13 @@ export const saveStreamFromExistingItems = async (
       );
       transaction.update(createdStreamRef, {
         [TOTAL_ITEMS]: FieldValue.increment(payload.items.length),
+        [UPDATED_ON]: Timestamp.now().toMillis(),
       });
 
-      await deleteStreamItemsById(sourceStreamRef, payload.items, transaction);
+      deleteStreamItemsById(sourceStreamRef, payload.items, transaction);
       transaction.update(sourceStreamRef, {
         [TOTAL_ITEMS]: FieldValue.increment(-payload.items.length),
+        [UPDATED_ON]: Timestamp.now().toMillis(),
       });
     });
   } catch (error) {
@@ -509,15 +512,15 @@ export const updateStreamFromExistingItems = async (
   payload: UpdateStreamFromExistingItemsPaylaod
 ) => {
   try {
-    const sourceStreamRef = db
-      .collection(STREAMS_COLLECTION)
-      .doc(payload.sourceStreamId);
-
-    const destinationStreamRef = db
-      .collection(STREAMS_COLLECTION)
-      .doc(streamId);
-
     await db.runTransaction(async (transaction) => {
+      const sourceStreamRef = db
+        .collection(STREAMS_COLLECTION)
+        .doc(payload.sourceStreamId);
+
+      const destinationStreamRef = db
+        .collection(STREAMS_COLLECTION)
+        .doc(streamId);
+
       const existingItems = await getStreamItemsByItemIds(
         sourceStreamRef,
         payload.items,
@@ -532,11 +535,13 @@ export const updateStreamFromExistingItems = async (
       );
       transaction.update(destinationStreamRef, {
         [TOTAL_ITEMS]: FieldValue.increment(payload.items.length),
+        [UPDATED_ON]: Timestamp.now().toMillis(),
       });
 
-      await deleteStreamItemsById(sourceStreamRef, payload.items, transaction);
+      deleteStreamItemsById(sourceStreamRef, payload.items, transaction);
       transaction.update(sourceStreamRef, {
         [TOTAL_ITEMS]: FieldValue.increment(-payload.items.length),
+        [UPDATED_ON]: Timestamp.now().toMillis(),
       });
     });
   } catch (error) {
@@ -587,12 +592,12 @@ function addSelectedItemsToStream(
   });
 }
 
-async function deleteStreamItemsById(
+function deleteStreamItemsById(
   streamRef: DocumentReference,
   itemsPayload: SelectedStreamItem[],
   transaction: Transaction
 ) {
-  itemsPayload.map((item) => {
+  itemsPayload.forEach((item) => {
     switch (item.type) {
       case LINK:
         transaction.delete(streamRef.collection(LINK_COLLECTION).doc(item.id));
@@ -654,7 +659,7 @@ async function getStreamItemsByItemIds(
         return promise;
       })
     )
-  ).map((doc) => ({ id: doc.id, ...doc.data() }));
+  ).map((doc) => doc.data());
 
   return existingItems;
 }

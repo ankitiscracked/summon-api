@@ -19,3 +19,11 @@ export const SaveLinkMixSchema = z.object({
 export const UpdateLinkMixSchema = SaveLinkMixSchema.partial().extend({
   released: z.boolean().optional(),
 });
+
+export const MigrateLinksSchema = z.object({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  sourceLinkMixId: z.string(),
+  linkIds: z.string().array(),
+  userId: z.string(),
+});
