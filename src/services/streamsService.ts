@@ -753,24 +753,23 @@ export async function getPublishedPagedStreamItems(
   );
 
   const streamId = publishedStream.streamId;
-  return await getPagedStreamItems(streamId, pageNumber);
+  return await getPagedStreamItems(streamId, pageNumber, {
+    omittedProperties: ["id", "userId"],
+  });
 }
 
 export async function getPagedStreamItems(
   streamId: string,
   pageNumber = 1,
-  userId?: string
+  options: { userId?: string; omittedProperties?: string[] }
 ) {
   const stream: Stream = await validateIfDocExists(
     STREAMS_COLLECTION,
     streamId,
-    userId
+    options.userId
   );
 
   try {
-    const { id, ...rest } = stream;
-    const exposedStream = userId ? stream : rest;
-
     const before =
       pageNumber === 1
         ? Timestamp.now().toMillis()
@@ -784,8 +783,11 @@ export async function getPagedStreamItems(
       after
     );
 
+    const result = options.omittedProperties
+      ? _.omit(stream, options.omittedProperties)
+      : stream;
     return {
-      ...exposedStream,
+      ...result,
       items: items,
       nextPage: nextPageExists ? pageNumber + 1 : null,
     } as StreamResult;

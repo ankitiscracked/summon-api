@@ -64,8 +64,10 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const mixId = req.params.mixId;
     const pageNumber = req.query.pageNumber as string;
-    const userId = req.body.userId;
-    const result = await getPagedMixLinks(mixId, parseInt(pageNumber), userId);
+    const userId = req.body.userId as string;
+    const result = await getPagedMixLinks(mixId, parseInt(pageNumber), {
+      userId: userId,
+    });
     res.json(result);
   })
 );

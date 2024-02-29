@@ -126,10 +126,14 @@ export const getLinkMix = async (mixId: string) => {
 export const getPagedMixLinks = async (
   mixId: string,
   pageNumber = 0,
-  userId?: string
+  options: { userId?: string; omittedProperties?: string[] }
 ) => {
   const mixRef = db.collection(LINK_MIX_COLLECTION).doc(mixId);
-  const mix = await validateIfDocExists(LINK_MIX_COLLECTION, mixId, userId);
+  const mix = await validateIfDocExists(
+    LINK_MIX_COLLECTION,
+    mixId,
+    options.userId
+  );
 
   try {
     const limit = 50;
@@ -155,7 +159,11 @@ export const getPagedMixLinks = async (
     else if (offset + snapshot.size === totalLinks) nextPage = null;
     else nextPage = pageNumber + 1;
 
-    return { id: mixRef.id, ...mix, links: links, nextPage: nextPage };
+    let result = { id: mixRef.id, ...mix, links: links, nextPage: nextPage };
+    if (options.omittedProperties)
+      result = _.omit(result, options.omittedProperties);
+
+    return result;
   } catch (error) {
     logAndRethrowError(
       error,
@@ -175,7 +183,9 @@ export const getPublishedPageMixLinks = async (
   );
 
   const mixId = publishedStream.linkmixId;
-  return await getPagedMixLinks(mixId, pageNumber);
+  return await getPagedMixLinks(mixId, pageNumber, {
+    omittedProperties: ["id", "userId"],
+  });
 };
 
 export const getLinkmixInfo = async (mixIs: string) => {

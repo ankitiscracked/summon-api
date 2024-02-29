@@ -69,12 +69,10 @@ router.get(
   asyncHandler(async (req, res) => {
     const streamId = req.params.streamId;
     const pageNumber = req.query.pageNumber as string;
-    const userId = req.body.userId;
-    const result = await getPagedStreamItems(
-      streamId,
-      parseInt(pageNumber),
-      userId
-    );
+    const userId = req.body.userId as string;
+    const result = await getPagedStreamItems(streamId, parseInt(pageNumber), {
+      userId: userId,
+    });
     res.json(result);
   })
 );
