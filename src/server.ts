@@ -20,6 +20,7 @@ import sessRouter from "./routes/sessRouter";
 import streamRouter from "./routes/streamsRouter";
 import userRouter from "./routes/userRouter";
 import searchRouter from "./routes/searchRouter";
+import integrationRouter from "./routes/integrationRouter";
 import telegramBot from "./services/telegramBot/telegramBotService";
 import { ZodError } from "zod";
 
@@ -36,7 +37,7 @@ app.use(requestUrlLogger);
 
 app.use("/public", publicRouter);
 app.use("/bot", asyncHandler(webhookCallback(telegramBot, "express")));
-
+app.use("/integration", integrationRouter);
 
 
 
@@ -55,7 +56,6 @@ app.use("/search", searchRouter);
 
 // global error handler
 app.use((error: any, req: Request, res: Response, next: NextFunction) => {
-  console.log("running in error handler");
   if (error instanceof ZodError) {
     logger.error(error, "Validation failed for request");
 

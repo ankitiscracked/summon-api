@@ -18,6 +18,7 @@ import {
   USER_ID,
   getTagColors,
 } from "../utils/constants";
+import _ from "lodash";
 
 export const getLinks = async (userId: string) => {
   try {
@@ -25,7 +26,9 @@ export const getLinks = async (userId: string) => {
       .collection(LINK_COLLECTION)
       .where(USER_ID, "==", userId)
       .get();
-    return snapshots.docs.map((doc) => doc.data());
+    const links = snapshots.docs.map((doc) => doc.data() as Link);
+    const sanitizedLinks = _.omitBy(links, _.isNull);
+    return sanitizedLinks;
   } catch (error) {
     logAndRethrowError(error, "Failed to fetch all links");
   }
