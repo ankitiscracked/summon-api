@@ -14,6 +14,7 @@ import {
 import {
   deleteNestedCollection,
   logAndRethrowError,
+  removeNullProperties,
   validateIfDocExists,
 } from "../utils/appUtils";
 import {
@@ -37,7 +38,11 @@ export const getSessions = async (userId: string) => {
       .where(USER_ID, "==", userId)
       .get();
 
-    return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const sessions = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+    return sessions.map(removeNullProperties);
   } catch (error) {
     logAndRethrowError(error, "Failed while fetching sessions");
   }

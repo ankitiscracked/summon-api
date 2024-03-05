@@ -21,6 +21,7 @@ import {
 import {
   addStandloneLinksToCollection,
   logAndRethrowError,
+  removeNullProperties,
   validateIfDocExists,
 } from "../utils/appUtils";
 import {
@@ -53,11 +54,12 @@ export const getLinkMixes = async (
     if (limit) query.limit(limit);
     const snapshot = await query.get();
 
-    return snapshot.docs.map((doc) => ({
+    const linkmixes = snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
       itemType: LINKMIX,
     }));
+    return linkmixes.map(removeNullProperties);
   } catch (error) {
     logAndRethrowError(error, "Failed to fetch link mixes");
   }

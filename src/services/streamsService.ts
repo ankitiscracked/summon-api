@@ -36,6 +36,7 @@ import {
   SummonError,
   addStandloneLinksToCollection,
   logAndRethrowError,
+  removeNullProperties,
   validateIfDocExists,
 } from "../utils/appUtils";
 import {
@@ -312,11 +313,12 @@ export const getStreams = async (
     if (limit) query.limit(limit);
 
     const snapshot = await query.get();
-    return snapshot.docs.map((doc) => ({
+    const streams = snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
       itemType: "STREAM",
     }));
+    return streams.map(removeNullProperties);
   } catch (error) {
     logAndRethrowError(
       error,

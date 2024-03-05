@@ -7,6 +7,7 @@ import { Link, LinkPayload, PagedLinks } from "../types/linkTypes";
 import {
   SummonError,
   logAndRethrowError,
+  removeNullProperties,
   validateIfDocExists,
 } from "../utils/appUtils";
 import {
@@ -26,9 +27,10 @@ export const getLinks = async (userId: string) => {
       .collection(LINK_COLLECTION)
       .where(USER_ID, "==", userId)
       .get();
-    const links = snapshots.docs.map((doc) => doc.data() as Link);
-    const sanitizedLinks = _.omitBy(links, _.isNull);
-    return sanitizedLinks;
+    const links = snapshots.docs.map(
+      (doc) => ({ id: doc.id, ...doc.data() } as Link)
+    );
+    return links.map(removeNullProperties);
   } catch (error) {
     logAndRethrowError(error, "Failed to fetch all links");
   }

@@ -14,6 +14,7 @@ import {
 import { Link } from "../types/linkTypes";
 import { LINK_COLLECTION, STREAMS_COLLECTION } from "./constants";
 import { logger } from "../logger";
+import _ from "lodash";
 
 export const getTotalSecondsSaved = (
   itemActions: Array<QueryDocumentSnapshot<ItemAction>>,
@@ -162,4 +163,17 @@ export const logAndRethrowError = (
 ) => {
   logger.error(error, message, loggerArgs);
   throw new SummonError(message);
+};
+
+export const removeNullProperties = (obj: any) => {
+  return _.transform(obj, (result: any, value, key) => {
+    if (_.isObject(value)) {
+      const newValue = removeNullProperties(value);
+      if (!_.isEmpty(newValue)) {
+        result[key] = newValue;
+      }
+    } else if (!_.isNull(value)) {
+      result[key] = value;
+    }
+  });
 };
