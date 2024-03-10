@@ -62,3 +62,5 @@ export const SearchParamsSchema = z.object({
   value: z.string(),
   pageNumber: z.string().transform((val) => parseInt(val)),
 });
+
+export const IntegrationTypeSchema = z.enum(["GDRIVE"]);

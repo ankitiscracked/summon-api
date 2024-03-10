@@ -27,8 +27,10 @@ import {
   CALLBACK_SAVE_TO_LINKMIX,
   CALLBACK_SAVE_TO_STREAM,
   CALLBACK_SNIPPET,
+  GDRIVE,
   IMAGE,
   IMAGE_COLLECTION,
+  INTEGRATIONS_COLLECTION,
   LINK,
   LINK_COLLECTION,
   LINK_MIX_COLLECTION,
@@ -52,6 +54,12 @@ import {
 } from "../streamsService";
 import { isUrl } from "../../utils/appUtils";
 import { NotePayload } from "../../types/commonTypes";
+import { drive_v3, google } from "googleapis";
+import { oauth2Client } from "../oauth2Client";
+import axios from "axios";
+import path from "path";
+import fs from "fs";
+import { file } from "googleapis/build/src/apis/file";
 
 export async function replyWithRecentItemsAndOffset(
   telegramUserId: number,
@@ -513,6 +521,111 @@ export async function handleTextInput(
   return;
 }
 
+export async function handleImageInput(
+  convo: SummonConversation,
+  ctx: SummonContext
+) {
+  const telegramUserId = ctx.from!.id;
+  const telegramUser = (await getTelegramUser(
+    telegramUserId
+  )) as SummonTelegramUser;
+  const selectedStreamContext = await getSelectedStreamContext(
+    ctx,
+    convo,
+    telegramUser
+  );
+
+  if (selectedStreamContext.callbackQuery) {
+    await replyWithInlineKeyboard(
+      ctx,
+      [["Pass", "pass"]],
+      "Add a note or click pass to save the photo"
+    );
+
+    const noteContext = await convo.wait();
+
+    const integrationDetails: any = (
+      await db
+        .collection(INTEGRATIONS_COLLECTION)
+        .doc(telegramUser.userId)
+        .get()
+    ).data();
+
+    const folderId = integrationDetails[GDRIVE].folder_id;
+    const driveClient = getDriveClient(integrationDetails[GDRIVE]);
+
+    const tempImagePath = await saveTempImage(ctx);
+
+    const fileId = await uploadToGoogleDrive(
+      driveClient,
+      folderId,
+      "ImageFromTelegram.jpg",
+      "image/jpeg",
+      tempImagePath
+    );
+
+    fs.unlinkSync(tempImagePath);
+
+    let payload: UpdateStreamPayload = {
+      photo: { storageProvider: GDRIVE, fileId: fileId! },
+      userId: telegramUser.userId,
+    };
+
+    if (noteContext.message) {
+      payload.note = {
+        chunks: [noteContext.message.text!],
+      };
+    }
+
+    const choosenStreamId =
+      selectedStreamContext.callbackQuery?.data?.split("_")[1]!;
+    console.log("choosen stream id: ", choosenStreamId);
+    await updateStream(choosenStreamId, payload);
+
+    ctx.reply("Photo has been saved to the stream");
+    return;
+  }
+
+  await ctx.reply("Leaving the conversation. Start again.");
+  return;
+}
+
+async function saveTempImage(ctx: SummonContext) {
+  const fileId = ctx.message!.photo!.pop()!.file_id;
+  const fileUrl = (await ctx.api.getFile(fileId)).file_path;
+
+  const response = await axios.get(
+    `https://api.telegram.org/file/bot${process.env.TELEGRAM_BOT_TOKEN}/${fileUrl}`,
+    { responseType: "stream" }
+  );
+  if (!response.data) throw new Error("Failed to fetch image");
+
+  // Save the image temporarily
+  const filePath = path.join(__dirname, "tempImage.jpg");
+  const writer = fs.createWriteStream(filePath);
+
+  response.data.pipe(writer);
+
+  await new Promise((resolve, reject) => {
+    writer.on("finish", resolve);
+    writer.on("error", reject);
+  });
+  return filePath;
+}
+
+function getDriveClient(metadata: any) {
+  const client = oauth2Client;
+  client.setCredentials({
+
+  });
+
+  const drive = google.drive({
+    version: "v3",
+    auth: client, // This should be an OAuth2 client or service account
+  });
+  return drive;
+}
+
 export function createdOnAndUpdatedOn() {
   return {
     createdOn: Timestamp.now().toMillis(),
@@ -631,4 +744,33 @@ async function getSelectedLinkmixContext(
   );
 
   return await convo.wait();
+}
+
+async function uploadToGoogleDrive(
+  drive: drive_v3.Drive,
+  folderId: string,
+  fileName: string,
+  mimeType: string,
+  filePath: fs.PathLike
+) {
+  const fileMetadata = {
+    name: fileName,
+    parents: [folderId],
+  };
+  const media = {
+    mimeType: mimeType,
+    body: fs.createReadStream(filePath),
+  };
+
+  try {
+    const file = await drive.files.create({
+      requestBody: fileMetadata,
+      media: media,
+      fields: "id",
+    });
+    return file.data.id;
+    console.log("Uploaded file ID:", file.data.id);
+  } catch (error) {
+    console.error("Error uploading file:", error);
+  }
 }

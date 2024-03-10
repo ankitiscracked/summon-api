@@ -37,9 +37,9 @@ app.use(requestUrlLogger);
 
 app.use("/public", publicRouter);
 app.use("/bot", asyncHandler(webhookCallback(telegramBot, "express")));
+
+
 app.use("/integration", integrationRouter);
-
-
 
 // authenticated routes
 app.use(appRouter);

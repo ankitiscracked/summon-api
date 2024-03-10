@@ -1,27 +1,29 @@
-import { google } from "googleapis";
+import _ from "lodash";
 import { URL } from "url";
+import { db } from "../database/firebase";
+import { IntegrationType } from "../types/commonTypes";
+import { SummonError, logAndRethrowError } from "../utils/appUtils";
+import { oauth2Client, scopes } from "./oauth2Client";
+import { google } from "googleapis";
+import { FieldValue } from "firebase-admin/firestore";
+import {
+  GDRIVE,
+  INTEGRATIONS_COLLECTION,
+  LINK_COLLECTION,
+} from "../utils/constants";
 
-const oauth2Client = new google.auth.OAuth2(
-  "70057988598-ca0crh7dfjp9r7ru47bar2iao6040h30.apps.googleusercontent.com",
-  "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",
-  "http://localhost:3001/integration/google/oauth2callback"
-);
-google.options({ auth: oauth2Client });
+export const getGoogleOAuth2Url = (userId: string) => {
+  try {
+    const authUrl = oauth2Client.generateAuthUrl({
+      access_type: "offline",
+      scope: scopes.join(" "),
+      state: userId,
+    });
 
-const scopes = [
-  "https://www.googleapis.com/auth/drive.file",
-  "https://www.googleapis.com/auth/drive.appdata",
-  "https://www.googleapis.com/auth/userinfo.email",
-  "https://www.googleapis.com/auth/userinfo.profile",
-];
-
-export const getGoogleOAuth2Url = () => {
-  const authUrl = oauth2Client.generateAuthUrl({
-    access_type: "offline",
-    scope: scopes.join(" "),
-  });
-
-  return { oauth2Url: authUrl };
+    return { oauth2Url: authUrl };
+  } catch (error) {
+    logAndRethrowError(error, "Failed to generate google oauth2 url");
+  }
 };
 
 export const saveGoogleDriveIntegration = async (
@@ -32,12 +34,91 @@ export const saveGoogleDriveIntegration = async (
     process.env.SUMMON_API_BASE
   ).searchParams;
 
+  if (_.isEmpty(searchParams.get("code"))) {
+    throw new SummonError("Authorization code is missing in the request", 400);
+  }
 
-    searchParams.get("code") as string
-  );
+  if (_.isEmpty(searchParams.get("state"))) {
+    throw new SummonError("Request came from an unknown source", 400);
+  }
+
+  try {
+
+      searchParams.get("code") as string
+    );
 
 
 
+    const userId = searchParams.get("state") as string;
+    await db
+      .collection(INTEGRATIONS_COLLECTION)
+      .doc(userId)
 
-  return;
+  } catch (error) {
+    logAndRethrowError(
+      error,
+      "Failed to save the Google Drive integration details after the oauth2 callback"
+    );
+  }
 };
+
+export const getIntegrationDetails = async (
+  integration: IntegrationType,
+  userId: string
+) => {
+  try {
+    const userIntegrations = (
+      await db.collection(INTEGRATIONS_COLLECTION).doc(userId).get()
+    ).data();
+
+    if (_.isEmpty(userIntegrations) || _.isEmpty(userIntegrations[integration]))
+      throw new SummonError("Integration data doesn't exist for user", 404);
+
+    return userIntegrations[integration];
+  } catch (error) {
+    console.log(error);
+    logAndRethrowError(error, "Failed to fetch {} integration details", [
+      integration,
+    ]);
+  }
+};
+
+export const deleteIntegration = async (
+  integration: IntegrationType,
+  userId: string
+) => {
+  try {
+    await db
+      .collection("integrations")
+      .doc(userId)
+      .update({ [integration]: FieldValue.delete() });
+  } catch (error) {
+    console.log(error);
+    logAndRethrowError(error, "Failed to delete integration {}", [integration]);
+  }
+};
+
+
+  const drive = google.drive({ version: "v3", auth: oauth2Client });
+
+  const response = await drive.files.list({
+    q: `mimeType='application/vnd.google-apps.folder' and name='Summon' and trashed=false`,
+    fields: "files(id, name)",
+    spaces: "drive",
+  });
+
+  if (!_.isEmpty(response.data.files)) {
+    return response.data.files![0];
+  } else {
+    const folderMetadata = {
+      name: "Summon",
+      mimeType: "application/vnd.google-apps.folder",
+    };
+
+    const folder = await drive.files.create({
+      requestBody: folderMetadata,
+      fields: "id",
+    });
+    return folder.data;
+  }
+}

@@ -8,6 +8,7 @@ import {
   StreamImageSchema,
   StreamItemTypeSchema,
   StreamNoteSchema,
+  StreamPhotoSchema,
   StreamSchema,
   StreamSnippetSchema,
   UpdateNoteSchema,
@@ -71,6 +72,10 @@ export type StreamNote = z.infer<typeof StreamNoteSchema> & {
   updatedOn: number;
   bgColor: string;
   fgColor: string;
+};
+
+export type StreamPhoto = z.infer<typeof StreamPhotoSchema> & {
+  createdOn: number;
 };
 
 export type SelectedStreamItem = z.infer<typeof SeletectStreamItemSchema>;

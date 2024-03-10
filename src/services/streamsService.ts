@@ -48,6 +48,7 @@ import {
   LINK_COLLECTION,
   NOTE,
   NOTES_COLLECTION,
+  PHOTO_COLLECTION,
   PUBLISHED_STREAMS_COLLECTION,
   SNIPPET,
   SNIPPET_COLLECTION,
@@ -113,7 +114,13 @@ export const updateStream = async (
 
     let backgroundUpdate = <Partial<Stream>>{};
 
-    if (payload.link || payload.image || payload.note || payload.snippet) {
+    if (
+      payload.link ||
+      payload.image ||
+      payload.note ||
+      payload.snippet ||
+      payload.photo
+    ) {
       await addStreamItem(payload, streamRef);
 
       backgroundUpdate = {
@@ -153,6 +160,7 @@ const addStreamItem = async (
   payload: SaveStreamPayload | UpdateStreamPayload,
   streamRef: DocumentReference
 ) => {
+  console.log("photo payload: ", payload.photo);
   const createdOn = Timestamp.now().toMillis();
   const { bg, fg } = getTagColors();
 
@@ -205,6 +213,11 @@ const addStreamItem = async (
       snippetId: ref.id,
       createdOn: createdOn,
       userId: payload.userId,
+    });
+  } else if (payload.photo) {
+    await addNestedStreamItem(streamRef, PHOTO_COLLECTION, {
+      ...payload.photo,
+      createdOn: createdOn,
     });
   }
 };

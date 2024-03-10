@@ -21,7 +21,11 @@ import {
   StreamSnippet,
 } from "./streamTypes";
 import { NestedLinkSchema } from "../validation/linkSchema";
-import { NoteSchema, SearchParamsSchema } from "../validation/commonSchema";
+import {
+  IntegrationTypeSchema,
+  NoteSchema,
+  SearchParamsSchema,
+} from "../validation/commonSchema";
 
 export interface ItemAction extends z.infer<typeof ItemActionSchema> {
   createdOn: number;
@@ -161,7 +165,8 @@ export type NestedSummonCollections =
   | "snippets"
   | "tabGroups"
   | "linkBundles"
-  | "miscLinks";
+  | "miscLinks"
+  | "photos";
 
 export type NestedLink = z.infer<typeof NestedLinkSchema>;
 interface SessionData {
@@ -188,3 +193,5 @@ export interface GenericOption {
 }
 
 export type SearchParams = z.infer<typeof SearchParamsSchema>;
+
+export type IntegrationType = z.infer<typeof IntegrationTypeSchema>;

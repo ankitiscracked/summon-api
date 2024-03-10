@@ -27,6 +27,7 @@ export const STREAMS_COLLECTION = "streams";
 export const WAITLIST_COLLECTION = "waitlist";
 export const SNIPPET_COLLECTION = "snippets";
 export const IMAGE_COLLECTION = "images";
+export const PHOTO_COLLECTION = "photos";
 export const TAB_GROUPS_COLLECTION = "tabGroups";
 export const LINK_BUNDLE_COLLECTION = "linkBundles";
 export const MISC_LINKS_COLLECTION = "miscLinks";
@@ -40,6 +41,7 @@ export const PUBLISHED_STREAMS_COLLECTION = "published_streams";
 export const PUBLISHED_LINKMIXS_COLLECTION = "published_linkmixes";
 export const PINNED_LINKS_COLLECTION = "pinned_links";
 export const PINNED_SESSIONS_COLLECTION = "pinned_sessions";
+export const INTEGRATIONS_COLLECTION = "integrations";
 
 export const LINK_SAVED_EVENT = "linkSaved";
 export const SESSION_SAVED_EVENT = "sessionSaved";
@@ -65,6 +67,8 @@ export const USER_ID = "userId";
 export const TOTAL_ITEMS = "totalItems";
 export const TOTAL_LINKS = "totalLinks";
 export const TELEGRAM_USER_ID = "telegramUserId";
+
+export const GDRIVE = "GDRIVE";
 
 const tagColors = [
   { bg: "#ffe6e2", fg: "#ca3214" },

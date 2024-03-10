@@ -162,7 +162,7 @@ export const logAndRethrowError = (
   loggerArgs?: any[]
 ) => {
   logger.error(error, message, loggerArgs);
-  throw new SummonError(message);
+  throw error;
 };
 
 export const removeNullProperties = (obj: any) => {

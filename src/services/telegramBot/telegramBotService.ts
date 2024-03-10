@@ -8,6 +8,7 @@ import { STREAMS_COLLECTION, TRY_SUMMON_BOT } from "../../utils/constants";
 import { saveStream } from "../streamsService";
 import {
   handleForwardedMessageInput,
+  handleImageInput,
   handleLinkInput,
   handleTextInput,
 } from "./botUtils";
@@ -20,13 +21,17 @@ import {
   handleCreateStream,
   registerStreamCommandHandlers,
 } from "./commands/streamCommandHandlers";
-import { verifyTelegramUser } from "../../middlewares/authMiddlewares";
+import {
+  verifyGdriveIntegration,
+  verifyTelegramUser,
+} from "../../middlewares/authMiddlewares";
 
 const bot = new Bot<SummonContext>(process.env.TELEGRAM_BOT_TOKEN!);
 bot.api.setWebhook(process.env.TELEGRAM_BOT_WEBHOOK_URL!);
 
 // register middlewares
 bot.use(verifyTelegramUser);
+bot.use(verifyGdriveIntegration);
 bot.use(
   session({
     initial() {
@@ -42,6 +47,7 @@ bot.use(createConversation(handleTextInput));
 bot.use(createConversation(handleCreateStream));
 bot.use(createConversation(handleCreateLinkmix));
 bot.use(createConversation(handleForwardedMessageInput));
+bot.use(createConversation(handleImageInput));
 
 registerLinkCommandHandlers(bot);
 registerLinkmixCommandHandlers(bot);
@@ -93,6 +99,10 @@ bot.on("message:text", async (ctx) => {
   //     userId: user.userId,
   //   });
   // }, 120000);
+});
+
+bot.on("message:photo", async (ctx) => {
+  await ctx.conversation.enter("handleImageInput");
 });
 
 // async function getBackyarStreamId(userId: string) {

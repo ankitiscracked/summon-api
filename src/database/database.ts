@@ -28,6 +28,7 @@ import {
   StreamItem,
   StreamLink,
   StreamNote,
+  StreamPhoto,
   StreamSnippet,
 } from "../types/streamTypes";
 
@@ -148,7 +149,7 @@ export const saveItem = async (
 export const addNestedStreamItem = async (
   streamRef: DocumentReference,
   nestedCollection: NestedSummonCollections,
-  item: StreamLink | StreamImage | StreamSnippet | StreamNote
+  item: StreamLink | StreamImage | StreamSnippet | StreamNote | StreamPhoto
 ) => {
   return streamRef.collection(nestedCollection).add(item);
 };
